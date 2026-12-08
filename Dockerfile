@@ -3,11 +3,14 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# Install system dependencies for Pillow and MoviePy / video processing
+# Install system dependencies for Pillow, FFmpeg, Bengali fonts, and Headless Chromium
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     build-essential \
     libpq-dev \
+    chromium \
+    fonts-noto-core \
+    fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

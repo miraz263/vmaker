@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>vmaker Headless 1080p Render Stage</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060911;
+  }
+  #renderCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="renderCanvas" width="1920" height="1080"></canvas>
+<script>
+  /* LOTTIE_ENGINE_INJECT */
+</script>
+<script>
+  /* CARTOON_ENGINE_INJECT */
+</script>
+<script>
+  let _stage = null;
+  let _timeline = null;
+
+  window.initStory = async function (config) {
+    const canvas = document.getElementById("renderCanvas");
+    canvas.width = config.width || 1920;
+    canvas.height = config.height || 1080;
+    _stage = new window.CartoonStage(canvas);
+
+    if (config.biome_bgs) {
+      _stage.setBiomeBgUrls(config.biome_bgs);
+    }
+
+    // Preload painted storybook backgrounds + any custom uploaded character/background images
+    const imageUrls = Object.values(config.biome_bgs || {});
+    if (config.bgImageUrl) imageUrls.push(config.bgImageUrl);
+    (config.scenes || []).forEach((sc) => {
+      if (sc.bgImageUrl) imageUrls.push(sc.bgImageUrl);
+      (sc.chars || []).forEach((c) => {
+        if (c.imageUrl) imageUrls.push(c.imageUrl);
+      });
+    });
+    if (imageUrls.length > 0) {
+      await _stage.preloadImages(imageUrls);
+    }
+
+    const fps = config.fps || 24;
+    const introDur = Number(config.intro_duration || 3.0);
+    const outroDur = Number(config.outro_duration || 4.0);
+
+    const segments = [];
+    let cursor = 0;
+
+    if (introDur > 0) {
+      segments.push({
+        kind: "intro",
+        start: cursor,
+        duration: introDur,
+        title: config.title || "কচ্ছপের জয়",
+        subtitle: config.subtitle || "ছোটদের মজার ও শিক্ষণীয় কার্টুন গল্প"
+      });
+      cursor += introDur;
+    }
+
+    (config.scenes || []).forEach((sc) => {
+      const dur = Math.max(1.0, Number(sc.duration || 6.0));
+      segments.push({
+        kind: "scene",
+        start: cursor,
+        duration: dur,
+        scene: sc,
+        weather: sc.weather || config.weather || "sun",
+        lighting: sc.lighting || "morning",
+        biome: sc.biome || config.biome || "forest",
+        bgImageUrl: sc.bgImageUrl || config.bgImageUrl || ""
+      });
+      cursor += dur;
+    });
+
+    if (outroDur > 0) {
+      segments.push({
+        kind: "outro",
+        start: cursor,
+        duration: outroDur,
+        moral: config.moral || "ধৈর্য, অধ্যবসায় ও পরিশ্রমই প্রকৃত সাফল্যের চাবিকাঠি।",
+        title: config.title || "বাংলা কার্টুন স্টুডিও"
+      });
+      cursor += outroDur;
+    }
+
+    _timeline = {
+      fps: fps,
+      totalDuration: cursor,
+      totalFrames: Math.max(1, Math.ceil(cursor * fps)),
+      watermarkText: config.watermark_enabled ? (config.watermark_text || "vmaker.studio • FREE") : "",
+      segments: segments
+    };
+
+    return {
+      totalFrames: _timeline.totalFrames,
+      totalDuration: _timeline.totalDuration
+    };
+  };
+
+  window.renderVideoFrame = function (frameIndex) {
+    if (!_stage || !_timeline) return false;
+    const t = frameIndex / _timeline.fps;
+    const segs = _timeline.segments;
+
+    let seg = segs[segs.length - 1];
+    for (let i = 0; i < segs.length; i++) {
+      if (t >= segs[i].start && t < segs[i].start + segs[i].duration) {
+        seg = segs[i];
+        break;
+      }
+    }
+
+    const localElapsed = Math.max(0, t - seg.start);
+
+    if (seg.kind === "intro") {
+      _stage.renderIntroCard(seg.title, seg.subtitle, localElapsed, seg.duration);
+    } else if (seg.kind === "outro") {
+      _stage.renderOutroCard(seg.moral, seg.title, localElapsed, seg.duration);
+    } else {
+      _stage.renderScene(seg.scene, {
+        elapsedSec: localElapsed,
+        isPlaying: true,
+        weather: seg.weather,
+        lighting: seg.lighting,
+        biome: seg.biome,
+        bgImageUrl: seg.bgImageUrl,
+        showSubtitles: true,
+        fadeEdges: true,
+        watermarkText: _timeline.watermarkText || ""
+      });
+    }
+    return true;
+  };
+</script>
+</body>
+</html>

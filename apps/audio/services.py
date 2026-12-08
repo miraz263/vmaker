@@ -14,7 +14,29 @@ BENGALI_VOICES = {
     "bn-IN-BashkarNeural": {"name": "Bashkar", "gender": "male", "region": "India"},
 }
 
+CHARACTER_VOICE_PROFILES = {
+    "narrator_female": {"label": "গল্পকার (নবনিতা - স্পষ্ট ও মিষ্টি)", "voice": "bn-BD-NabanitaNeural", "rate": "-4%", "pitch": "+0Hz"},
+    "narrator_male":   {"label": "গল্পকার (প্রদীপ - স্পষ্ট ও বিজ্ঞ)",  "voice": "bn-BD-PradeepNeural",  "rate": "-5%", "pitch": "+0Hz"},
+    "tortoise":        {"label": "কচ্ছপ (ধীর ও শান্ত কণ্ঠ)",            "voice": "bn-BD-PradeepNeural",  "rate": "-8%", "pitch": "-4Hz"},
+    "hare":            {"label": "খরগোশ (চটপটে কণ্ঠ)",                  "voice": "bn-BD-NabanitaNeural", "rate": "+5%", "pitch": "+4Hz"},
+    "crow":            {"label": "বুদ্ধিমান কাক (স্পষ্ট কণ্ঠ)",        "voice": "bn-IN-BashkarNeural",  "rate": "+2%", "pitch": "+3Hz"},
+    "fox":             {"label": "চতুর শিয়াল (স্পষ্ট কণ্ঠ)",           "voice": "bn-IN-BashkarNeural",  "rate": "+0%", "pitch": "+0Hz"},
+    "tiger":           {"label": "বাঘ মামা (গম্ভীর কণ্ঠ)",              "voice": "bn-BD-PradeepNeural",  "rate": "-6%", "pitch": "-6Hz"},
+    "boy":             {"label": "ছোট খোকা (শিশু কণ্ঠ)",                "voice": "bn-IN-TanishaaNeural", "rate": "+2%", "pitch": "+5Hz"},
+    "girl":            {"label": "ছোট খুকি (মিষ্টি শিশু কণ্ঠ)",         "voice": "bn-BD-NabanitaNeural", "rate": "+2%", "pitch": "+6Hz"},
+}
+
 DEFAULT_VOICE = "bn-BD-NabanitaNeural"
+DEFAULT_SPEAKER = "narrator_female"
+
+
+def resolve_voice_settings(voice: str = None, speaker_profile: str = None) -> tuple[str, str, str]:
+    """Return (voice_id, rate, pitch) for a given speaker profile or raw voice."""
+    if speaker_profile and speaker_profile in CHARACTER_VOICE_PROFILES:
+        prof = CHARACTER_VOICE_PROFILES[speaker_profile]
+        return prof["voice"], prof["rate"], prof["pitch"]
+    voice_id = voice if voice in BENGALI_VOICES else DEFAULT_VOICE
+    return voice_id, "+0%", "+0Hz"
 
 # Standard blendshape presets for 3D character lip-sync
 VISEME_BLENDSHAPES = {
@@ -100,64 +122,110 @@ def generate_bengali_visemes(text: str, total_duration: float) -> list[dict]:
     return visemes
 
 
-def generate_bengali_tts(text: str, voice: str, output_path: str) -> float:
+def _generate_silent_mp3(output_path: str, duration: float) -> float:
+    """Create a valid silent MP3 via FFmpeg so rendering never breaks offline."""
+    import subprocess
+    dur = max(2.0, round(duration, 2))
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y",
+                "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+                "-t", str(dur),
+                "-q:a", "9", "-acodec", "libmp3lame",
+                output_path
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        with open(output_path, "wb") as f:
+            f.write(b"")
+    return dur
+
+
+def generate_bengali_tts(
+    text: str,
+    voice: str,
+    output_path: str,
+    rate: str = "+0%",
+    pitch: str = "+0Hz",
+) -> float:
     """
-    Generate audio narration using edge-tts.
+    Generate audio narration using edge-tts with optional speaker rate & pitch.
     Returns the duration of the audio in seconds.
     """
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    estimated_dur = max(3.5, round(len(text.split()) * 0.45, 2))
 
     try:
         import edge_tts
 
         async def _synthesize():
-            communicate = edge_tts.Communicate(text, voice)
+            communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
             await communicate.save(output_path)
 
         asyncio.run(_synthesize())
 
-        # Determine audio duration via mutagen or fallback calculation
+        # Determine exact audio duration via ffprobe, with MoviePy / word-count fallback
+        try:
+            import subprocess
+            probe = subprocess.run(
+                [
+                    "ffprobe", "-v", "error",
+                    "-show_entries", "format=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    output_path
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            dur = float(probe.stdout.strip())
+            if dur > 0.2:
+                return round(dur, 2)
+        except Exception:
+            pass
+
         try:
             from moviepy.editor import AudioFileClip
             with AudioFileClip(output_path) as audio:
                 return round(audio.duration, 2)
         except Exception:
-            # Fallback estimation based on word count
-            words = len(text.split())
-            return max(3.0, round(words * 0.45, 2))
+            return estimated_dur
 
-    except ImportError:
-        # edge-tts is not installed; write a dummy silent placeholder for local dev/testing
-        with open(output_path, "wb") as f:
-            f.write(b"ID3\x04\x00\x00\x00\x00\x00\x00")
-        words = len(text.split())
-        return max(3.0, round(words * 0.45, 2))
+    except Exception as e:
+        print(f"Warning: edge-tts failed ({e}); generating silent fallback audio.")
+        return _generate_silent_mp3(output_path, estimated_dur)
 
 
-def create_scene_audio(scene, voice: str = DEFAULT_VOICE) -> dict:
+def create_scene_audio(scene, voice: str = DEFAULT_VOICE, speaker_profile: str = None) -> dict:
     """
     Generate speech audio and lip-sync visemes for a Scene instance.
-    Updates the SceneAudio model and scene.data JSON.
+    Supports per-character speaker profiles (pitch & rate tuning).
     """
     from .models import SceneAudio
 
     data = scene.data or {}
     narration = data.get("narration", {})
-    text = narration.get("text", "").strip()
+    text = (narration.get("text") or data.get("dialogue") or "").strip()
 
     if not text:
         text = f"Scene {scene.order}"
 
-    voice_id = voice if voice in BENGALI_VOICES else DEFAULT_VOICE
+    active_speaker = speaker_profile or data.get("speaker")
+    voice_id, rate, pitch = resolve_voice_settings(voice=voice, speaker_profile=active_speaker)
+    tag = active_speaker or voice_id
 
     # Output file path
-    rel_path = f"audio/narration/scene_{scene.id}_{voice_id}.mp3"
+    rel_path = f"audio/narration/scene_{scene.id}_{tag}.mp3"
     abs_path = os.path.join(settings.MEDIA_ROOT, rel_path)
 
     # 1. Generate Audio TTS
-    duration = generate_bengali_tts(text, voice_id, abs_path)
+    duration = generate_bengali_tts(text, voice_id, abs_path, rate=rate, pitch=pitch)
 
-    # 2. Generate 3D Lip-Sync Visemes
+    # 2. Generate Lip-Sync Visemes
     visemes = generate_bengali_visemes(text, duration)
 
     # 3. Save or update SceneAudio model
@@ -176,10 +244,12 @@ def create_scene_audio(scene, voice: str = DEFAULT_VOICE) -> dict:
     data["audio"] = {
         "url": media_url,
         "voice": voice_id,
+        "speaker": active_speaker or "",
+        "rate": rate,
+        "pitch": pitch,
         "duration": duration,
         "visemes": visemes
     }
-    # Update duration if audio is longer than default
     if duration > data.get("duration", 0):
         data["duration"] = round(duration + 1.0, 1)
 
@@ -191,7 +261,47 @@ def create_scene_audio(scene, voice: str = DEFAULT_VOICE) -> dict:
         "scene_id": scene.id,
         "audio_url": media_url,
         "voice": voice_id,
+        "speaker": active_speaker or "",
         "duration": duration,
         "viseme_count": len(visemes),
         "visemes": visemes
+    }
+
+
+def generate_preview_audio(text: str, voice: str = DEFAULT_VOICE, speaker_profile: str = None) -> dict:
+    """
+    Generate an instant preview Bengali TTS MP3 + visemes for the live studio
+    without requiring a saved Scene record.
+    """
+    import hashlib
+    clean_text = (text or "").strip() or "নমস্কার! বাংলা কার্টুন স্টুডিওতে স্বাগতম।"
+    voice_id, rate, pitch = resolve_voice_settings(voice=voice, speaker_profile=speaker_profile)
+    key = hashlib.md5(f"{clean_text}|{voice_id}|{rate}|{pitch}".encode("utf-8")).hexdigest()[:12]
+
+    rel_path = f"audio/previews/preview_{key}.mp3"
+    abs_path = os.path.join(settings.MEDIA_ROOT, rel_path)
+
+    if os.path.exists(abs_path) and os.path.getsize(abs_path) > 256:
+        try:
+            import subprocess
+            probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", abs_path],
+                capture_output=True, text=True, check=True
+            )
+            duration = round(float(probe.stdout.strip()), 2)
+        except Exception:
+            duration = generate_bengali_tts(clean_text, voice_id, abs_path, rate=rate, pitch=pitch)
+    else:
+        duration = generate_bengali_tts(clean_text, voice_id, abs_path, rate=rate, pitch=pitch)
+
+    visemes = generate_bengali_visemes(clean_text, duration)
+    media_url = settings.MEDIA_URL.rstrip("/") + "/" + rel_path.lstrip("/")
+    return {
+        "audio_url": media_url,
+        "voice": voice_id,
+        "speaker": speaker_profile or "",
+        "rate": rate,
+        "pitch": pitch,
+        "duration": duration,
+        "visemes": visemes,
     }

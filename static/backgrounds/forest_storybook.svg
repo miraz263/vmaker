@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="fSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="52%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <radialGradient id="fSun" cx="78%" cy="18%" r="28%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#fde047" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fHillFar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="100%" stop-color="#4ade80"/>
+    </linearGradient>
+    <linearGradient id="fHillMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+    <linearGradient id="fGround" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#84cc16"/>
+      <stop offset="40%" stop-color="#4d7c0f"/>
+      <stop offset="100%" stop-color="#365314"/>
+    </linearGradient>
+    <linearGradient id="fPath" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="45%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+    <radialGradient id="fLeafLight" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="60%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#052e16"/>
+    </radialGradient>
+  </defs>
+  <!-- Sky & Glowing Sun -->
+  <rect width="1920" height="1080" fill="url(#fSky)"/>
+  <rect width="1920" height="1080" fill="url(#fSun)"/>
+  <circle cx="1498" cy="194" r="68" fill="#fef08a"/>
+  <!-- Soft Fluffy Storybook Clouds -->
+  <g fill="#ffffff" opacity="0.88">
+    <circle cx="260" cy="170" r="54"/><circle cx="315" cy="148" r="68"/><circle cx="385" cy="166" r="52"/><rect x="255" y="165" width="135" height="56" rx="28"/>
+    <circle cx="960" cy="135" r="46"/><circle cx="1010" cy="116" r="60"/><circle cx="1070" cy="132" r="44"/><rect x="955" y="130" width="120" height="48" rx="24"/>
+  </g>
+  <!-- Far Atmospheric Hills -->
+  <path d="M0 640 Q320 420 680 540 T1380 490 T1920 560 L1920 1080 L0 1080 Z" fill="url(#fHillFar)" opacity="0.82"/>
+  <!-- Midground Rolling Hills -->
+  <path d="M0 680 Q440 510 880 610 T1920 590 L1920 1080 L0 1080 Z" fill="url(#fHillMid)"/>
+  <!-- Layered Storybook Trees (Left, Center-Left, Right) -->
+  <g>
+    <!-- Tree 1 (Left) -->
+    <path d="M165 700 L185 430 L235 430 L255 700 Z" fill="#78350f"/>
+    <path d="M185 520 L120 450 M228 500 L288 440" stroke="#78350f" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="210" cy="360" r="135" fill="url(#fLeafLight)"/>
+    <circle cx="115" cy="415" r="98" fill="url(#fLeafLight)"/>
+    <circle cx="305" cy="420" r="102" fill="url(#fLeafLight)"/>
+    <!-- Tree 2 (Mid-Back) -->
+    <rect x="640" y="490" width="38" height="200" rx="10" fill="#92400e"/>
+    <circle cx="659" cy="440" r="96" fill="url(#fLeafLight)"/>
+    <circle cx="592" cy="480" r="68" fill="url(#fLeafLight)"/>
+    <circle cx="726" cy="480" r="68" fill="url(#fLeafLight)"/>
+    <!-- Tree 3 (Right Hero Resting Tree) -->
+    <path d="M1500 725 L1535 380 L1610 380 L1650 725 Z" fill="#78350f"/>
+    <circle cx="1575" cy="320" r="165" fill="url(#fLeafLight)"/>
+    <circle cx="1440" cy="395" r="120" fill="url(#fLeafLight)"/>
+    <circle cx="1715" cy="395" r="125" fill="url(#fLeafLight)"/>
+  </g>
+  <!-- Lush Foreground Meadow -->
+  <rect y="670" width="1920" height="410" fill="url(#fGround)"/>
+  <!-- Winding Sunlit Dirt Path (Perspective) -->
+  <path d="M0 785 Q520 740 980 795 T1920 770 L1920 960 Q1420 995 960 945 T0 965 Z" fill="url(#fPath)"/>
+  <!-- Path Rim Highlights & Pebbles -->
+  <path d="M0 788 Q520 743 980 798 T1920 773" fill="none" stroke="#fef08a" stroke-width="6" opacity="0.5"/>
+  <g fill="#b45309" opacity="0.55">
+    <ellipse cx="320" cy="870" rx="26" ry="8"/><ellipse cx="780" cy="890" rx="34" ry="9"/><ellipse cx="1290" cy="865" rx="28" ry="8"/><ellipse cx="1640" cy="885" rx="32" ry="9"/>
+  </g>
+  <!-- Storybook Bushes & Wildflowers along Path -->
+  <g fill="#15803d">
+    <circle cx="90" cy="730" r="52"/><circle cx="145" cy="740" r="42"/>
+    <circle cx="1180" cy="720" r="46"/><circle cx="1235" cy="730" r="38"/>
+    <circle cx="1820" cy="735" r="58"/>
+  </g>
+  <g>
+    <circle cx="110" cy="725" r="8" fill="#fb7185"/><circle cx="155" cy="738" r="7" fill="#fde047"/>
+    <circle cx="1200" cy="718" r="7" fill="#fde047"/><circle cx="1800" cy="728" r="9" fill="#f472b6"/>
+  </g>
+</svg>

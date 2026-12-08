@@ -1,5 +1,16 @@
 from rest_framework import serializers
-from .models import Asset3D, AnimationClip, Character, CharacterAsset
+from .models import Asset3D, AnimationClip, Character, CharacterAsset, CartoonAsset2D
+
+
+class CartoonAsset2DSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CartoonAsset2D
+        fields = ["id", "name", "kind", "image", "image_url", "metadata", "created_at"]
+
+    def get_image_url(self, obj):
+        return obj.image.url if obj.image else None
 
 
 class Asset3DSerializer(serializers.ModelSerializer):

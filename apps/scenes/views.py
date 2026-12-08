@@ -135,7 +135,7 @@ class SceneAnimationAPIView(APIView):
 
 
 # =========================================================
-# Animation Player Page
+# Google Flow Animation Studio Page
 # =========================================================
 def animation_player_view(request):
-    return render(request, "animation_player.html")
+    return render(request, "flow_studio.html")

@@ -1,0 +1,76 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
+    depends_on:
+      - web
+    restart: always
+
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py collectstatic --noinput &&
+             python manage.py migrate --noinput &&
+             gunicorn vmaker.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 180"
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    env_file:
+      - .env
+    environment:
+      - DEBUG=False
+      - DATABASE_URL=postgres://${POSTGRES_USER:-vmaker_user}:${POSTGRES_PASSWORD:-vmaker_password}@db:5432/${POSTGRES_DB:-vmaker_db}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: always
+
+  celery:
+    build: .
+    command: celery -A vmaker worker --loglevel=info --concurrency=2 --max-tasks-per-child=10
+    volumes:
+      - media_volume:/app/media
+    env_file:
+      - .env
+    environment:
+      - DEBUG=False
+      - DATABASE_URL=postgres://${POSTGRES_USER:-vmaker_user}:${POSTGRES_PASSWORD:-vmaker_password}@db:5432/${POSTGRES_DB:-vmaker_db}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: always
+
+  db:
+    image: postgres:16-alpine
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-vmaker_db}
+      - POSTGRES_USER=${POSTGRES_USER:-vmaker_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-vmaker_password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vmaker_user} -d ${POSTGRES_DB:-vmaker_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+
+volumes:
+  postgres_prod_data:
+  static_volume:
+  media_volume:

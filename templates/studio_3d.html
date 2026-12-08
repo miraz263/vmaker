@@ -1,0 +1,1137 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧊 vmaker 3D Pixar & Mixamo Studio Pro | Kids Dance & Story Shorts</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{% static 'js/characters_3d.js' %}"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #070b14; --surface: #0f1629; --card: #161f38;
+  --border: rgba(255,255,255,0.09); --accent: #8b5cf6; --pink: #ec4899; --gold: #f59e0b; --green: #10b981;
+  --text: #f8fafc; --muted: #94a3b8;
+}
+body {
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hind Siliguri", sans-serif;
+  height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+}
+header {
+  height: 56px; background: rgba(15,22,41,0.96); border-bottom: 1px solid var(--border);
+  padding: 0 16px; display: flex; justify-content: space-between; align-items: center;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+.pill { background: linear-gradient(135deg, var(--accent), var(--pink)); padding: 4px 10px; border-radius: 6px; font-size: 11px; }
+.nav { display: flex; gap: 8px; align-items: center; }
+button, select, input, textarea { font-family: inherit; border-radius: 8px; border: 1px solid var(--border); }
+button {
+  background: rgba(255,255,255,0.08); color: #fff; padding: 6px 12px; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: 0.2s;
+}
+button:hover { background: rgba(255,255,255,0.16); }
+button.grad { background: linear-gradient(135deg, var(--accent), var(--pink)); border-color: transparent; }
+button.gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; border-color: transparent; }
+button.green { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; }
+.main { flex: 1; display: grid; grid-template-columns: 285px 1fr 330px; overflow: hidden; }
+.pane { background: var(--surface); overflow-y: auto; padding: 13px; display: flex; flex-direction: column; gap: 12px; }
+.pane-left { border-right: 1px solid var(--border); }
+.pane-right { border-left: 1px solid var(--border); }
+.section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--muted); letter-spacing: 0.6px; }
+.center-col { display: flex; flex-direction: column; overflow: hidden; background: #020617; }
+.stage-wrap {
+  flex: 1; position: relative; background: radial-gradient(circle at center, #1e293b, #020617);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+#viewport3d {
+  box-shadow: 0 20px 60px rgba(0,0,0,0.75); border-radius: 12px; overflow: hidden;
+  border: 2px solid rgba(139,92,246,0.45);
+}
+.hud-badge {
+  position: absolute; top: 12px; left: 14px; background: rgba(15,22,41,0.85);
+  border: 1px solid var(--border); padding: 5px 12px; border-radius: 20px; font-size: 11px;
+}
+.sub-overlay {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  background: rgba(6,9,17,0.88); border: 2px solid #f59e0b;
+  padding: 8px 18px; border-radius: 12px; font-size: 17px; font-weight: 800; text-align: center; max-width: 85%;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+}
+.timeline {
+  height: 122px; background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; flex-direction: column;
+}
+.tl-bar {
+  height: 36px; padding: 0 12px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; font-size: 12px;
+}
+.tl-strip {
+  flex: 1; display: flex; gap: 8px; padding: 8px 12px; overflow-x: auto; align-items: center;
+}
+.shot-card {
+  min-width: 155px; height: 68px; background: var(--card); border: 2px solid var(--border);
+  border-radius: 8px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+}
+.shot-card.active { border-color: var(--gold); background: rgba(245,158,11,0.12); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.field input, .field select, .field textarea { width: 100%; background: var(--bg); color: #fff; padding: 7px 9px; font-size: 12px; }
+.asset-item {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 9px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 12px;
+}
+.asset-item:hover { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="pill">3D PIXAR PRO</span>
+    <span>vmaker 3D Dance & Story Studio</span>
+  </div>
+  <div class="nav">
+    <a href="/" style="text-decoration:none;"><button>← 2D Studio</button></a>
+    <button class="gold" id="btnOpen3DStory">✨ Paste Story (Auto)</button>
+    <select id="ratio3d" style="background:var(--bg); color:#fff; padding:5px 8px; font-weight:700; font-size:12px;">
+      <option value="9:16">📱 9:16 Shorts</option>
+      <option value="16:9">📺 16:9 YouTube</option>
+    </select>
+    <button class="green" id="btnRecord3D">🎥 Record 3D + Voice (Free)</button>
+    <button class="grad" id="btnGenerateAI3D">✨ Render AI 3D Pixar MP4</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT PANE: 3D CAST, CAMERA & .GLB RIGS -->
+  <aside class="pane pane-left">
+    <div class="section-title">3D Cast & Camera Style</div>
+    <div class="section-title">All 16 3D Characters (Click to Add/Stage)</div>
+    <div style="display:flex; gap:6px;">
+      <button id="btnClear3DCast" style="flex:1; font-size:11px; color:#f87171;">🧹 Clear Stage</button>
+      <button id="btnResetDuo3D" style="flex:1; font-size:11px; color:#38bdf8;">👧🧑 Reset Duo</button>
+    </div>
+    <div id="all3DCatalogList" style="display:flex; flex-direction:column; gap:5px; max-height:230px; overflow-y:auto;"></div>
+
+    <div class="field" style="display:none;">
+      <select id="castModeSelect"><option value="glb_duo">duo</option></select>
+    </div>
+    <div class="field">
+      <label>3D World Environment</label>
+      <select id="env3dSelect">
+        <option value="playground">🌈 Sunny Rainbow Playground</option>
+        <option value="forest">🌲 Enchanted 3D Forest</option>
+        <option value="sunset">🌅 Golden Sunset Stage</option>
+        <option value="night">🌙 Starry Night Fireflies</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>3D Camera Choreography</label>
+      <select id="camMode3d">
+        <option value="beat_zoom">🎵 Beat Pulse Zoom (Shorts Style)</option>
+        <option value="orbit">🔄 Smooth 360° Orbit</option>
+        <option value="closeup">😊 Hero Close-Up</option>
+        <option value="manual">🖱️ Manual Orbit (Mouse Drag)</option>
+      </select>
+    </div>
+
+    <div class="section-title" style="margin-top:4px;">Upload Custom 3D Human (.GLB)</div>
+    <div class="card">
+      <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
+        <a href="https://readyplayer.me" target="_blank" style="color:#38bdf8;">ReadyPlayer.me</a> বা <a href="https://mixamo.com" target="_blank" style="color:#38bdf8;">Mixamo.com</a> থেকে ফ্রি 3D মানুষ (<code>.glb</code>) বানিয়ে আপলোড করুন:
+      </div>
+      <div class="field" style="margin-bottom:6px;"><input type="text" id="glbName" placeholder="যেমন: Bangla Kid 3D Human"></div>
+      <div class="field" style="margin-bottom:6px;"><input type="file" id="glbFile" accept=".glb,.gltf" style="font-size:11px;"></div>
+      <button class="gold" id="btnUploadGlb" style="width:100%;">⬆️ Upload Human .GLB Rig</button>
+      <div id="glbStatus" style="font-size:11px; color:#38bdf8; margin-top:5px;"></div>
+    </div>
+
+    <div class="section-title">Uploaded 3D Models</div>
+    <div id="asset3dList" style="display:flex; flex-direction:column; gap:5px;"></div>
+
+    <div class="field" id="mixamoClipsWrap" style="display:none;">
+      <label>Embedded .GLB Animation Clip</label>
+      <select id="mixamoClipSelect"></select>
+    </div>
+  </aside>
+
+  <!-- CENTER: LIVE 3D PIXAR STAGE + MULTI-SCENE TIMELINE -->
+  <div class="center-col">
+    <main class="stage-wrap">
+      <div class="hud-badge" id="hud3d">🟢 3D Pixar Stage • Scene 1/3 • 60fps WebGL</div>
+      <div id="viewport3d"></div>
+      <div class="sub-overlay" id="sub3dText">চলো সবাই মিলে উঁচুতে লাফাই! Jump Up High!</div>
+    </main>
+
+    <div class="timeline">
+      <div class="tl-bar">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="gold" id="btnPlayAll3D">▶ Play All Scenes + Voice</button>
+          <button id="btnStopAll3D">⏹ Stop</button>
+          <button id="btnAdd3DScene">➕ Add Scene</button>
+          <button id="btnDel3DScene" style="color:#f87171;">🗑️</button>
+        </div>
+        <span id="tlInfo3d" style="color:var(--muted); font-family:monospace;">SHOT 1 / 3</span>
+      </div>
+      <div class="tl-strip" id="tlStrip3d"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANE: SCENE INSPECTOR & AI 3D PIXAR EXPORT -->
+  <aside class="pane pane-right">
+    <div class="section-title">Scene Director & Voice</div>
+    <div class="field">
+      <label>3D Skeletal Animation Action</label>
+      <select id="action3dSelect">
+        <option value="Dance">💃 Dance (Skeletal Dance)</option>
+        <option value="Jump">🦘 Jump Up High! (Skeletal Jump)</option>
+        <option value="Wave">👋 Wave Hello (Skeletal Wave)</option>
+        <option value="Walking">🚶 Walking Cycle</option>
+        <option value="Running">🏃 Running Cycle</option>
+        <option value="ThumbsUp">👍 Celebrate / ThumbsUp</option>
+        <option value="Yes">😊 Nod Yes</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>বাংলা সংলাপ / গানের লাইন</label>
+      <textarea id="dialogue3d" rows="3"></textarea>
+    </div>
+    <div class="field">
+      <label>বাংলা ভয়েস অ্যাক্টর (Neural Voice)</label>
+      <select id="speaker3d">
+        <option value="girl">👧 ছোট খুকি (মিষ্টি শিশু কণ্ঠ)</option>
+        <option value="boy">👦 ছোট খোকা (শিশু কণ্ঠ)</option>
+        <option value="narrator_female">🎙️ নবনিতা (মিষ্টি কণ্ঠ)</option>
+        <option value="narrator_male">🎙️ প্রদীপ (বিজ্ঞ কণ্ঠ)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>AI 3D Pixar Prompt (Option A — fal.ai)</label>
+      <textarea id="prompt3d" rows="3"></textarea>
+    </div>
+    <button class="gold" id="btnPlayVoice3d">🔊 Preview Scene Bangla Voice</button>
+
+    <div class="card">
+      <div style="font-size:12px; font-weight:700; margin-bottom:5px;">🎬 3D Export Status</div>
+      <div id="status3dBox" style="font-size:11px; color:var(--muted); line-height:1.5;">
+        • <b>Record 3D + Voice</b>: 3D অ্যানিমেশন + বাংলা নিউরাল ভয়েস একসাথে রেকর্ড করে ডাউনলোড করুন (ফ্রি)।<br>
+        • <b>AI 3D Pixar MP4</b>: <code>.env</code>-এ <code>FAL_KEY</code> দিয়ে সব দৃশ্য Pixar-3D MP4 বানান।
+      </div>
+      <div id="result3dLinks" style="margin-top:8px;"></div>
+    </div>
+  </aside>
+</div>
+
+<audio id="audio3d" crossorigin="anonymous" preload="auto"></audio>
+
+<!-- 1-CLICK PASTE STORY -> AUTO 3D VIDEO MODAL -->
+<div id="story3dModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.84); display:none; align-items:center; justify-content:center; z-index:100;">
+  <div style="background:#161f38; border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:22px; width:92%; max-width:560px;">
+    <h3 style="font-size:18px; margin-bottom:8px;">✨ শুধু গল্প পেস্ট করুন — সিস্টেম সব করে দেবে!</h3>
+    <p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">যেকোনো বাংলা গল্প নিচে পেস্ট করুন। সিস্টেম নিজেই দৃশ্য ভাগ করে, 3D অ্যাকশন ও বাংলা ভয়েস সেট করে পুরো ভিডিও তৈরি করে দেবে।</p>
+    <div class="field" style="margin-bottom:12px;">
+      <label>সম্পূর্ণ বাংলা গল্প (Paste Full Bangla Story)</label>
+      <textarea id="fullStory3dInput" rows="6" placeholder="এখানে আপনার পুরো বাংলা গল্প পেস্ট করুন...">একদা এক সুন্দর সকালে ছোট খুকি বাগানে ঘুরতে বের হলো। সে আনন্দে লাফিয়ে উঠে বলল, আজকের সকালটা কী সুন্দর! হঠাৎ তার বন্ধু খোকা দৌড়ে এসে তাকে হ্যালো বলল। তারপর তারা দুজনে মিলে তালে তালে নাচতে শুরু করল এবং খুব আনন্দ করল।</textarea>
+    </div>
+    <div id="story3dModalStatus" style="font-size:12px; color:#38bdf8; margin-bottom:10px;"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+      <button onclick="document.getElementById('story3dModal').style.display='none'">Cancel</button>
+      <button class="gold" id="btnAuto3DPlay">▶ Auto-Create & Play</button>
+      <button class="green" id="btnAuto3DRecord">🚀 Auto-Create & Record Video</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const vp = document.getElementById("viewport3d");
+const ratioSel = document.getElementById("ratio3d");
+const castSel = document.getElementById("castModeSelect");
+const env3dSel = document.getElementById("env3dSelect");
+const camModeSel = document.getElementById("camMode3d");
+const actionSel = document.getElementById("action3dSelect");
+const dialogueEl = document.getElementById("dialogue3d");
+const speakerEl = document.getElementById("speaker3d");
+const promptEl = document.getElementById("prompt3d");
+const subEl = document.getElementById("sub3dText");
+const hudEl = document.getElementById("hud3d");
+const tlStrip = document.getElementById("tlStrip3d");
+const tlInfo = document.getElementById("tlInfo3d");
+const audioEl = document.getElementById("audio3d");
+const statusBox = document.getElementById("status3dBox");
+const resultLinks = document.getElementById("result3dLinks");
+
+// Multi-Scene 3D Storyboard State ("Jump Up High!" Real Skeletal 3D Preset)
+let scenes3d = [
+  {
+    title: "Jump Up High!",
+    action: "Jump",
+    speaker: "girl",
+    dialogue: "চলো সবাই মিলে আকাশের দিকে উঁচুতে লাফাই! ওয়ান, টু, থ্রি, জাম্প!",
+    prompt: "Pixar and Cocomelon style 3D animated cute kids jumping up high joyfully in a sunny colorful rainbow playground, vibrant glossy render, 4k"
+  },
+  {
+    title: "Happy Dance!",
+    action: "Dance",
+    speaker: "boy",
+    dialogue: "এবার হাততালি দিয়ে তালে তালে নাচি! ডানে বামে দুলে দুলে মজা করি!",
+    prompt: "Pixar and Cocomelon style 3D animated happy kids dancing and clapping hands together on a glowing colorful stage, floating balloons, 4k"
+  },
+  {
+    title: "Wave & Celebrate!",
+    action: "Wave",
+    speaker: "narrator_female",
+    dialogue: "দারুণ হয়েছে বন্ধুরা! সবাইকে হাত নেড়ে হ্যালো বলি আর আনন্দ করি!",
+    prompt: "Pixar and Cocomelon style 3D animated kids waving and celebrating with colorful confetti and balloons under a bright rainbow, 4k"
+  }
+];
+let activeIdx = 0;
+
+function renderTimeline() {
+  tlStrip.innerHTML = "";
+  scenes3d.forEach((sc, i) => {
+    const div = document.createElement("div");
+    div.className = "shot-card" + (i === activeIdx ? " active" : "");
+    div.innerHTML = `
+      <div style="font-size:11px; font-weight:800; color:${i===activeIdx?'#f59e0b':'#e2e8f0'}">SHOT ${i+1} • ${sc.title}</div>
+      <div style="font-size:10px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${sc.dialogue}</div>
+    `;
+    div.onclick = () => select3dScene(i);
+    tlStrip.appendChild(div);
+  });
+  tlInfo.innerText = `SHOT ${activeIdx + 1} / ${scenes3d.length}`;
+}
+
+function select3dScene(idx) {
+  activeIdx = idx;
+  const sc = scenes3d[idx];
+  actionSel.value = sc.action || "Dance";
+  dialogueEl.value = sc.dialogue || "";
+  speakerEl.value = sc.speaker || "girl";
+  promptEl.value = sc.prompt || "";
+  subEl.innerText = sc.dialogue || "";
+  hudEl.innerText = `🟢 Real 3D Skeletal Stage • Shot ${idx + 1}/${scenes3d.length} • ${sc.title}`;
+  playGlbActionByName(sc.action || "Dance");
+  renderTimeline();
+}
+
+actionSel.onchange = () => {
+  scenes3d[activeIdx].action = actionSel.value;
+  playGlbActionByName(actionSel.value);
+};
+dialogueEl.oninput = () => { scenes3d[activeIdx].dialogue = dialogueEl.value; subEl.innerText = dialogueEl.value; renderTimeline(); };
+speakerEl.onchange = () => { scenes3d[activeIdx].speaker = speakerEl.value; };
+promptEl.oninput = () => { scenes3d[activeIdx].prompt = promptEl.value; };
+
+document.getElementById("btnAdd3DScene").onclick = () => {
+  scenes3d.push({
+    title: `Scene ${scenes3d.length + 1}`,
+    action: "wave",
+    speaker: "girl",
+    dialogue: "নতুন ৩ডি দৃশ্যের বাংলা সংলাপ এখানে লিখুন!",
+    prompt: "Pixar 3D animated cute kids waving happily in a colorful sunny playground, 4k"
+  });
+  select3dScene(scenes3d.length - 1);
+};
+document.getElementById("btnDel3DScene").onclick = () => {
+  if (scenes3d.length <= 1) return;
+  scenes3d.splice(activeIdx, 1);
+  select3dScene(Math.max(0, activeIdx - 1));
+};
+
+// ============================================================
+// THREE.JS VIBRANT COCOMELON / PIXAR 3D WORLD
+// ============================================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x38bdf8);
+scene.fog = new THREE.Fog(0xbae6fd, 14, 38);
+
+const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
+camera.position.set(0, 2.5, 7.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+vp.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.35, 0);
+controls.enableDamping = true;
+
+function updateViewportSize() {
+  const isShorts = ratioSel.value === "9:16";
+  const maxH = Math.min(560, window.innerHeight - 210);
+  const h = Math.max(340, maxH);
+  const w = isShorts ? Math.round(h * 9 / 16) : Math.round(h * 16 / 9);
+  vp.style.width = w + "px";
+  vp.style.height = h + "px";
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+ratioSel.addEventListener("change", updateViewportSize);
+window.addEventListener("resize", updateViewportSize);
+updateViewportSize();
+
+// Studio 3-Point Lighting + Dynamic 3D World Themes
+const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x16a34a, 1.0);
+scene.add(hemiLight);
+const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.4);
+keyLight.position.set(5, 11, 7);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xec4899, 0.6);
+rimLight.position.set(-6, 5, -5);
+scene.add(rimLight);
+
+// 3D Trees & Night Stars for Rich World Depth
+const worldTrees = new THREE.Group();
+for (let i = 0; i < 8; i++) {
+  const angle = (i / 8) * Math.PI * 1.4 - Math.PI * 0.7;
+  const dist = 6.2 + (i % 2) * 1.8;
+  const tg = new THREE.Group();
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.28, 1.8, 10),
+    new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })
+  );
+  trunk.position.y = 0.9; trunk.castShadow = true;
+  const crown = new THREE.Mesh(
+    new THREE.ConeGeometry(1.1, 2.4, 12),
+    new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x15803d : 0x16a34a, roughness: 0.55 })
+  );
+  crown.position.y = 2.6; crown.castShadow = true;
+  tg.add(trunk, crown);
+  tg.position.set(Math.sin(angle) * dist, 0, -Math.cos(angle) * dist - 1.5);
+  worldTrees.add(tg);
+}
+scene.add(worldTrees);
+
+function apply3DEnvironment(theme) {
+  if (theme === "forest") {
+    scene.background.setHex(0x0284c7);
+    scene.fog.color.setHex(0x86efac);
+    keyLight.color.setHex(0xfef9c3);
+    keyLight.intensity = 1.3;
+    worldTrees.visible = true;
+  } else if (theme === "sunset") {
+    scene.background.setHex(0xea580c);
+    scene.fog.color.setHex(0xfbbf24);
+    keyLight.color.setHex(0xfb923c);
+    keyLight.intensity = 1.6;
+    worldTrees.visible = true;
+  } else if (theme === "night") {
+    scene.background.setHex(0x0f172a);
+    scene.fog.color.setHex(0x1e293b);
+    keyLight.color.setHex(0x93c5fd);
+    keyLight.intensity = 0.85;
+    worldTrees.visible = true;
+  } else {
+    scene.background.setHex(0x38bdf8);
+    scene.fog.color.setHex(0xbae6fd);
+    keyLight.color.setHex(0xfff7ed);
+    keyLight.intensity = 1.4;
+    worldTrees.visible = true;
+  }
+}
+env3dSel.onchange = () => apply3DEnvironment(env3dSel.value);
+
+// Ground & Glowing Beat Dance Floor
+const ground = new THREE.Mesh(
+  new THREE.CylinderGeometry(13, 13, 0.4, 48),
+  new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.5 })
+);
+ground.position.y = -0.2; ground.receiveShadow = true;
+scene.add(ground);
+
+const dancePad = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.0, 3.2, 0.14, 48),
+  new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.15 })
+);
+dancePad.position.y = 0.05; dancePad.receiveShadow = true;
+scene.add(dancePad);
+
+const padRing = new THREE.Mesh(
+  new THREE.TorusGeometry(3.05, 0.09, 14, 48),
+  new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.5 })
+);
+padRing.rotation.x = Math.PI / 2;
+padRing.position.y = 0.13;
+scene.add(padRing);
+
+// Rainbow Arch in Background
+const rainbowColors = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0xa855f7];
+rainbowColors.forEach((col, i) => {
+  const arc = new THREE.Mesh(
+    new THREE.TorusGeometry(6.8 - i * 0.24, 0.12, 10, 48, Math.PI),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
+  );
+  arc.position.set(0, 0.2, -7.5);
+  scene.add(arc);
+});
+
+// Floating Colorful 3D Balloons
+const balloons = [];
+const bCols = [0xf43f5e, 0x38bdf8, 0xfacc15, 0xa855f7, 0x10b981];
+for (let i = 0; i < 6; i++) {
+  const bg = new THREE.Group();
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 20, 20),
+    new THREE.MeshStandardMaterial({ color: bCols[i % bCols.length], roughness: 0.2, metalness: 0.1 })
+  );
+  sphere.scale.set(1, 1.18, 1);
+  bg.add(sphere);
+  bg.position.set((i - 2.5) * 2.1, 3.6 + (i % 2) * 0.7, -3.5 - (i % 3));
+  scene.add(bg);
+  balloons.push({ mesh: bg, baseY: bg.position.y, phase: i * 1.1 });
+}
+
+// Glossy 3D Character Builder (Kids Squad)
+function create3DKid({ outfitColor, hairColor, shoeColor, isGirl = false, scale = 1 }) {
+  const root = new THREE.Group();
+  root.scale.setScalar(scale);
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.26, metalness: 0.08 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.35 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: shoeColor, roughness: 0.25 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.38 });
+
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 24), bodyMat);
+  torso.scale.set(1, 1.15, 0.88);
+  torso.position.y = 1.22; torso.castShadow = true;
+  root.add(torso);
+
+  const head = new THREE.Group();
+  head.position.set(0, 2.14, 0);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 24), skinMat);
+  skull.castShadow = true;
+  head.add(skull);
+
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+  hair.position.y = 0.04;
+  head.add(hair);
+
+  if (isGirl) {
+    [-0.48, 0.48].forEach(bx => {
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), hairMat);
+      bun.position.set(bx, 0.26, -0.05);
+      head.add(bun);
+    });
+  }
+
+  const eyeW = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1 });
+  const eyeP = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 });
+  [-0.19, 0.19].forEach(ex => {
+    const w = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), eyeW); w.position.set(ex, 0.06, 0.45);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), eyeP); p.position.set(ex, 0.06, 0.53);
+    head.add(w, p);
+  });
+
+  const mouth = new THREE.Mesh(
+    new THREE.SphereGeometry(0.105, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.3 })
+  );
+  mouth.scale.set(1.2, 0.5, 0.6);
+  mouth.position.set(0, -0.17, 0.49);
+  head.add(mouth);
+  root.add(head);
+
+  const mkLimb = (mat, r, h) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.88, h, 16), mat);
+    m.castShadow = true;
+    return m;
+  };
+  const leftArm = mkLimb(skinMat, 0.13, 0.68); leftArm.position.set(-0.72, 1.38, 0);
+  const rightArm = mkLimb(skinMat, 0.13, 0.68); rightArm.position.set(0.72, 1.38, 0);
+  const leftLeg = mkLimb(shoeMat, 0.16, 0.72); leftLeg.position.set(-0.25, 0.46, 0);
+  const rightLeg = mkLimb(shoeMat, 0.16, 0.72); rightLeg.position.set(0.25, 0.46, 0);
+  root.add(leftArm, rightArm, leftLeg, rightLeg);
+
+  return { root, head, mouth, leftArm, rightArm, leftLeg, rightLeg };
+}
+
+let activeGroup = new THREE.Group();
+scene.add(activeGroup);
+let stageActors = []; // [{ id, root, mixer, clips, procParts, hoverY }]
+let builtinRigs = [];
+let mixers = [];
+let mixer = null;
+let loadedClips = [];
+let currentGlbAction = null;
+let faceMorphMesh = null;
+
+function layoutStageActors() {
+  const n = stageActors.length;
+  stageActors.forEach((actor, i) => {
+    const spread = n === 1 ? 0 : (i - (n - 1) / 2) * (n >= 3 ? 1.85 : 2.1);
+    actor.root.position.x = spread;
+    const baseRot = actor.rotOffset || 0;
+    actor.root.rotation.y = baseRot + (n > 1 ? (spread < 0 ? 0.25 : spread > 0 ? -0.25 : 0) : 0);
+  });
+}
+
+window.clear3DStage = () => {
+  while (activeGroup.children.length) activeGroup.remove(activeGroup.children[0]);
+  stageActors = [];
+  builtinRigs = [];
+  mixers = [];
+  mixer = null;
+  loadedClips = [];
+  currentGlbAction = null;
+  faceMorphMesh = null;
+};
+
+window.spawn3DCharacter = (charId, replace = false) => {
+  if (replace || stageActors.length >= 4) {
+    if (replace) window.clear3DStage();
+    else {
+      const removed = stageActors.shift();
+      if (removed) activeGroup.remove(removed.root);
+    }
+  }
+  const spec = (window.CHARACTER_CATALOG_3D || []).find(c => c.id === charId);
+  if (!spec) return;
+
+  if (spec.kind === "glb") {
+    statusBox.innerText = `⏳ Loading ${spec.label}...`;
+    gltfLoader.load(spec.url, (gltf) => {
+      const m = gltf.scene;
+      m.traverse(n => {
+        if (n.isMesh) {
+          n.castShadow = true;
+          n.receiveShadow = true;
+          n.frustumCulled = false;
+        }
+      });
+
+      const wrapper = new THREE.Group();
+      if (spec.fixedScale) {
+        m.scale.setScalar(spec.fixedScale);
+        m.position.set(0, spec.hoverY || 0.12, 0);
+      } else {
+        m.updateMatrixWorld(true);
+        const b1 = new THREE.Box3().setFromObject(m);
+        const sz = b1.getSize(new THREE.Vector3());
+        const scale = (spec.height || 2.4) / Math.max(0.01, sz.y);
+        m.scale.setScalar(scale);
+        m.updateMatrixWorld(true);
+        const b2 = new THREE.Box3().setFromObject(m);
+        const center = b2.getCenter(new THREE.Vector3());
+        m.position.set(-center.x, (spec.hoverY || 0.12) - b2.min.y, -center.z);
+      }
+      wrapper.add(m);
+      activeGroup.add(wrapper);
+
+      let mx = null;
+      const clips = gltf.animations || [];
+      if (clips.length > 0) {
+        mx = new THREE.AnimationMixer(m);
+        mx.clipAction(clips[0]).play();
+        mixers.push(mx);
+      }
+      stageActors.push({ id: charId, root: wrapper, mixer: mx, clips, procParts: null, baseY: 0, rotOffset: spec.rotOffset || 0 });
+      layoutStageActors();
+      statusBox.innerText = `✅ ${spec.label} loaded (${stageActors.length} on stage)`;
+    });
+  } else {
+    const parts = window.createProcedural3DChar(THREE, charId);
+    parts.root.position.y = 0.12;
+    activeGroup.add(parts.root);
+    stageActors.push({ id: charId, root: parts.root, mixer: null, clips: [], procParts: parts, baseY: 0.12 });
+    layoutStageActors();
+    statusBox.innerText = `✅ ${spec.label} added (${stageActors.length} on stage)`;
+  }
+};
+
+function render3DCatalogUI() {
+  const list = document.getElementById("all3DCatalogList");
+  if (!list || !window.CHARACTER_CATALOG_3D) return;
+  list.innerHTML = "";
+  window.CHARACTER_CATALOG_3D.forEach(c => {
+    const row = document.createElement("div");
+    row.className = "asset-item";
+    row.innerHTML = `<span>${c.label}</span><span style="color:#10b981; font-size:10px;">+ ADD</span>`;
+    row.onclick = () => window.spawn3DCharacter(c.id, false);
+    list.appendChild(row);
+  });
+}
+render3DCatalogUI();
+
+document.getElementById("btnClear3DCast").onclick = () => {
+  window.clear3DStage();
+  statusBox.innerText = "🧹 Stage cleared. Click any character to add!";
+};
+document.getElementById("btnResetDuo3D").onclick = () => {
+  window.clear3DStage();
+  window.spawn3DCharacter("michelle", false);
+  window.spawn3DCharacter("soldier", false);
+};
+
+function playGlbActionByName(actionName) {
+  if (!mixer || !loadedClips.length) return;
+  const lower = String(actionName || "").toLowerCase();
+  let match = loadedClips.find(c => c.name.toLowerCase() === lower)
+    || loadedClips.find(c => c.name.toLowerCase().includes(lower))
+    || loadedClips[0];
+  if (!match) return;
+  const nextAct = mixer.clipAction(match);
+  if (currentGlbAction && currentGlbAction !== nextAct) {
+    nextAct.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+    currentGlbAction.crossFadeTo(nextAct, 0.35, true);
+  } else {
+    nextAct.reset().play();
+  }
+  currentGlbAction = nextAct;
+}
+
+const BUILTIN_GLB_MODELS = {
+  glb_michelle: { url: "/static/models/Michelle.glb", name: "3D Human Girl (Michelle)" },
+  glb_soldier: { url: "/static/models/Soldier.glb", name: "3D Human (Walk/Run)" },
+  glb_robot: { url: "/static/models/RobotExpressive.glb", name: "Pixar 3D Robot" },
+  glb_xbot: { url: "/static/models/Xbot.glb", name: "3D Hero (Xbot)" }
+};
+
+function buildCast() {
+  const mode = castSel.value;
+  if (mode === "glb_duo") {
+    loadTwoHumansStage();
+    return;
+  }
+  if (BUILTIN_GLB_MODELS[mode]) {
+    const info = BUILTIN_GLB_MODELS[mode];
+    window.loadGlbModel(info.url, info.name);
+    return;
+  }
+
+  while (activeGroup.children.length) activeGroup.remove(activeGroup.children[0]);
+  mixer = null;
+  loadedClips = [];
+  currentGlbAction = null;
+  faceMorphMesh = null;
+  builtinRigs = [];
+  document.getElementById("mixamoClipsWrap").style.display = "none";
+
+  const centerKid = create3DKid({ outfitColor: 0x8b5cf6, hairColor: 0x1e293b, shoeColor: 0xef4444, scale: 1.0 });
+  const leftGirl = create3DKid({ outfitColor: 0xec4899, hairColor: 0x451a03, shoeColor: 0xfacc15, isGirl: true, scale: 0.88 });
+  const rightBoy = create3DKid({ outfitColor: 0x0ea5e9, hairColor: 0x0f172a, shoeColor: 0x10b981, scale: 0.88 });
+  leftGirl.root.position.set(-1.65, 0, -0.35);
+  rightBoy.root.position.set(1.65, 0, -0.35);
+  [centerKid, leftGirl, rightBoy].forEach(r => {
+    activeGroup.add(r.root);
+    builtinRigs.push(r);
+  });
+}
+castSel.onchange = buildCast;
+
+function loadTwoHumansStage() {
+  window.clear3DStage();
+  window.spawn3DCharacter("michelle", false);
+}
+
+// Load Real Skeletal .GLB / Mixamo Rig
+const gltfLoader = new THREE.GLTFLoader();
+window.loadGlbModel = (url, name) => {
+  statusBox.innerText = `⏳ Loading real 3D skeletal rig "${name}"...`;
+  gltfLoader.load(url, (gltf) => {
+    while (activeGroup.children.length) activeGroup.remove(activeGroup.children[0]);
+    builtinRigs = [];
+    faceMorphMesh = null;
+
+    const model = gltf.scene;
+    model.traverse(n => {
+      if (n.isMesh) {
+        n.castShadow = true;
+        n.receiveShadow = true;
+        if (n.morphTargetDictionary && n.morphTargetInfluences) {
+          faceMorphMesh = n;
+        }
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(model);
+    const sz = box.getSize(new THREE.Vector3());
+    const scale = 2.65 / Math.max(0.01, sz.y);
+    model.scale.setScalar(scale);
+    const box2 = new THREE.Box3().setFromObject(model);
+    model.position.y = 0.12 - box2.min.y;
+    activeGroup.add(model);
+
+    const wrap = document.getElementById("mixamoClipsWrap");
+    const sel = document.getElementById("mixamoClipSelect");
+    sel.innerHTML = "";
+    loadedClips = gltf.animations || [];
+    currentGlbAction = null;
+
+    if (loadedClips.length > 0) {
+      mixer = new THREE.AnimationMixer(model);
+      loadedClips.forEach((c, i) => {
+        const o = document.createElement("option");
+        o.value = c.name;
+        o.textContent = `🎬 ${c.name || `Clip ${i + 1}`}`;
+        sel.appendChild(o);
+      });
+      wrap.style.display = "flex";
+      playGlbActionByName(actionSel.value || "Dance");
+      sel.onchange = () => playGlbActionByName(sel.value);
+    } else {
+      mixer = null;
+      wrap.style.display = "none";
+    }
+    statusBox.innerText = `✅ Real 3D Skeletal Rig "${name}" (${loadedClips.length} clips) loaded!`;
+  }, undefined, err => { statusBox.innerText = "❌ Failed to load .GLB: " + err; });
+};
+
+buildCast();
+
+// Animation & Beat Choreography Loop
+const clock = new THREE.Clock();
+let isSpeaking = false;
+audioEl.onplay = () => { isSpeaking = true; };
+audioEl.onended = () => { isSpeaking = false; };
+audioEl.onpause = () => { isSpeaking = false; };
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const t = clock.getElapsedTime();
+
+  // Float balloons & pulse stage ring to the beat
+  balloons.forEach(b => { b.mesh.position.y = b.baseY + Math.sin(t * 2.2 + b.phase) * 0.25; });
+  padRing.material.emissiveIntensity = 0.35 + Math.abs(Math.sin(t * 5.2)) * 0.55;
+
+  // Dynamic Camera Choreography
+  const camMode = camModeSel.value;
+  if (camMode === "beat_zoom") {
+    camera.position.set(Math.sin(t * 0.8) * 1.1, 2.35 + Math.sin(t * 2.6) * 0.15, 7.2 - Math.abs(Math.sin(t * 2.6)) * 0.85);
+    camera.lookAt(0, 1.45, 0);
+  } else if (camMode === "orbit") {
+    camera.position.set(Math.sin(t * 0.65) * 7.2, 2.6, Math.cos(t * 0.65) * 7.2);
+    camera.lookAt(0, 1.35, 0);
+  } else if (camMode === "closeup") {
+    camera.position.set(Math.sin(t * 0.5) * 0.6, 2.1, 4.3);
+    camera.lookAt(0, 1.75, 0);
+  } else {
+    controls.update();
+  }
+
+  if (mixers.length > 0) {
+    mixers.forEach(mx => mx.update(dt));
+  } else if (mixer) {
+    mixer.update(dt);
+    if (faceMorphMesh && faceMorphMesh.morphTargetDictionary) {
+      const surpIdx = faceMorphMesh.morphTargetDictionary["Surprised"];
+      if (surpIdx !== undefined) {
+        faceMorphMesh.morphTargetInfluences[surpIdx] = isSpeaking ? Math.abs(Math.sin(t * 14)) * 0.65 : 0;
+      }
+    }
+  }
+
+  // Animate all procedural 3D characters (Tortoise, Hare, Tiger, Fox, King, Princess, Kids)
+  stageActors.forEach((actor, idx) => {
+    const p = actor.procParts;
+    if (!p) return;
+    const ph = t + idx * 0.45;
+    const act = actionSel.value;
+    const bounce = act === "Jump" ? Math.abs(Math.sin(ph * 5.2)) * 0.85 : Math.abs(Math.sin(ph * 4.2)) * 0.18;
+    p.root.position.y = actor.baseY + bounce;
+    if (p.tail) p.tail.rotation.z = Math.sin(ph * 6) * 0.3;
+    p.ears.forEach((e, ei) => { e.rotation.z = (ei === 0 ? -0.15 : 0.15) + Math.sin(ph * 5) * 0.18; });
+    p.limbs.forEach((l, li) => { l.rotation.x = Math.sin(ph * 5.5) * (li % 2 === 0 ? 0.45 : -0.45); });
+    if (p.mouth) p.mouth.scale.y = isSpeaking ? (0.45 + Math.abs(Math.sin(t * 18)) * 1.45) : 0.42;
+  });
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// Audio + Multi-Scene Sequencer
+let audioCtx = null;
+let audioDest = null;
+function ensureAudioGraph() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaElementSource(audioEl);
+    audioDest = audioCtx.createMediaStreamDestination();
+    src.connect(audioCtx.destination);
+    src.connect(audioDest);
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+async function playSceneVoice(sc) {
+  ensureAudioGraph();
+  const res = await fetch("/api/audio/preview/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: sc.dialogue, speaker: sc.speaker || "girl" })
+  }).then(r => r.json());
+  if (!res.audio_url) return;
+  return new Promise((resolve) => {
+    audioEl.src = res.audio_url;
+    audioEl.onended = () => { isSpeaking = false; resolve(); };
+    audioEl.onerror = () => { isSpeaking = false; resolve(); };
+    audioEl.play().catch(() => resolve());
+  });
+}
+
+document.getElementById("btnPlayVoice3d").onclick = () => playSceneVoice(scenes3d[activeIdx]);
+
+let playingAll = false;
+document.getElementById("btnPlayAll3D").onclick = async () => {
+  if (playingAll) return;
+  playingAll = true;
+  for (let i = 0; i < scenes3d.length; i++) {
+    if (!playingAll) break;
+    select3dScene(i);
+    await playSceneVoice(scenes3d[i]);
+  }
+  playingAll = false;
+};
+document.getElementById("btnStopAll3D").onclick = () => {
+  playingAll = false;
+  audioEl.pause();
+};
+
+// Record 3D WebGL Video + Burned-in Bangla Subtitles + Bangla Voice -> Auto Convert to MP4!
+let recorder = null;
+let recChunks = [];
+let compCanvas = null;
+let compCtx = null;
+let compRaf = null;
+
+function drawCompositeFrame() {
+  if (!compCanvas || !compCtx) return;
+  compRaf = requestAnimationFrame(drawCompositeFrame);
+  const w = compCanvas.width;
+  const h = compCanvas.height;
+  compCtx.drawImage(renderer.domElement, 0, 0, w, h);
+
+  // Burn crisp golden-bordered Bangla subtitle onto recorded 3D video
+  const text = subEl.innerText || "";
+  if (text) {
+    compCtx.save();
+    compCtx.font = 'bold 20px "Noto Sans Bengali", "Hind Siliguri", sans-serif';
+    const boxW = Math.min(w - 28, 520);
+    const boxH = 56;
+    const bx = (w - boxW) / 2;
+    const by = h - boxH - 18;
+    compCtx.fillStyle = "rgba(6, 9, 17, 0.86)";
+    compCtx.strokeStyle = "#f59e0b";
+    compCtx.lineWidth = 2.5;
+    compCtx.beginPath();
+    compCtx.roundRect(bx, by, boxW, boxH, 12);
+    compCtx.fill();
+    compCtx.stroke();
+    compCtx.fillStyle = "#ffffff";
+    compCtx.textAlign = "center";
+    compCtx.textBaseline = "middle";
+    const clipped = text.length > 44 ? text.slice(0, 42) + "…" : text;
+    compCtx.fillText(clipped, w / 2, by + boxH / 2);
+    compCtx.restore();
+  }
+}
+
+document.getElementById("btnRecord3D").onclick = async () => {
+  const btn = document.getElementById("btnRecord3D");
+  if (recorder && recorder.state === "recording") {
+    playingAll = false;
+    audioEl.pause();
+    recorder.stop();
+    btn.innerText = "🎥 Record 3D + Voice (Free)";
+    return;
+  }
+  ensureAudioGraph();
+  compCanvas = document.createElement("canvas");
+  compCanvas.width = renderer.domElement.width;
+  compCanvas.height = renderer.domElement.height;
+  compCtx = compCanvas.getContext("2d");
+  drawCompositeFrame();
+
+  const videoStream = compCanvas.captureStream(30);
+  const combined = new MediaStream([
+    ...videoStream.getVideoTracks(),
+    ...audioDest.stream.getAudioTracks()
+  ]);
+  recChunks = [];
+  recorder = new MediaRecorder(combined, { mimeType: "video/webm;codecs=vp9,opus" });
+  recorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+  recorder.onstop = async () => {
+    if (compRaf) cancelAnimationFrame(compRaf);
+    const blob = new Blob(recChunks, { type: "video/webm" });
+    statusBox.innerText = "⚙️ 3D ভিডিওকে MP4-এ কনভার্ট করা হচ্ছে (FFmpeg)...";
+    try {
+      const fd = new FormData();
+      fd.append("video", blob, "studio3d.webm");
+      const conv = await fetch("/api/renderer/convert-webm-to-mp4/", { method: "POST", body: fd }).then(r => r.json());
+      if (conv.video_url) {
+        statusBox.innerHTML = `<span style="color:#10b981;">✅ 3D MP4 ভিডিও (সাবটাইটেল + বাংলা ভয়েসসহ) তৈরি!</span>`;
+        resultLinks.innerHTML = `<video controls src="${conv.video_url}" style="width:100%; border-radius:8px; margin-bottom:6px;"></video><a href="${conv.video_url}" download><button class="green" style="width:100%;">⬇️ Download 3D MP4 Video</button></a>`;
+        return;
+      }
+    } catch (e) {}
+    const url = URL.createObjectURL(blob);
+    statusBox.innerHTML = `<span style="color:#10b981;">✅ 3D ভিডিও + বাংলা ভয়েস রেকর্ড সম্পন্ন!</span>`;
+    resultLinks.innerHTML = `<a href="${url}" download="vmaker_3d_short.webm"><button class="green" style="width:100%;">⬇️ Download 3D WebM Video</button></a>`;
+  };
+  recorder.start();
+  btn.innerText = "⏹️ Stop Recording";
+  statusBox.innerText = "🔴 সব দৃশ্য সাবটাইটেল ও বাংলা ভয়েসসহ রেকর্ড হচ্ছে...";
+
+  playingAll = true;
+  const camCycle = ["beat_zoom", "closeup", "orbit"];
+  for (let i = 0; i < scenes3d.length; i++) {
+    if (!playingAll) break;
+    camModeSel.value = camCycle[i % camCycle.length];
+    select3dScene(i);
+    await playSceneVoice(scenes3d[i]);
+  }
+  playingAll = false;
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+    btn.innerText = "🎥 Record 3D + Voice (Free)";
+  }
+};
+
+// Upload & Load 3D .GLB Assets
+async function loadAssets3D() {
+  try {
+    const list = await fetch("/api/assets/3d/").then(r => r.json());
+    const box = document.getElementById("asset3dList");
+    box.innerHTML = "";
+    (list || []).forEach(item => {
+      const div = document.createElement("div");
+      div.className = "asset-item";
+      div.innerHTML = `<span>🧊 ${item.name}</span><span style="color:#a78bfa;font-size:10px;">LOAD</span>`;
+      div.onclick = () => window.loadGlbModel(item.file_url, item.name);
+      box.appendChild(div);
+    });
+  } catch (e) {}
+}
+loadAssets3D();
+
+document.getElementById("btnUploadGlb").onclick = async () => {
+  const name = document.getElementById("glbName").value.trim();
+  const fileIn = document.getElementById("glbFile");
+  const st = document.getElementById("glbStatus");
+  if (!name || !fileIn.files.length) { st.innerText = "নাম ও .glb ফাইল দিন।"; return; }
+  const fd = new FormData();
+  fd.append("name", name);
+  fd.append("category", "character");
+  fd.append("file", fileIn.files[0]);
+  st.innerText = "আপলোড হচ্ছে...";
+  const res = await fetch("/api/assets/3d/", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok) { st.innerText = data.error || "Upload failed"; return; }
+  st.innerText = "✅ আপলোড সফল!";
+  await loadAssets3D();
+  window.loadGlbModel(data.file_url, data.name);
+};
+
+// Option A: AI 3D Pixar Video Export (All Scenes via fal.ai)
+document.getElementById("btnGenerateAI3D").onclick = async () => {
+  statusBox.innerText = "✨ সব দৃশ্যের AI 3D Pixar ভিডিও রেন্ডার শুরু হচ্ছে...";
+  resultLinks.innerHTML = "";
+  const res = await fetch("/api/renderer/ai-video-export/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: "Jump Up High 3D Short",
+      aspect_ratio: ratioSel.value,
+      scenes: scenes3d.map(s => ({
+        title: s.title,
+        dialogue: s.dialogue,
+        ai_prompt: s.prompt,
+        action: s.action,
+        speaker: s.speaker
+      }))
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    statusBox.innerHTML = `<span style="color:#f59e0b;">⚠️ ${data.error}</span>`;
+    return;
+  }
+  const poll = setInterval(async () => {
+    const st = await fetch(`/api/render-jobs/${data.job_id}/`).then(r => r.json());
+    statusBox.innerText = `[${st.status}] AI 3D Pixar ভিডিও তৈরি হচ্ছে... (${st.progress}%)`;
+    if (st.status === "COMPLETED") {
+      clearInterval(poll);
+      statusBox.innerHTML = `<span style="color:#10b981;">✅ AI 3D Pixar 1080p MP4 তৈরি!</span>`;
+      resultLinks.innerHTML = `<video controls src="${st.video_url}" style="width:100%; border-radius:8px; margin-bottom:6px;"></video><a href="${st.video_url}" download><button class="green" style="width:100%;">⬇️ Download AI 3D MP4</button></a>`;
+    } else if (st.status === "FAILED") {
+      clearInterval(poll);
+      statusBox.innerHTML = `<span style="color:#ef4444;">❌ ${st.error_message}</span>`;
+    }
+  }, 2500);
+};
+
+// 1-Click Paste Story -> Auto 3D Scenes + Play/Record
+document.getElementById("btnOpen3DStory").onclick = () => {
+  document.getElementById("story3dModalStatus").innerText = "";
+  document.getElementById("story3dModal").style.display = "flex";
+};
+
+function mapActionTo3D(act) {
+  const m = {
+    run_fast: "Running",
+    walk_slow: "Walking",
+    celebrate: "Dance",
+    talk: "Wave",
+    sleep: "Sitting"
+  };
+  return m[act] || "Dance";
+}
+
+async function autoBuild3DFromStory(autoRecord = false) {
+  const text = document.getElementById("fullStory3dInput").value.trim();
+  const st = document.getElementById("story3dModalStatus");
+  if (!text) { st.innerText = "দয়া করে একটি বাংলা গল্প পেস্ট করুন।"; return; }
+
+  st.innerText = "✨ গল্প থেকে অটোমেটিক 3D দৃশ্য ও ভয়েস তৈরি হচ্ছে...";
+  const res = await fetch("/api/studio/story-to-scenes/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ story_text: text })
+  }).then(r => r.json());
+
+  if (!res.scenes || !res.scenes.length) {
+    st.innerText = "❌ দৃশ্য তৈরি করা যায়নি।";
+    return;
+  }
+
+  scenes3d = res.scenes.map((sc, i) => ({
+    title: sc.title || `Scene ${i + 1}`,
+    action: mapActionTo3D(sc.chars && sc.chars[0] ? sc.chars[0].action : "dance"),
+    speaker: sc.speaker || (i % 2 === 0 ? "girl" : "boy"),
+    dialogue: sc.dialogue,
+    chars3d: window.detect3DCharactersFromBangla ? window.detect3DCharactersFromBangla(sc.dialogue) : ["michelle", "soldier"],
+    prompt: `Pixar and Cocomelon style 3D animated scene: ${sc.dialogue}`
+  }));
+
+  // Auto-spawn matching 3D characters from the story!
+  if (scenes3d[0] && scenes3d[0].chars3d) {
+    window.clear3DStage();
+    scenes3d[0].chars3d.forEach(cid => window.spawn3DCharacter(cid, false));
+  }
+
+  select3dScene(0);
+  document.getElementById("story3dModal").style.display = "none";
+
+  if (autoRecord) {
+    document.getElementById("btnRecord3D").click();
+  } else {
+    document.getElementById("btnPlayAll3D").click();
+  }
+}
+
+document.getElementById("btnAuto3DPlay").onclick = () => autoBuild3DFromStory(false);
+document.getElementById("btnAuto3DRecord").onclick = () => autoBuild3DFromStory(true);
+
+select3dScene(0);
+</script>
+</body>
+</html>

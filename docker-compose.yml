@@ -25,8 +25,6 @@ services:
       - POSTGRES_DB=vmaker_db
       - POSTGRES_USER=vmaker_user
       - POSTGRES_PASSWORD=vmaker_password
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vmaker_user -d vmaker_db"]
       interval: 5s

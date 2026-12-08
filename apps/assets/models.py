@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 
 
 # =================================================
@@ -76,3 +77,31 @@ class AnimationClip(models.Model):
 
     def __str__(self):
         return f"Animation: {self.name} ({self.duration}s)"
+
+
+# =================================================
+# Pro 2D Cartoon Studio Assets (SVG / PNG Cutout Rigs & Backgrounds)
+# =================================================
+class CartoonAsset2D(models.Model):
+    """
+    Custom uploaded 2D characters (SVG/PNG), layered backgrounds, and props
+    for the Bangla 2D Cartoon Studio.
+    """
+    KIND_CHOICES = [
+        ("character", "2D Character Cutout"),
+        ("background", "2D Scene Background"),
+        ("prop", "2D Scene Prop"),
+    ]
+
+    owner = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="cartoon_assets")
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default="character")
+    image = models.FileField(upload_to="cartoon_2d/")
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"[{self.kind}] {self.name}"

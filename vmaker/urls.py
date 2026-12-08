@@ -2,7 +2,9 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.shortcuts import render   # 🔥 THIS WAS MISSING
+from django.shortcuts import render, redirect
+from django.http import JsonResponse
+from django.db import connection
 
 from rest_framework.routers import DefaultRouter
 from apps.projects.views import ProjectViewSet
@@ -13,14 +15,54 @@ router.register(r"projects", ProjectViewSet, basename="project")
 router.register(r"stories", StoryViewSet, basename="story")
 
 
+def healthz_view(request):
+    """Production healthcheck verifying PostgreSQL & Redis connectivity."""
+    checks = {"database": "ok", "redis": "ok"}
+    status_code = 200
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except Exception as e:
+        checks["database"] = f"error: {e}"
+        status_code = 503
+
+    try:
+        import redis as redis_lib
+        r = redis_lib.from_url(settings.CELERY_BROKER_URL, socket_connect_timeout=2)
+        r.ping()
+    except Exception as e:
+        checks["redis"] = f"error: {e}"
+        status_code = 503
+
+    return JsonResponse({"status": "ok" if status_code == 200 else "degraded", "checks": checks}, status=status_code)
+
+
+def simple_studio_view(request):
+    return render(request, "simple_studio.html")
+
+
+def flow_studio_view(request):
+    return render(request, "flow_studio.html")
+
+
+def studio_3d_view(request):
+    return render(request, "studio_3d.html")
+
+
 def scene_editor_view(request):
     return render(request, "scene_editor.html")
 
 
 urlpatterns = [
+    path("", simple_studio_view, name="simple_studio"),
+    path("healthz/", healthz_view, name="healthz"),
+    path("studio/", flow_studio_view, name="flow_studio_page"),
+    path("studio-3d/", studio_3d_view, name="studio_3d_page"),
     path("admin/", admin.site.urls),
 
     path("api/", include(router.urls)),
+    path("", include("apps.users.urls")),
+    path("", include("apps.projects.urls")),
     path("", include("apps.scenes.urls")),
     path("", include("apps.audio.urls")),
     path("", include("apps.assets.urls")),

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
+  <defs>
+    <radialGradient id="furGrad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="75%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </radialGradient>
+    <linearGradient id="vestGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <!-- Fluffy Tail -->
+  <circle cx="52" cy="172" r="18" fill="#ffffff" stroke="#64748b" stroke-width="3.5"/>
+  <!-- Back & Front Feet -->
+  <ellipse cx="78" cy="216" rx="22" ry="12" fill="url(#furGrad)" stroke="#475569" stroke-width="4"/>
+  <ellipse cx="122" cy="216" rx="24" ry="12" fill="url(#furGrad)" stroke="#475569" stroke-width="4"/>
+  <!-- Body -->
+  <ellipse cx="96" cy="162" rx="40" ry="50" fill="url(#furGrad)" stroke="#475569" stroke-width="4.5"/>
+  <!-- Cute Cartoon Vest -->
+  <path d="M62 134 Q96 122 130 134 L134 182 Q96 194 58 182 Z" fill="url(#vestGrad)" stroke="#0369a1" stroke-width="3.5"/>
+  <circle cx="102" cy="154" r="4" fill="#fde047"/>
+  <circle cx="102" cy="170" r="4" fill="#fde047"/>
+  <!-- Long Expressive Ears -->
+  <ellipse cx="88" cy="48" rx="14" ry="42" transform="rotate(-12 88 48)" fill="url(#furGrad)" stroke="#475569" stroke-width="4"/>
+  <ellipse cx="88" cy="50" rx="7" ry="30" transform="rotate(-12 88 50)" fill="#f9a8d4"/>
+  <ellipse cx="118" cy="48" rx="14" ry="42" transform="rotate(14 118 48)" fill="url(#furGrad)" stroke="#475569" stroke-width="4"/>
+  <ellipse cx="118" cy="50" rx="7" ry="30" transform="rotate(14 118 50)" fill="#f9a8d4"/>
+  <!-- Head -->
+  <circle cx="108" cy="100" r="34" fill="url(#furGrad)" stroke="#475569" stroke-width="4.5"/>
+  <!-- Rosy Cheek -->
+  <ellipse cx="114" cy="112" rx="8" ry="5" fill="#f472b6" opacity="0.4"/>
+  <!-- Eye -->
+  <circle cx="118" cy="94" r="9.5" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+  <circle cx="121" cy="94" r="5.5" fill="#0f172a"/>
+  <circle cx="123" cy="91" r="2.2" fill="#ffffff"/>
+  <!-- Nose & Whiskers -->
+  <ellipse cx="139" cy="103" rx="6" ry="4.5" fill="#ec4899"/>
+  <path d="M132 108 L152 106 M132 113 L150 116" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Smile -->
+  <path d="M122 116 Q131 124 139 115" fill="none" stroke="#881337" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,320 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vmaker — গল্প পেস্ট করুন, কার্টুন ভিডিও তৈরি করুন</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #070b14; --card: #101729; --input: #0a0f1d;
+  --border: rgba(255,255,255,0.1); --gold: #f59e0b; --green: #10b981;
+  --text: #f8fafc; --muted: #94a3b8;
+}
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #172554 0%, #070b14 55%);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hind Siliguri", sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 28px 16px 48px;
+}
+.topbar {
+  width: 100%; max-width: 760px;
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 28px;
+}
+.logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+.badge {
+  background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff;
+  font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 800;
+}
+.adv-links { display: flex; gap: 10px; }
+.adv-links a {
+  color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600;
+  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+  transition: 0.2s;
+}
+.adv-links a:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+
+.hero { text-align: center; max-width: 680px; margin-bottom: 24px; }
+.hero h1 { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+.hero p { font-size: 15px; color: var(--muted); }
+
+.box {
+  width: 100%; max-width: 760px;
+  background: rgba(16, 23, 41, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  display: flex; flex-direction: column; gap: 16px;
+}
+label { display: block; font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 6px; }
+input[type="text"], textarea, select {
+  width: 100%; background: var(--input); color: #fff;
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 12px 14px; font-size: 15px; font-family: inherit;
+  outline: none; transition: border-color 0.2s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--gold); }
+textarea { min-height: 190px; resize: vertical; line-height: 1.65; }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+
+.cta {
+  width: 100%; padding: 15px 20px; border: none; border-radius: 12px;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #000; font-size: 17px; font-weight: 800; cursor: pointer;
+  transition: transform 0.15s, filter 0.2s;
+}
+.cta:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.cta:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.progress-card {
+  display: none;
+  background: rgba(10, 15, 29, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+}
+.bar { height: 10px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin: 12px 0; }
+.fill { height: 100%; width: 5%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.35s ease; }
+.status-text { font-size: 14px; color: #e2e8f0; font-weight: 600; }
+
+.result-card {
+  display: none;
+  flex-direction: column; gap: 12px; align-items: center;
+  margin-top: 8px;
+}
+.result-card video {
+  width: 100%; max-height: 460px; border-radius: 12px; background: #000;
+  border: 1px solid var(--border);
+}
+.dl-btn {
+  display: inline-block; text-decoration: none;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff; font-weight: 800; font-size: 15px;
+  padding: 12px 26px; border-radius: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <span>🎬 vmaker</span>
+    <span class="badge">SIMPLE MODE</span>
+  </div>
+  <div class="adv-links">
+    <a href="/studio/">2D Pro Editor</a>
+    <a href="/studio-3d/">3D Studio</a>
+  </div>
+</div>
+
+<div class="hero">
+  <h1>শুধু বাংলা গল্প পেস্ট করুন</h1>
+  <p>সিস্টেম নিজেই দৃশ্য, চরিত্র, বাংলা ভয়েস, সাবটাইটেল ও মিউজিক বসিয়ে সম্পূর্ণ কার্টুন ভিডিও বানিয়ে দেবে।</p>
+</div>
+
+<div class="box">
+  <div>
+    <label for="storyTitle">গল্পের নাম (Title)</label>
+    <input type="text" id="storyTitle" value="কচ্ছপের জয়" placeholder="যেমন: কচ্ছপের জয়">
+  </div>
+
+  <div>
+    <label for="storyText">আপনার বাংলা গল্প এখানে পেস্ট করুন (Paste Your Story)</label>
+    <textarea id="storyText" placeholder="এখানে আপনার পুরো বাংলা গল্প পেস্ট করুন...">একদা এক সুন্দর সকাল বেলা বনের মধ্যে বাস করত এক অহংকারী খরগোশ এবং এক ধীরগতির কচ্ছপ। একদিন খরগোশ কচ্ছপকে উপহাস করে বলল, তুমি এত আস্তে হাঁটো কেন? দৌড় শুরু হতেই খরগোশ ঝড়ের গতিতে অনেক দূর এগিয়ে গেল। পথে গাছের ছায়ায় খরগোশ ঘুমিয়ে পড়ল। কিন্তু কচ্ছপ না থেমে এগিয়ে গিয়ে বিজয়ের শেষ রেখা পার হয়ে জয়ী হলো!</textarea>
+  </div>
+
+  <div class="row">
+    <div>
+      <label for="styleSelect">ভিডিও স্টাইল (Video Engine)</label>
+      <select id="styleSelect">
+        <option value="2d_cinema">🎨 2D Storybook Cinema (Free & Fast)</option>
+        <option value="ai_3d_pixar">✨ AI 3D Pixar Movie (fal.ai Kling/Veo)</option>
+      </select>
+    </div>
+    <div>
+      <label for="formatSelect">ভিডিও ফরম্যাট</label>
+      <select id="formatSelect">
+        <option value="16:9">📺 YouTube Video (16:9 Full HD)</option>
+        <option value="9:16">📱 YouTube Shorts / Reels (9:16)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div>
+      <label for="voiceSelect">বাংলা ভয়েস</label>
+      <select id="voiceSelect">
+        <option value="bn-BD-NabanitaNeural">🎭 অটো মাল্টি-ভয়েস (নবনিতা + চরিত্রের কণ্ঠ)</option>
+        <option value="bn-BD-PradeepNeural">🎙️ প্রদীপ (গম্ভীর গল্পকার কণ্ঠ)</option>
+      </select>
+    </div>
+    <div>
+      <label for="bgmSelect">ব্যাকগ্রাউন্ড মিউজিক (BGM Mood)</label>
+      <select id="bgmSelect">
+        <option value="auto">🎵 অটো মুড (গল্প অনুযায়ী)</option>
+        <option value="storybook_flute">🪈 স্টোরিবুক বাঁশি (শান্ত ও মিষ্টি)</option>
+        <option value="happy_adventure">🎉 হ্যাপি অ্যাডভেঞ্চার (আনন্দদায়ক)</option>
+        <option value="suspense_forest">🌧️ সাসপেন্স ও ঝড় (নাটকীয়)</option>
+        <option value="none">🔇 মিউজিক ছাড়া</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="cta" id="btnCreateVideo">🚀 কার্টুন ভিডিও তৈরি করুন (Create Video)</button>
+
+  <div class="progress-card" id="progressCard">
+    <div class="status-text" id="statusText">✨ গল্প বিশ্লেষণ করে দৃশ্য তৈরি হচ্ছে...</div>
+    <div class="bar"><div class="fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <video id="resultVideo" controls></video>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+      <a id="downloadLink" class="dl-btn" href="#" download>⬇️ 1080p MP4 ভিডিও ডাউনলোড করুন</a>
+      <button type="button" id="thumbDlBtn" class="dl-btn" style="background:#7c3aed; border:none; cursor:pointer;">🖼️ YouTube থাম্বনেইল ডাউনলোড (PNG)</button>
+    </div>
+    <canvas id="thumbCanvas" width="1280" height="720" style="display:none;"></canvas>
+  </div>
+</div>
+
+<script src="/static/js/cartoon_engine.js"></script>
+<script>
+const btn = document.getElementById("btnCreateVideo");
+const progressCard = document.getElementById("progressCard");
+const progressFill = document.getElementById("progressFill");
+const statusText = document.getElementById("statusText");
+const resultCard = document.getElementById("resultCard");
+const resultVideo = document.getElementById("resultVideo");
+const downloadLink = document.getElementById("downloadLink");
+const thumbDlBtn = document.getElementById("thumbDlBtn");
+const thumbCanvas = document.getElementById("thumbCanvas");
+let lastThumbTitle = "বাংলা কার্টুন গল্প";
+let lastThumbScene = null;
+
+thumbDlBtn.onclick = async () => {
+  if (!window.CartoonStage) return;
+  const stage = new window.CartoonStage(thumbCanvas);
+  const bgUrl = stage.biomeBgUrls[(lastThumbScene && lastThumbScene.biome) || "forest"] || stage.biomeBgUrls.forest;
+  await stage.preloadImages([bgUrl]);
+  stage.renderThumbnail(lastThumbTitle, lastThumbScene);
+  const a = document.createElement("a");
+  a.href = thumbCanvas.toDataURL("image/png");
+  a.download = (lastThumbTitle || "thumbnail") + "_youtube_thumbnail.png";
+  a.click();
+};
+
+btn.onclick = async () => {
+  const title = document.getElementById("storyTitle").value.trim() || "বাংলা কার্টুন গল্প";
+  const storyText = document.getElementById("storyText").value.trim();
+  const videoStyle = document.getElementById("styleSelect").value;
+  const aspectRatio = document.getElementById("formatSelect").value;
+  const voice = document.getElementById("voiceSelect").value;
+
+  if (!storyText) {
+    alert("দয়া করে আগে একটি বাংলা গল্প পেস্ট করুন!");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "⏳ ভিডিও তৈরি হচ্ছে...";
+  resultCard.style.display = "none";
+  progressCard.style.display = "block";
+  progressFill.style.width = "8%";
+  statusText.innerText = "✨ গল্প থেকে অটোমেটিক দৃশ্য, চরিত্র ও ভয়েস তৈরি হচ্ছে...";
+
+  try {
+    // 1. Auto-split story into animated scenes
+    const scRes = await fetch("/api/studio/story-to-scenes/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ story_text: storyText })
+    }).then(r => r.json());
+
+    if (!scRes.scenes || scRes.scenes.length === 0) {
+      throw new Error(scRes.error || "গল্প থেকে দৃশ্য তৈরি করা যায়নি।");
+    }
+
+    lastThumbTitle = title;
+    lastThumbScene = scRes.scenes[0];
+
+    let chosenBgm = document.getElementById("bgmSelect").value;
+    if (chosenBgm === "auto") {
+      const hasRain = scRes.scenes.some(s => s.weather === "rain" || s.emotion === "scared");
+      const hasHappy = scRes.scenes.some(s => s.emotion === "happy" || (s.chars || []).some(c => c.action === "celebrate"));
+      chosenBgm = hasRain ? "suspense_forest" : hasHappy ? "happy_adventure" : "storybook_flute";
+    }
+
+    progressFill.style.width = "18%";
+    statusText.innerText = `🎬 ${scRes.scenes.length}টি দৃশ্য তৈরি হয়েছে! এখন 1080p MP4 রেন্ডার হচ্ছে...`;
+
+    // 2. Render full 1080p MP4 automatically (2D Cinema OR AI 3D Pixar Movie!)
+    const endpoint = videoStyle === "ai_3d_pixar" ? "/api/renderer/ai-video-export/" : "/api/renderer/export-studio/";
+    const expRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: title,
+        subtitle: "ছোটদের মজার ও শিক্ষণীয় বাংলা কার্টুন গল্প",
+        moral: "ধৈর্য, সততা ও অধ্যবসায়ই প্রকৃত সাফল্যের চাবিকাঠি।",
+        voice: voice,
+        aspect_ratio: aspectRatio,
+        bgm_enabled: chosenBgm !== "none",
+        bgm_style: chosenBgm,
+        resolution: "1080p",
+        fps: 24,
+        scenes: scRes.scenes
+      })
+    }).then(r => r.json());
+
+    if (!expRes.job_id) {
+      throw new Error(expRes.error || "রেন্ডার শুরু করা যায়নি।");
+    }
+
+    // 3. Poll progress until finished
+    const poll = setInterval(async () => {
+      try {
+        const job = await fetch(`/api/render-jobs/${expRes.job_id}/`).then(r => r.json());
+        const pct = Math.max(18, job.progress || 18);
+        progressFill.style.width = pct + "%";
+        statusText.innerText = `⚡ কার্টুন অ্যানিমেশন ও বাংলা ভয়েস রেন্ডার হচ্ছে... (${pct}%)`;
+
+        if (job.status === "COMPLETED") {
+          clearInterval(poll);
+          progressFill.style.width = "100%";
+          statusText.innerHTML = `<span style="color:#10b981;">✅ আপনার 1080p বাংলা কার্টুন ভিডিও সম্পূর্ণ তৈরি!</span>`;
+          resultVideo.src = job.video_url;
+          downloadLink.href = job.video_url;
+          resultCard.style.display = "flex";
+          btn.disabled = false;
+          btn.innerText = "🚀 আরেকটি কার্টুন ভিডিও তৈরি করুন";
+        } else if (job.status === "FAILED") {
+          clearInterval(poll);
+          statusText.innerHTML = `<span style="color:#ef4444;">❌ Error: ${job.error_message || "Render failed"}</span>`;
+          btn.disabled = false;
+          btn.innerText = "🚀 কার্টুন ভিডিও তৈরি করুন (Create Video)";
+        }
+      } catch (e) {
+        clearInterval(poll);
+        statusText.innerText = "Error: " + e;
+        btn.disabled = false;
+        btn.innerText = "🚀 কার্টুন ভিডিও তৈরি করুন (Create Video)";
+      }
+    }, 1500);
+
+  } catch (err) {
+    statusText.innerHTML = `<span style="color:#ef4444;">❌ ${err.message}</span>`;
+    btn.disabled = false;
+    btn.innerText = "🚀 কার্টুন ভিডিও তৈরি করুন (Create Video)";
+  }
+};
+</script>
+</body>
+</html>

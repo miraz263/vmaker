@@ -1,278 +1,375 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<title>Story → Scene Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📖 3D Scene Studio & Script Editor | vmaker</title>
 
 <style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: Arial, sans-serif;
-  background: #f2f4f8;
-  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0b0f19;
+  color: #f1f5f9;
+  padding: 24px;
+  line-height: 1.5;
 }
 
-textarea {
-  width: 100%;
-  height: 130px;
-  font-size: 16px;
-  padding: 10px;
+.container {
+  max-width: 1040px;
+  margin: 0 auto;
 }
 
-button {
-  padding: 8px 14px;
-  cursor: pointer;
-  font-size: 14px;
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.scene {
-  background: #fff;
-  margin-top: 20px;
-  border-radius: 8px;
-  padding: 15px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+.title-area { display: flex; align-items: center; gap: 12px; }
+.badge {
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.editor-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 28px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 .row {
   display: flex;
-  gap: 15px;
-  margin-top: 10px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
-.col {
-  flex: 1;
+.col { flex: 1; }
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  color: #94a3b8;
+  margin-bottom: 6px;
 }
 
-.label {
-  font-weight: bold;
-  margin: 6px 0 4px;
-}
-
-.preview {
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  overflow: hidden;
+textarea {
+  width: 100%;
   height: 120px;
+  font-size: 16px;
+  padding: 14px;
+  background: rgba(2, 6, 23, 0.7);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  font-family: inherit;
+  resize: vertical;
+}
+textarea:focus, select:focus, input:focus {
+  outline: none;
+  border-color: #6366f1;
 }
 
-.preview img {
+select, input {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(2, 6, 23, 0.7);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+button {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button.primary {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+}
+button.primary:hover { filter: brightness(1.15); }
+
+button.secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+button.secondary:hover { background: rgba(255, 255, 255, 0.2); }
+
+.scenes-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.scene-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.scene-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.shot-tag {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-family: monospace;
+}
+
+.preview-box {
+  width: 100%;
+  height: 140px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+  margin-bottom: 8px;
+}
+.preview-box img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.characters {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+.char-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 6px 12px;
+  border-radius: 8px;
+  margin-right: 8px;
+  margin-top: 6px;
+  font-size: 13px;
 }
-
-.character {
-  text-align: center;
-  font-size: 12px;
-}
-
-.character img {
-  width: 60px;
-  height: 60px;
+.char-badge img {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   object-fit: cover;
 }
 
-input {
-  width: 100%;
-  padding: 6px;
-}
-
-.save-btn {
-  background: #2d7ef7;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  margin-top: 10px;
-}
-
-.save-btn.saved {
-  background: #2da44e;
-}
-
 .error {
-  color: red;
+  color: #ef4444;
   margin-top: 10px;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>
 </head>
 
 <body>
 
-<h1>📖 Story → Scene Editor</h1>
+<div class="container">
+  <header>
+    <div class="title-area">
+      <span class="badge">3D STUDIO</span>
+      <h1>Story Script & Scene Director</h1>
+    </div>
+    <div>
+      <a href="/animation/player/" style="text-decoration:none;">
+        <button class="primary">▶ Open 3D Player</button>
+      </a>
+    </div>
+  </header>
 
-<label class="label">গল্প লিখুন</label>
-<textarea id="storyText">
-এক বিকেলের নরম আলোয় ওয়ারিনা নদীর ধারে বসে ছিল।
-হঠাৎ সে দেখল, জলে ভাসছে একটি ছোট কাগজের নৌকা।
-নৌকার ভেতরে লেখা ছিল কারও স্বপ্নের কথা।
-ওয়ারিনা নৌকাটি তুলে আবার জলে ছেড়ে দিল।
-সে ভাবল, স্বপ্নেরও নদী দরকার বয়ে চলার।
-</textarea>
+  <div class="editor-card">
+    <div class="row">
+      <div class="col" style="flex:2;">
+        <label>বাংলা গল্প লিখুন (Story Script)</label>
+        <textarea id="storyText">এক সুন্দর সকাল। ওয়ারিনা তার লাল টুপি পরে বাগানে খেলতে গেল।
+সেখানে সে একটি ছোট পেঁচাকে দেখল।
+পাখিটি তার দিকে তাকিয়ে ডানা নাড়ল।
+ওয়ারিনা হেসে বলল, "তুমি কি আমার বন্ধু হবে?"</textarea>
+      </div>
 
-<br><br>
-<button onclick="generateScenes()">🎬 Generate Scenes</button>
+      <div class="col">
+        <label>3D Visual Style</label>
+        <select id="styleSelect">
+          <option value="pixar_3d">Pixar Stylized 3D</option>
+          <option value="anime_3d">Anime Cel-Shaded 3D</option>
+          <option value="lowpoly_3d">Low-Poly Indie 3D</option>
+        </select>
 
-<div id="error" class="error"></div>
-<div id="scenes"></div>
+        <label style="margin-top:14px;">Neural Voice</label>
+        <select id="voiceSelect">
+          <option value="bn-BD-NabanitaNeural">Nabanita (Female, BD)</option>
+          <option value="bn-BD-PradeepNeural">Pradeep (Male, BD)</option>
+          <option value="bn-IN-TanishaaNeural">Tanishaa (Female, IN)</option>
+          <option value="bn-IN-BashkarNeural">Bashkar (Male, IN)</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <button class="primary" onclick="generate3DScenes()" id="genBtn">🎬 Direct 3D Scenes</button>
+      <span id="statusInfo" style="color:#94a3b8; font-size:14px;"></span>
+    </div>
+    <div id="errorBox" class="error"></div>
+  </div>
+
+  <div class="scenes-grid" id="scenesContainer"></div>
+</div>
 
 <script>
-/* ===============================
-   Generate Scenes
-=============================== */
-async function generateScenes() {
-  const story = document.getElementById("storyText").value.trim();
-  const errorBox = document.getElementById("error");
-  const container = document.getElementById("scenes");
+const PROJECT_ID = 1;
 
-  errorBox.innerText = "";
-  container.innerHTML = "";
+async function generate3DScenes() {
+  const story = document.getElementById("storyText").value.trim();
+  const style = document.getElementById("styleSelect").value;
+  const genBtn = document.getElementById("genBtn");
+  const statusInfo = document.getElementById("statusInfo");
+  const errorBox = document.getElementById("errorBox");
+  const container = document.getElementById("scenesContainer");
 
   if (!story) {
-    errorBox.innerText = "গল্প লেখা ফাঁকা হতে পারে না";
+    errorBox.innerText = "গল্পের টেক্সট লিখুন!";
     return;
   }
 
+  errorBox.innerText = "";
+  statusInfo.innerText = "Directing 3D camera angles and staging...";
+  genBtn.disabled = true;
+
   try {
-    const res = await fetch("/api/projects/1/generate-scenes/", {
+    const res = await fetch(`/api/projects/${PROJECT_ID}/generate-scenes/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ story })
+      body: JSON.stringify({ story, mode: "3d", style })
     });
 
     const data = await res.json();
-
     if (!Array.isArray(data.scenes)) {
-      errorBox.innerText = "Scene generate হয়নি";
+      errorBox.innerText = "Scene generation failed: " + JSON.stringify(data);
       return;
     }
 
+    statusInfo.innerText = `✅ Generated ${data.scenes.length} 3D cinematic scenes!`;
     renderScenes(data.scenes);
 
   } catch (err) {
-    console.error(err);
-    errorBox.innerText = "Server error";
+    errorBox.innerText = "Server Error: " + err;
+  } finally {
+    genBtn.disabled = false;
   }
 }
 
-/* ===============================
-   Render Scenes (DEDUP FIX)
-=============================== */
 function renderScenes(scenes) {
-  const container = document.getElementById("scenes");
+  const container = document.getElementById("scenesContainer");
+  container.innerHTML = "";
 
   scenes.forEach((scene, index) => {
-    const div = document.createElement("div");
-    div.className = "scene";
-    div.dataset.sceneId = scene.id;
+    const card = document.createElement("div");
+    card.className = "scene-card";
 
-    const bg = scene.background;
-    const narration = scene.narration.text;
+    const bg = scene.background || {};
+    const cam = scene.camera || {};
+    const narration = scene.narration?.text || "";
+    const characters = scene.characters || [];
 
-    // 🔥 HARD DEDUP characters by key
-    const uniqueCharacters = Array.from(
-      new Map(
-        (scene.characters || []).map(c => [c.key, c])
-      ).values()
-    );
-
-    div.innerHTML = `
-      <h3>🎬 Scene ${index + 1}</h3>
-
-      <div class="row">
-        <div class="col">
-          <div class="label">Background</div>
-          <div class="preview">
-            <img src="/media/${bg.asset}">
-          </div>
-          <input value="${bg.key}">
-        </div>
-
-        <div class="col">
-          <div class="label">Characters</div>
-          <div class="characters">
-            ${
-              uniqueCharacters.length
-                ? uniqueCharacters.map(c => `
-                    <div class="character">
-                      <img src="/media/${c.asset}">
-                      <div>${c.key}</div>
-                    </div>
-                  `).join("")
-                : "<em>— No character —</em>"
-            }
-          </div>
+    card.innerHTML = `
+      <div class="scene-header">
+        <h3>🎬 Scene ${index + 1}</h3>
+        <div style="display:flex; gap:8px;">
+          <span class="shot-tag">🎥 ${cam.type || "medium_shot"}</span>
+          <span class="shot-tag" style="color:#a855f7; border-color:rgba(168,85,247,0.3);">⏱ ${scene.duration}s</span>
         </div>
       </div>
 
-      <div class="label">Narration</div>
-      <input value="${narration}">
+      <div class="row">
+        <div class="col" style="max-width:240px;">
+          <label>Environment Backdrop</label>
+          <div class="preview-box">
+            <img src="/media/${bg.asset || 'backgrounds/default.jpg'}" onerror="this.src='/media/backgrounds/default.jpg'">
+          </div>
+          <span style="font-size:12px; color:#94a3b8;">${bg.key || 'default'}</span>
+        </div>
 
-      <div class="label">Duration (sec)</div>
-      <input type="number" value="${scene.duration}">
+        <div class="col">
+          <label>Narration & Dialogue</label>
+          <p style="font-size:16px; margin-bottom:12px; color:#fff; font-weight:500;">"${narration}"</p>
 
-      <button class="save-btn">💾 Save Scene</button>
+          <label>3D Staged Characters</label>
+          <div>
+            ${characters.length ? characters.map(c => `
+              <div class="char-badge">
+                <img src="/media/${c.asset || 'characters/warina.png'}" onerror="this.src='/media/characters/warina.png'">
+                <div>
+                  <b>${c.key}</b>
+                  <div style="font-size:11px; color:#38bdf8;">Action: ${c.action?.clip || 'idle'}</div>
+                </div>
+              </div>
+            `).join("") : '<span style="color:#64748b; font-size:13px;">— No Character in Shot —</span>'}
+          </div>
+
+          <div style="margin-top:16px;">
+            <button class="secondary" onclick="generateAudioForScene(${scene.id}, this)">
+              🔊 Generate Neural Voice & Lip-Sync
+            </button>
+          </div>
+        </div>
+      </div>
     `;
 
-    container.appendChild(div);
+    container.appendChild(card);
   });
 }
 
-/* ===============================
-   Save Scene
-=============================== */
-async function saveScene(btn) {
-  const card = btn.closest(".scene");
-  const sceneId = card.dataset.sceneId;
-
-  const bgKey = card.querySelector(".bg-input").value;
-  const narrationText = card.querySelector(".narration-input").value;
-  const duration = parseInt(card.querySelector(".duration-input").value) || 8;
-
-  const payload = {
-    data: {
-      background: {
-        key: bgKey,
-        type: "image",
-        asset: `backgrounds/${bgKey}.jpg`
-      },
-      narration: {
-        text: narrationText,
-        voice: "female_child",
-        lang: "bn"
-      },
-      duration,
-      transition: "fade"
-    }
-  };
-
-  btn.innerText = "Saving...";
+async function generateAudioForScene(sceneId, btn) {
+  const voice = document.getElementById("voiceSelect").value;
   btn.disabled = true;
+  btn.innerText = "⏳ Synthesizing Voice...";
 
   try {
-    await fetch(`/api/scenes/${sceneId}/update/`, {
+    const res = await fetch(`/api/scenes/${sceneId}/generate-audio/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
+      body: JSON.stringify({ voice })
+    }).then(r => r.json());
 
-    btn.innerText = "✅ Saved";
-    btn.classList.add("saved");
-
-  } catch (e) {
-    alert("Save failed");
+    if (res.audio_url) {
+      btn.innerText = `✅ Voice & ${res.viseme_count} Visemes Ready!`;
+      btn.style.background = "rgba(16, 185, 129, 0.2)";
+      btn.style.borderColor = "rgba(16, 185, 129, 0.4)";
+    } else {
+      btn.innerText = "❌ Audio Generation Failed";
+    }
+  } catch (err) {
+    btn.innerText = "❌ Error: " + err;
   }
-
-  setTimeout(() => {
-    btn.innerText = "💾 Save Scene";
-    btn.disabled = false;
-  }, 1200);
 }
 </script>
 
