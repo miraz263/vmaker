@@ -23,6 +23,68 @@ def _sanitize_svg_bytes(raw_bytes: bytes) -> bytes:
     return text.encode("utf-8")
 
 
+def _vectorize_raster_to_svg(raw_bytes: bytes, img_format: str = "png") -> bytes:
+    """Convert a raster PNG/JPG/WEBP image into a crisp multi-color SVG vector using open-source vtracer."""
+    import vtracer
+    if hasattr(vtracer, "convert_bytes"):
+        svg_str = vtracer.convert_bytes(raw_bytes)
+    else:
+        svg_str = vtracer.convert_raw_image_to_svg(
+            raw_bytes,
+            img_format=img_format,
+            colormode="color",
+            hierarchical="stacked",
+            mode="spline",
+        )
+    return _sanitize_svg_bytes(svg_str.encode("utf-8"))
+
+
+class VectorizeImageAPIView(APIView):
+    """
+    POST /api/assets/vectorize/
+    Converts an uploaded PNG/JPG/WEBP cartoon image into a crisp scalable SVG vector
+    using 100% free local vtracer and saves it to the user's 2D Asset Library.
+    """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+    parser_classes = [MultiPartParser, FormParser]
+    throttle_scope = "tts_preview"
+
+    def post(self, request):
+        image = request.FILES.get("image")
+        name = (request.data.get("name") or "").strip()
+        kind = request.data.get("kind") or "character"
+        if not image:
+            return Response({"error": "image file is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        ext = "." + image.name.rsplit(".", 1)[-1].lower() if "." in image.name else ""
+        if ext not in {".png", ".jpg", ".jpeg", ".webp"}:
+            return Response(
+                {"error": f"Unsupported format '{ext}'. Allowed for vectorization: PNG, JPG, WEBP."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        raw = image.read()
+        fmt = "jpg" if ext in {".jpg", ".jpeg"} else ext.lstrip(".")
+        try:
+            svg_bytes = _vectorize_raster_to_svg(raw, img_format=fmt)
+        except Exception as exc:
+            return Response({"error": f"Vectorization failed: {exc}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        base_name = name or image.name.rsplit(".", 1)[0]
+        svg_file = ContentFile(svg_bytes, name=f"{base_name}.svg")
+        owner = request.user if request.user.is_authenticated else None
+        asset = CartoonAsset2D.objects.create(
+            owner=owner,
+            name=f"{base_name} (Vector SVG)",
+            kind=kind if kind in {"character", "background", "prop"} else "character",
+            image=svg_file,
+            metadata={"vectorized": True, "source_ext": ext},
+        )
+        data = CartoonAsset2DSerializer(asset).data
+        data["svg_size_bytes"] = len(svg_bytes)
+        return Response(data, status=status.HTTP_201_CREATED)
+
+
 class CartoonAsset2DListCreateView(APIView):
     """
     GET /api/assets/2d/?kind=character|background|prop

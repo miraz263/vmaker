@@ -341,3 +341,22 @@ class ProductionSaaSSecurityTests(TestCase):
         rest = self.client_a.post(f"/api/studio/projects/{pid}/versions/{vid}/restore/")
         self.assertEqual(rest.status_code, 200)
         self.assertEqual(rest.json()["restored_version"], 1)
+
+    def test_free_png_to_svg_vectorizer(self):
+        import io
+        from PIL import Image, ImageDraw
+        buf = io.BytesIO()
+        im = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+        d = ImageDraw.Draw(im)
+        d.ellipse((8, 8, 56, 56), fill=(245, 158, 11, 255))
+        im.save(buf, format="PNG")
+        buf.seek(0)
+        f = SimpleUploadedFile("sun.png", buf.read(), content_type="image/png")
+        resp = self.client_a.post("/api/assets/vectorize/", {"name": "SunIcon", "kind": "prop", "image": f})
+        self.assertEqual(resp.status_code, 201)
+        data = resp.json()
+        self.assertTrue(data["image_url"].endswith(".svg"))
+        self.assertGreater(data["svg_size_bytes"], 50)
+        asset = CartoonAsset2D.objects.get(id=data["id"])
+        svg_text = asset.image.read().decode("utf-8")
+        self.assertIn("<svg", svg_text.lower())
