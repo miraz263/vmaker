@@ -1159,3 +1159,58 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(saved["fillType"], "linear")
         self.assertEqual(saved["strokeDash"], "dashed")
         self.assertEqual(saved["blendMode"], "multiply")
+
+    def test_m13_selection_transform_and_alignment_tools(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads TransformAlignmentEngine & all transform/align/guides controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in (
+            "transform_alignment_engine.js",
+            "objRotation",
+            "btnFlipH",
+            "btnFlipV",
+            "btnAlignL",
+            "btnAlignCH",
+            "btnAlignR",
+            "btnAlignT",
+            "btnAlignCV",
+            "btnAlignB",
+            "btnDistH",
+            "btnDistV",
+            "btnToggleGuides",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. TransformAlignmentEngine exports handles, marquee, smart guides, align, distribute & flip
+        ta_js = (Path(settings.BASE_DIR) / "static" / "js" / "transform_alignment_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "class TransformAlignmentEngine",
+            "hitTestHandle",
+            "computeSmartGuides",
+            "alignNodes",
+            "distributeNodes",
+            "flipNodes",
+            "TransformAlignmentEngine",
+        ):
+            self.assertIn(sym, ta_js)
+
+        # 3. Persisting rotated & flipped node in PostgreSQL via PATCH /api/studio/projects/<id>/
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m13_aligner", "email": "m13@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        p = self.client_a.post("/api/studio/projects/", {"title": "M13 Rotated Layout", "scenes": []}, content_type="application/json")
+        pid = p.json()["id"]
+        doc = {
+            "version": 1,
+            "nodes": [
+                {"id": "rot_1", "type": "rect", "name": "Rotated Card", "x": 300, "y": 240, "width": 320, "height": 180, "rotation": 45, "flipX": True, "flipY": False}
+            ],
+        }
+        res = self.client_a.patch(f"/api/studio/projects/{pid}/", {"canvas_document": doc}, content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        saved = res.json()["canvas_document"]["nodes"][0]
+        self.assertEqual(saved["rotation"], 45)
+        self.assertTrue(saved["flipX"])

@@ -91,6 +91,8 @@
         width: Math.max(8, Number(spec.width !== undefined ? spec.width : defaults.width || 200)),
         height: Math.max(8, Number(spec.height !== undefined ? spec.height : defaults.height || 120)),
         rotation: Number(spec.rotation || 0),
+        flipX: Boolean(spec.flipX),
+        flipY: Boolean(spec.flipY),
         opacity: spec.opacity !== undefined ? Number(spec.opacity) : 1,
         visible: spec.visible !== false,
         locked: Boolean(spec.locked),
@@ -145,6 +147,11 @@
       return this.nodes.filter(n => this.selectedIds.has(n.id));
     }
 
+    selectAll() {
+      this.selectedIds = new Set(this.nodes.filter(n => n.visible && !n.locked).map(n => n.id));
+      this._notify();
+    }
+
     select(id, additive = false) {
       if (!id) {
         this.selectedIds.clear();
@@ -166,7 +173,7 @@
       const node = this.findNodeById(id);
       if (!node) return null;
       const allowed = [
-        "name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked",
+        "name", "x", "y", "width", "height", "rotation", "flipX", "flipY", "opacity", "visible", "locked",
         "fill", "fillType", "gradient", "stroke", "strokeWidth", "strokeDash", "blendMode",
         "text", "fontFamily", "fontSize", "fontWeight",
         "fontStyle", "textAlign", "lineHeight", "letterSpacing", "textTransform",
@@ -319,27 +326,19 @@
       for (const n of this.nodes) {
         this._renderNode(ctx, n);
       }
-      // Selection outlines
+      // Selection outlines (rotated with node)
       for (const n of this.nodes) {
         if (!this.selectedIds.has(n.id) || !n.visible) continue;
+        const cx = n.x + n.width / 2;
+        const cy = n.y + n.height / 2;
         ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(((n.rotation || 0) * Math.PI) / 180);
+        ctx.translate(-cx, -cy);
         ctx.strokeStyle = "#3b82f6";
         ctx.lineWidth = 2 / vp.zoom;
         ctx.setLineDash(n.type === "group" ? [6 / vp.zoom, 4 / vp.zoom] : []);
         ctx.strokeRect(n.x, n.y, n.width, n.height);
-        // Corner handles (visual selection markers)
-        const hs = 6 / vp.zoom;
-        ctx.fillStyle = "#ffffff";
-        ctx.setLineDash([]);
-        [
-          [n.x, n.y],
-          [n.x + n.width, n.y],
-          [n.x, n.y + n.height],
-          [n.x + n.width, n.y + n.height],
-        ].forEach(([hx, hy]) => {
-          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
-          ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
-        });
         ctx.restore();
       }
     }
@@ -351,7 +350,10 @@
       if (n.blendMode && n.blendMode !== "source-over") {
         ctx.globalCompositeOperation = n.blendMode;
       }
-      ctx.translate(n.x, n.y);
+      ctx.translate(n.x + n.width / 2, n.y + n.height / 2);
+      if (n.rotation) ctx.rotate((n.rotation * Math.PI) / 180);
+      if (n.flipX || n.flipY) ctx.scale(n.flipX ? -1 : 1, n.flipY ? -1 : 1);
+      ctx.translate(-n.width / 2, -n.height / 2);
       if (global.StyleSystemEngine && n.type !== "text" && n.type !== "group") {
         global.StyleSystemEngine.applyShadowStyle(ctx, n);
       }
@@ -442,6 +444,9 @@
         if (e.button !== 0 || this.viewport.tool !== "select" || this.viewport.spacePressed) return;
         const rect = canvas.getBoundingClientRect();
         const world = this.viewport.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        if (this._transformController && this._transformController.handlePointerDown(e, world)) {
+          return;
+        }
         const hit = this.hitTest(world.x, world.y);
 
         if (!hit) {
@@ -475,11 +480,17 @@
           const snapped = this.viewport.snapPoint(x + dx, y + dy);
           node.x = Math.round(snapped.x);
           node.y = Math.round(snapped.y);
+          if (this._transformController && this._dragState.origins.length === 1) {
+            this._transformController.snapDragNode(node);
+          }
         });
         this._notify();
       });
 
-      const stopDrag = () => { this._dragState = null; };
+      const stopDrag = () => {
+        this._dragState = null;
+        if (this._transformController) this._transformController.clearGuides();
+      };
       canvas.addEventListener("pointerup", stopDrag);
       canvas.addEventListener("pointercancel", stopDrag);
 

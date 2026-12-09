@@ -122,17 +122,21 @@
       ? ` stroke="${escapeXml(n.stroke)}" stroke-width="${Number(n.strokeWidth)}" stroke-linecap="round" stroke-linejoin="round"${dashAttr}`
       : "";
 
+    const rotAttr = n.rotation
+      ? ` transform="rotate(${Number(n.rotation)} ${n.x + n.width / 2} ${n.y + n.height / 2})"`
+      : "";
+
     if (n.type === "group") {
       const inner = (n.children || []).map(ch => _nodeToSvg(ch, defsBucket)).join("\n    ");
       return `  <g id="${escapeXml(n.id)}" transform="translate(${n.x}, ${n.y})"${op}>\n    ${inner}\n  </g>`;
     }
     if (n.type === "rect") {
-      return `  <rect id="${escapeXml(n.id)}" x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" fill="${fill}"${stroke}${op} />`;
+      return `  <rect id="${escapeXml(n.id)}" x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" fill="${fill}"${stroke}${rotAttr}${op} />`;
     }
     if (n.type === "ellipse") {
       const cx = n.x + n.width / 2;
       const cy = n.y + n.height / 2;
-      return `  <ellipse id="${escapeXml(n.id)}" cx="${cx}" cy="${cy}" rx="${n.width / 2}" ry="${n.height / 2}" fill="${fill}"${stroke}${op} />`;
+      return `  <ellipse id="${escapeXml(n.id)}" cx="${cx}" cy="${cy}" rx="${n.width / 2}" ry="${n.height / 2}" fill="${fill}"${stroke}${rotAttr}${op} />`;
     }
     if (n.type === "text") {
       if (global.TypographyEngine) {

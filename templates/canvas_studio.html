@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M12) — vmaker</title>
+<title>Graphic Design Studio (M07–M13) — vmaker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M12 Color &amp; Style</span>
+    <span class="vm-badge vm-badge--live">M13 Transform &amp; Align</span>
   </div>
   <div class="cs-group">
     <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
@@ -133,6 +133,7 @@
   <div class="cs-group">
     <button type="button" id="btnToggleGrid" class="vm-btn vm-btn--sm vm-btn--primary">Grid</button>
     <button type="button" id="btnToggleSnap" class="vm-btn vm-btn--sm vm-btn--primary">Snap</button>
+    <button type="button" id="btnToggleGuides" class="vm-btn vm-btn--sm vm-btn--primary" title="Toggle Smart Alignment Guides">Guides</button>
     <button type="button" id="btnToggleRulers" class="vm-btn vm-btn--sm vm-btn--primary">Rulers</button>
     <button type="button" id="btnOpenTemplatesModal" class="vm-btn vm-btn--sm" title="Load ready-made Graphic Templates">📋 Templates</button>
     <button type="button" id="btnOpenMediaModal" class="vm-btn vm-btn--sm vm-btn--primary" title="Generate Free Characters & Pictures from Internet">✨ Free Generator</button>
@@ -206,6 +207,13 @@
       <div class="insp-row">
         <div><label class="insp-lbl" for="objW">Width</label><input id="objW" type="number" class="vm-input" style="height:30px;" min="8"></div>
         <div><label class="insp-lbl" for="objH">Height</label><input id="objH" type="number" class="vm-input" style="height:30px;" min="8"></div>
+      </div>
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="objRotation">Rotation (°)</label><input id="objRotation" type="number" class="vm-input" style="height:30px;" min="-360" max="360" value="0"></div>
+        <div style="display:flex; align-items:flex-end; gap:4px;">
+          <button type="button" id="btnFlipH" class="vm-btn vm-btn--sm" style="flex:1; height:30px;" title="Flip Horizontal">⇄ Flip H</button>
+          <button type="button" id="btnFlipV" class="vm-btn vm-btn--sm" style="flex:1; height:30px;" title="Flip Vertical">⇅ Flip V</button>
+        </div>
       </div>
       <div class="insp-row">
         <div>
@@ -306,6 +314,22 @@
           <label class="insp-lbl" for="objPathData">SVG Path (d)</label>
           <textarea id="objPathData" class="vm-input" style="height:64px; padding:6px; font-family:var(--vm-font-mono); font-size:11px;"></textarea>
         </div>
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-title">Align &amp; Distribute</div>
+      <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:4px;">
+        <button type="button" id="btnAlignL" class="vm-btn vm-btn--sm" title="Align Left">⇤</button>
+        <button type="button" id="btnAlignCH" class="vm-btn vm-btn--sm" title="Align Center Horizontal">⇹</button>
+        <button type="button" id="btnAlignR" class="vm-btn vm-btn--sm" title="Align Right">⇥</button>
+        <button type="button" id="btnAlignT" class="vm-btn vm-btn--sm" title="Align Top">⤒</button>
+        <button type="button" id="btnAlignCV" class="vm-btn vm-btn--sm" title="Align Middle Vertical">⇳</button>
+        <button type="button" id="btnAlignB" class="vm-btn vm-btn--sm" title="Align Bottom">⤓</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;">
+        <button type="button" id="btnDistH" class="vm-btn vm-btn--sm" title="Distribute Horizontally (3+ layers)">⬌ Dist. H</button>
+        <button type="button" id="btnDistV" class="vm-btn vm-btn--sm" title="Distribute Vertically (3+ layers)">⬍ Dist. V</button>
       </div>
     </div>
 
@@ -485,6 +509,7 @@
 <script src="/static/js/vector_graphics_engine.js"></script>
 <script src="/static/js/scene_graph_engine.js"></script>
 <script src="/static/js/shape_drawing_tools.js"></script>
+<script src="/static/js/transform_alignment_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -521,6 +546,14 @@
   });
 
   const drawTools = new window.ShapeDrawingTools(engine, scene, {
+    onStatus(msg, isErr) {
+      const st = document.getElementById("saveStatus");
+      st.style.color = isErr ? "#f87171" : "var(--vm-success)";
+      st.textContent = msg;
+    },
+  });
+
+  const transformTools = new window.TransformAlignmentEngine(engine, scene, {
     onStatus(msg, isErr) {
       const st = document.getElementById("saveStatus");
       st.style.color = isErr ? "#f87171" : "var(--vm-success)";
@@ -604,6 +637,7 @@
     document.getElementById("objY").value = Math.round(n.y);
     document.getElementById("objW").value = Math.round(n.width);
     document.getElementById("objH").value = Math.round(n.height);
+    document.getElementById("objRotation").value = Math.round(n.rotation || 0);
     document.getElementById("objFill").value = (n.fill && n.fill.startsWith("#")) ? n.fill : "#3b82f6";
     document.getElementById("objFillType").value = n.fillType || "solid";
     document.getElementById("objBlendMode").value = n.blendMode || "source-over";
@@ -655,6 +689,21 @@
   bindProp("objY", v => ({ y: Number(v) || 0 }));
   bindProp("objW", v => ({ width: Math.max(8, Number(v) || 8) }));
   bindProp("objH", v => ({ height: Math.max(8, Number(v) || 8) }));
+  bindProp("objRotation", v => ({ rotation: Number(v) || 0 }));
+  document.getElementById("btnFlipH").onclick = () => window.TransformAlignmentEngine.flipNodes(scene, "horizontal");
+  document.getElementById("btnFlipV").onclick = () => window.TransformAlignmentEngine.flipNodes(scene, "vertical");
+  document.getElementById("btnAlignL").onclick = () => window.TransformAlignmentEngine.alignNodes(scene, "left");
+  document.getElementById("btnAlignCH").onclick = () => window.TransformAlignmentEngine.alignNodes(scene, "centerH");
+  document.getElementById("btnAlignR").onclick = () => window.TransformAlignmentEngine.alignNodes(scene, "right");
+  document.getElementById("btnAlignT").onclick = () => window.TransformAlignmentEngine.alignNodes(scene, "top");
+  document.getElementById("btnAlignCV").onclick = () => window.TransformAlignmentEngine.alignNodes(scene, "centerV");
+  document.getElementById("btnAlignB").onclick = () => window.TransformAlignmentEngine.alignNodes(scene, "bottom");
+  document.getElementById("btnDistH").onclick = () => window.TransformAlignmentEngine.distributeNodes(scene, "horizontal");
+  document.getElementById("btnDistV").onclick = () => window.TransformAlignmentEngine.distributeNodes(scene, "vertical");
+  document.getElementById("btnToggleGuides").onclick = (e) => {
+    transformTools.smartGuidesEnabled = !transformTools.smartGuidesEnabled;
+    e.currentTarget.classList.toggle("vm-btn--primary", transformTools.smartGuidesEnabled);
+  };
   bindProp("objFill", v => ({ fill: v, fillType: "solid" }));
   bindProp("objFillType", v => ({
     fillType: v,
