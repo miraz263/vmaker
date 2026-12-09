@@ -116,7 +116,7 @@
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     {% if studio_mode == "scientific" %}
       <strong style="font-size:14px;">🧬 Scientific Illustration Studio</strong>
-      <span class="vm-badge vm-badge--live">M18 Bio Library</span>
+      <span class="vm-badge vm-badge--live">M19 Cell &amp; Molecular</span>
       <a href="/canvas/" class="vm-btn vm-btn--sm" title="Switch to Graphic Design Studio">📐 Graphic</a>
     {% else %}
       <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
@@ -232,6 +232,27 @@
       </div>
       <div id="bioIconsGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:4px; max-height:175px; overflow-y:auto;"></div>
       <div id="sciStampsGrid" style="display:none;"></div>
+      <div style="margin-top:6px; padding-top:8px; border-top:1px solid var(--vm-border); display:flex; flex-direction:column; gap:6px;">
+        <div class="insp-lbl" style="margin:0;">🧫 Cell &amp; Molecular Builders (M19)</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+          <button type="button" id="btnBuildBilayer" class="vm-btn vm-btn--sm" title="Generate Phospholipid Bilayer + Channel">+ Lipid Bilayer</button>
+          <button type="button" id="btnBuildCellCross" class="vm-btn vm-btn--sm" title="Generate Full Eukaryotic Cell Cross-Section">+ Cell Assembly</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <input id="inDnaSeq" type="text" class="vm-input" style="height:28px; flex:1; font-size:11.5px; font-family:var(--vm-font-mono);" value="ATGGCCATTGTA" placeholder="DNA seq (A/T/G/C)">
+          <button type="button" id="btnBuildDnaSeq" class="vm-btn vm-btn--sm">+ DNA</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <select id="selProteinPreset" class="vm-input" style="height:28px; flex:1; font-size:11.5px;">
+            <option value="gfp">GFP β-Barrel</option>
+            <option value="insulin">Human Insulin</option>
+            <option value="hemoglobin">Hemoglobin α</option>
+            <option value="kinase">Kinase Domain</option>
+          </select>
+          <button type="button" id="btnBuildProteinTopo" class="vm-btn vm-btn--sm">+ Topology</button>
+        </div>
+      </div>
+
       <div style="margin-top:6px; padding-top:8px; border-top:1px solid var(--vm-border); display:flex; flex-direction:column; gap:6px;">
         <div class="insp-lbl" style="margin:0;">👁️ Colorblind Simulation (Machado 2009)</div>
         <div style="display:flex; gap:5px;">
@@ -634,6 +655,7 @@
 <script src="/static/js/import_export_engine.js"></script>
 <script src="/static/js/scientific_workspace.js"></script>
 <script src="/static/js/bio_asset_library.js"></script>
+<script src="/static/js/cell_molecular_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1303,6 +1325,28 @@
         }
       };
     }
+  }
+
+  // M19 Cell & Molecular Builders
+  if (window.CellMolecularEngine) {
+    const placeMol = (label, nodeSpec) => {
+      markAction(label);
+      scene.addNode(nodeSpec);
+    };
+    const bBilayer = document.getElementById("btnBuildBilayer");
+    if (bBilayer) bBilayer.onclick = () => placeMol("Build Lipid Bilayer", window.CellMolecularEngine.buildLipidBilayer(120, 260, { count: 16, withChannel: true }));
+    const bCell = document.getElementById("btnBuildCellCross");
+    if (bCell) bCell.onclick = () => placeMol("Build Cell Cross-Section", window.CellMolecularEngine.buildCellCrossSection(160, 120));
+    const bDna = document.getElementById("btnBuildDnaSeq");
+    if (bDna) bDna.onclick = () => {
+      const seq = (document.getElementById("inDnaSeq").value || "ATGGCCATTGTA").trim();
+      placeMol("Build DNA Sequence Helix", window.CellMolecularEngine.buildNucleicAcidHelix(120, 220, { sequence: seq }));
+    };
+    const bProt = document.getElementById("btnBuildProteinTopo");
+    if (bProt) bProt.onclick = () => {
+      const preset = document.getElementById("selProteinPreset").value || "gfp";
+      placeMol("Build Protein Topology", window.CellMolecularEngine.buildProteinTopology(100, 180, preset));
+    };
   }
 
   // M16 Import & Export Modal

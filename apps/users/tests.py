@@ -1423,3 +1423,33 @@ class ProductionSaaSSecurityTests(TestCase):
             "BioAssetLibrary",
         ):
             self.assertIn(sym, bio_js)
+
+    def test_m19_cell_and_molecular_illustration(self):
+        from django.conf import settings
+
+        # 1. /scientific/ loads CellMolecularEngine and M19 builder controls
+        html = self.anon.get("/scientific/").content.decode("utf-8")
+        for marker in (
+            "cell_molecular_engine.js",
+            "btnBuildBilayer",
+            "btnBuildCellCross",
+            "inDnaSeq",
+            "btnBuildDnaSeq",
+            "selProteinPreset",
+            "btnBuildProteinTopo",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. CellMolecularEngine exports bilayer, DNA helix, BioAlpha protein topology & cell cross-section builders
+        cm_js = (Path(settings.BASE_DIR) / "static" / "js" / "cell_molecular_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "BASE_COLORS",
+            "PROTEIN_PRESETS",
+            "parseSecondaryStructure",
+            "buildLipidBilayer",
+            "buildNucleicAcidHelix",
+            "buildProteinTopology",
+            "buildCellCrossSection",
+            "CellMolecularEngine",
+        ):
+            self.assertIn(sym, cm_js)
