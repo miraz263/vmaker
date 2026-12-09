@@ -892,7 +892,11 @@
       const sec = el("div", { class: "section-card" });
       sec.append(
         el("p", { style: "color:var(--muted); margin-bottom:10px;" }, "Shortcuts in 2D Studio: Ctrl+Z (Undo), Ctrl+Y (Redo), Ctrl+C/V (Copy/Paste Character), Space (Play/Pause), Arrow Keys (Nudge), Delete (Remove)."),
-        el("a", { href: "/healthz/", class: "mini-btn" }, "Check System Health (/healthz/)")
+        el("div", { style: "display:flex; gap:8px; flex-wrap:wrap;" })
+      );
+      sec.lastChild.append(
+        el("a", { href: "/design-system/", class: "mini-btn" }, "🎨 Design System Showcase (M06)"),
+        el("a", { href: "/healthz/", class: "mini-btn" }, "🩺 Check System Health (/healthz/)")
       );
       root.appendChild(sec);
     }
@@ -912,6 +916,17 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    const savedTheme = localStorage.getItem("vmaker_theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    const themeBtn = document.getElementById("btnThemeToggle");
+    if (themeBtn) {
+      themeBtn.onclick = () => {
+        const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("vmaker_theme", next);
+      };
+    }
+
     document.getElementById("btnToggleSidebar").onclick = () => document.getElementById("globalSidebar").classList.toggle("collapsed");
     document.getElementById("btnOpenNewProject").onclick = () => openNewProjectModal();
     document.getElementById("btnCancelNewProj").onclick = closeNewProjectModal;

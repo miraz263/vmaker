@@ -49,6 +49,10 @@ def auth_page_view(request):
     return render(request, "auth.html")
 
 
+def design_system_view(request):
+    return render(request, "design_system.html")
+
+
 def simple_studio_view(request):
     return render(request, "simple_studio.html")
 
@@ -77,6 +81,7 @@ urlpatterns = [
     path("", landing_view, name="landing"),
     path("app/", app_shell_view, name="app_shell"),
     path("auth/", auth_page_view, name="auth_page"),
+    path("design-system/", design_system_view, name="design_system"),
     path("create/", simple_studio_view, name="simple_studio"),
     path("dashboard/", dashboard_view, name="dashboard"),
     path("admin-panel/", admin_panel_view, name="admin_panel"),

@@ -688,3 +688,30 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertIn("storage_used_bytes", sh["storage"])
         self.assertIn("storage_used_mb", sh["storage"])
         self.assertEqual(sh["storage"]["storage_backend"], "local")
+
+    def test_m06_design_system_tokens_and_component_library(self):
+        from django.conf import settings
+
+        # 1. Live Design System Showcase route
+        ds_resp = self.anon.get("/design-system/")
+        self.assertEqual(ds_resp.status_code, 200)
+        ds_html = ds_resp.content.decode("utf-8")
+        self.assertIn("design_tokens.css", ds_html)
+        self.assertIn("dsThemeToggle", ds_html)
+
+        # 2. App Shell & Auth pages load unified design_tokens.css + theme toggle
+        app_html = self.anon.get("/app/").content.decode("utf-8")
+        self.assertIn("design_tokens.css", app_html)
+        self.assertIn("btnThemeToggle", app_html)
+        auth_html = self.anon.get("/auth/").content.decode("utf-8")
+        self.assertIn("design_tokens.css", auth_html)
+
+        # 3. Verify semantic CSS tokens & Dark/Light theme support
+        tokens_css = (Path(settings.BASE_DIR) / "static" / "css" / "design_tokens.css").read_text(encoding="utf-8")
+        for token in ("--vm-bg", "--vm-surface", "--vm-primary", '[data-theme="light"]', ".vm-btn--primary", ".vm-badge--live"):
+            self.assertIn(token, tokens_css)
+
+        # 4. Verify React+TS UI component library exports in frontend_studio/src/ui/
+        ui_dir = Path(settings.BASE_DIR) / "frontend_studio" / "src" / "ui"
+        for fname in ("tokens.ts", "Button.tsx", "Badge.tsx", "Input.tsx", "Card.tsx", "Modal.tsx", "EmptyState.tsx", "index.ts"):
+            self.assertTrue((ui_dir / fname).exists(), f"Missing UI component file: {fname}")

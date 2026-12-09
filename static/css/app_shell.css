@@ -1,18 +1,4 @@
-:root {
-  --bg: #0c1017;
-  --surface: #121722;
-  --panel: #161c29;
-  --panel-hover: #1c2434;
-  --border: #232c3d;
-  --text: #eef2f7;
-  --muted: #8b97ad;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --success: #10b981;
-  --warn: #f59e0b;
-  --danger: #ef4444;
-  --radius: 10px;
-}
+/* Design tokens (--vm-*, --bg, --surface, etc.) are defined in design_tokens.css (M06) */
 
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", "Noto Sans Bengali", "Segoe UI", system-ui, sans-serif; }
 body.vmaker-shell-body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; font-size: 13.5px; line-height: 1.5; }
