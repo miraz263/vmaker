@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M16) — vmaker</title>
+<title>{% if studio_mode == "scientific" %}Scientific Illustration Studio (M17) — vmaker{% else %}Graphic Design Studio (M07–M16) — vmaker{% endif %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -114,17 +114,33 @@
 <header class="cs-topbar">
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
-    <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M16 Import &amp; Export</span>
+    {% if studio_mode == "scientific" %}
+      <strong style="font-size:14px;">🧬 Scientific Illustration Studio</strong>
+      <span class="vm-badge vm-badge--live">M17 BioRender Mode</span>
+      <a href="/canvas/" class="vm-btn vm-btn--sm" title="Switch to Graphic Design Studio">📐 Graphic</a>
+    {% else %}
+      <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
+      <span class="vm-badge vm-badge--live">M16 Import &amp; Export</span>
+      <a href="/scientific/" class="vm-btn vm-btn--sm" title="Switch to Scientific Illustration Studio">🧬 Scientific</a>
+    {% endif %}
     <button type="button" id="btnUndo" class="vm-btn vm-btn--sm" title="Undo (Ctrl+Z)" disabled>↶</button>
     <button type="button" id="btnRedo" class="vm-btn vm-btn--sm" title="Redo (Ctrl+Y)" disabled>↷</button>
   </div>
   <div class="cs-group">
-    <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
-      <option value="1920x1080">1920 × 1080 (16:9)</option>
-      <option value="1080x1920">1080 × 1920 (9:16)</option>
-      <option value="1200x1200">1200 × 1200 (1:1)</option>
-      <option value="2480x1754">2480 × 1754 (A4)</option>
+    <select id="presetSelect" class="vm-input" style="height:30px; width:195px; font-size:12px;" aria-label="Artboard Preset">
+      {% if studio_mode == "scientific" %}
+        <option value="1051x800">Nature 1-Col (1051×800)</option>
+        <option value="2161x1400">Nature 2-Col (2161×1400)</option>
+        <option value="2055x2764">Cell Full Page (2055×2764)</option>
+        <option value="1654x1100">Elsevier 1.5-Col (1654×1100)</option>
+        <option value="1328x531">Graphical Abstract (1328×531)</option>
+        <option value="1920x1080">Scientific Slide (16:9)</option>
+      {% else %}
+        <option value="1920x1080">1920 × 1080 (16:9)</option>
+        <option value="1080x1920">1080 × 1920 (9:16)</option>
+        <option value="1200x1200">1200 × 1200 (1:1)</option>
+        <option value="2480x1754">2480 × 1754 (A4)</option>
+      {% endif %}
     </select>
     <button type="button" id="btnZoomOut" class="vm-btn vm-btn--sm" title="Zoom Out (-)">−</button>
     <span id="zoomReadout" class="vm-badge" style="min-width:50px; justify-content:center;">100%</span>
@@ -203,6 +219,17 @@
 
   <!-- Right Inspector -->
   <aside class="cs-inspector" aria-label="Object and Viewport Inspector">
+    <div id="scientificPanel" class="insp-section" style="display:{% if studio_mode == 'scientific' %}flex{% else %}none{% endif %};">
+      <div class="insp-title">🧬 Scientific Figure Toolkit</div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <button type="button" id="btnSciPanelLabel" class="vm-btn vm-btn--sm" title="Insert auto-incrementing Panel Label (A, B, C...)">+ Panel A/B</button>
+        <button type="button" id="btnSciScaleBar" class="vm-btn vm-btn--sm" title="Insert calibrated microscopy scale bar">+ Scale Bar</button>
+        <button type="button" id="btnSciFigureGrid" class="vm-btn vm-btn--sm" title="Generate 2×2 journal multi-panel layout">+ 2×2 Grid</button>
+      </div>
+      <div class="insp-lbl" style="margin-top:4px;">Colorblind-Safe Bio Vector Stamps</div>
+      <div id="sciStampsGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:5px;"></div>
+    </div>
+
     <div id="objInspector" class="insp-section" style="display:none;">
       <div class="insp-title">Selected Layer</div>
       <div>
@@ -578,9 +605,11 @@
 <script src="/static/js/history_engine.js"></script>
 <script src="/static/js/clipboard_engine.js"></script>
 <script src="/static/js/import_export_engine.js"></script>
+<script src="/static/js/scientific_workspace.js"></script>
 <script>
 (function () {
   "use strict";
+  const STUDIO_MODE = "{{ studio_mode|default:'graphic' }}";
   const savedTheme = localStorage.getItem("vmaker_theme") || "dark";
   document.documentElement.setAttribute("data-theme", savedTheme);
 
@@ -1139,6 +1168,39 @@
     localStorage.setItem("vmaker_theme", next);
     engine.requestRender();
   };
+
+  // M17 Scientific Illustration Workspace Initialization
+  if (window.ScientificWorkspace) {
+    const stampsGrid = document.getElementById("sciStampsGrid");
+    if (stampsGrid) {
+      window.ScientificWorkspace.BIO_STAMPS.forEach(st => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "vm-btn vm-btn--sm";
+        b.style.justifyContent = "flex-start";
+        b.textContent = `${st.icon} ${st.label}`;
+        b.onclick = () => {
+          markAction(`Insert ${st.label}`);
+          window.ScientificWorkspace.insertBioStamp(scene, st.id);
+        };
+        stampsGrid.appendChild(b);
+      });
+    }
+    const btnPL = document.getElementById("btnSciPanelLabel");
+    if (btnPL) btnPL.onclick = () => { markAction("Add Panel Label"); window.ScientificWorkspace.addPanelLabel(scene); };
+    const btnSB = document.getElementById("btnSciScaleBar");
+    if (btnSB) btnSB.onclick = () => { markAction("Add Scale Bar"); window.ScientificWorkspace.addScaleBar(scene, "10 µm", 140); };
+    const btnFG = document.getElementById("btnSciFigureGrid");
+    if (btnFG) btnFG.onclick = () => { markAction("Add 2×2 Figure Grid"); window.ScientificWorkspace.addFigureGrid(scene, 2, 2); };
+
+    if (STUDIO_MODE === "scientific") {
+      engine.setArtboard(1051, 800);
+      document.getElementById("inWidth").value = 1051;
+      document.getElementById("inHeight").value = 800;
+      document.getElementById("paletteSelect").value = "scientific";
+      renderSwatches("scientific");
+    }
+  }
 
   // M16 Import & Export Modal
   const expModal = document.getElementById("exportImportModal");

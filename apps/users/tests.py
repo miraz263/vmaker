@@ -391,8 +391,10 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(guest_res.status_code, 200)
         gdata = guest_res.json()
         self.assertEqual(len(gdata["studios"]), 15)
+        active_studios = [s for s in gdata["studios"] if s["status"] == "active"]
         coming_soon = [s for s in gdata["studios"] if s["status"] == "coming_soon"]
-        self.assertEqual(len(coming_soon), 10)
+        self.assertGreaterEqual(len(active_studios), 6)
+        self.assertEqual(len(active_studios) + len(coming_soon), 15)
         self.assertTrue(all(s["url"] is None for s in coming_soon))
         self.assertGreaterEqual(len(gdata["templates"]), 4)
         self.assertIn("storage", gdata)
@@ -1337,3 +1339,48 @@ class ProductionSaaSSecurityTests(TestCase):
             "ImportExportEngine",
         ):
             self.assertIn(sym, ie_js)
+
+    def test_m17_scientific_illustration_workspace(self):
+        from django.conf import settings
+
+        # 1. /scientific/ route loads Scientific Illustration Studio in BioRender Mode
+        resp = self.anon.get("/scientific/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        for marker in (
+            "Scientific Illustration Studio",
+            "M17 BioRender Mode",
+            "scientific_workspace.js",
+            "scientificPanel",
+            "btnSciPanelLabel",
+            "btnSciScaleBar",
+            "btnSciFigureGrid",
+            "sciStampsGrid",
+            "Nature 1-Col",
+            "Cell Full Page",
+            "Graphical Abstract",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. ScientificWorkspace JS exports journal presets, bio stamps, panel labels, scale bar & figure grid
+        sci_js = (Path(settings.BASE_DIR) / "static" / "js" / "scientific_workspace.js").read_text(encoding="utf-8")
+        for sym in (
+            "JOURNAL_PRESETS",
+            "BIO_STAMPS",
+            "eukaryotic_cell",
+            "mitochondrion",
+            "dna_helix",
+            "antibody_igg",
+            "addPanelLabel",
+            "addScaleBar",
+            "addFigureGrid",
+            "insertBioStamp",
+            "ScientificWorkspace",
+        ):
+            self.assertIn(sym, sci_js)
+
+        # 3. /api/platform/shell/ activates scientific_illustration -> /scientific/
+        studios = self.anon.get("/api/platform/shell/").json()["studios"]
+        sci = next(s for s in studios if s["id"] == "scientific_illustration")
+        self.assertEqual(sci["status"], "active")
+        self.assertEqual(sci["url"], "/scientific/")

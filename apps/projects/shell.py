@@ -23,11 +23,11 @@ PLATFORM_STUDIOS = [
     {
         "id": "scientific_illustration",
         "name": "Scientific Illustration Studio",
-        "description": "Publication-grade biological diagrams, cells, and molecular pathways.",
+        "description": "BioRender-inspired publication workspace with journal figure presets, scale bars, panel grids, and colorblind-safe bio vectors.",
         "icon": "🧬",
         "category": "Science",
-        "url": None,
-        "status": "coming_soon",
+        "url": "/scientific/",
+        "status": "active",
         "module": "M17",
     },
     {
