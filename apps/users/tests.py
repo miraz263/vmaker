@@ -1453,3 +1453,28 @@ class ProductionSaaSSecurityTests(TestCase):
             "CellMolecularEngine",
         ):
             self.assertIn(sym, cm_js)
+
+    def test_m20_organ_tissue_and_anatomy_illustration(self):
+        from django.conf import settings
+
+        # 1. /scientific/ loads OrganAnatomyEngine and M20 organ/tissue controls
+        html = self.anon.get("/scientific/").content.decode("utf-8")
+        for marker in ("organ_anatomy_engine.js", "selAnatomyItem", "btnInsertAnatomy", "M20 Organ"):
+            self.assertIn(marker, html)
+
+        # 2. OrganAnatomyEngine exports 8 layered organs & tissues
+        oa_js = (Path(settings.BASE_DIR) / "static" / "js" / "organ_anatomy_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "ANATOMY_LIBRARY",
+            "human_heart",
+            "human_brain",
+            "human_lungs",
+            "human_kidney",
+            "human_liver",
+            "epithelial_tissue",
+            "blood_vessel",
+            "motor_neuron",
+            "insertAnatomy",
+            "OrganAnatomyEngine",
+        ):
+            self.assertIn(sym, oa_js)

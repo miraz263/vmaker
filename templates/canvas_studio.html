@@ -116,7 +116,7 @@
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     {% if studio_mode == "scientific" %}
       <strong style="font-size:14px;">🧬 Scientific Illustration Studio</strong>
-      <span class="vm-badge vm-badge--live">M19 Cell &amp; Molecular</span>
+      <span class="vm-badge vm-badge--live">M20 Organ &amp; Anatomy</span>
       <a href="/canvas/" class="vm-btn vm-btn--sm" title="Switch to Graphic Design Studio">📐 Graphic</a>
     {% else %}
       <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
@@ -250,6 +250,11 @@
             <option value="kinase">Kinase Domain</option>
           </select>
           <button type="button" id="btnBuildProteinTopo" class="vm-btn vm-btn--sm">+ Topology</button>
+        </div>
+        <div class="insp-lbl" style="margin:4px 0 0 0;">🫀 Organ, Tissue &amp; Anatomy (M20)</div>
+        <div style="display:flex; gap:4px;">
+          <select id="selAnatomyItem" class="vm-input" style="height:28px; flex:1; font-size:11.5px;"></select>
+          <button type="button" id="btnInsertAnatomy" class="vm-btn vm-btn--sm">+ Insert</button>
         </div>
       </div>
 
@@ -656,6 +661,7 @@
 <script src="/static/js/scientific_workspace.js"></script>
 <script src="/static/js/bio_asset_library.js"></script>
 <script src="/static/js/cell_molecular_engine.js"></script>
+<script src="/static/js/organ_anatomy_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1347,6 +1353,26 @@
       const preset = document.getElementById("selProteinPreset").value || "gfp";
       placeMol("Build Protein Topology", window.CellMolecularEngine.buildProteinTopology(100, 180, preset));
     };
+  }
+
+  // M20 Organ, Tissue & Anatomy Illustration
+  if (window.OrganAnatomyEngine) {
+    const selAnat = document.getElementById("selAnatomyItem");
+    const btnAnat = document.getElementById("btnInsertAnatomy");
+    if (selAnat) {
+      window.OrganAnatomyEngine.ANATOMY_LIBRARY.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = `${item.icon} ${item.name}`;
+        selAnat.appendChild(opt);
+      });
+    }
+    if (btnAnat && selAnat) {
+      btnAnat.onclick = () => {
+        markAction(`Insert ${selAnat.value}`);
+        window.OrganAnatomyEngine.insertAnatomy(scene, selAnat.value);
+      };
+    }
   }
 
   // M16 Import & Export Modal
