@@ -376,33 +376,63 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(biomes, ["market", "city", "beach"])
 
     def test_m02_application_shell_and_studio_registry(self):
-        # 1. Unified App Shell page loads
+        # 1. Unified App Shell page loads with global sidebar, new project dialog & delete modal
         page = self.anon.get("/app/")
         self.assertEqual(page.status_code, 200)
-        self.assertIn("shellSidebar", page.content.decode("utf-8"))
+        html = page.content.decode("utf-8")
+        self.assertIn("globalSidebar", html)
+        self.assertIn("newProjectModal", html)
+        self.assertIn("deleteModal", html)
 
-        # 2. Guest shell API hides admin console and distinguishes active vs planned studios
+        # 2. Shell API returns all 15 studios (active vs coming_soon), templates, storage, activity
         guest_res = self.anon.get("/api/platform/shell/")
         self.assertEqual(guest_res.status_code, 200)
         gdata = guest_res.json()
-        self.assertFalse(gdata["user"]["authenticated"])
-        studio_ids = [s["id"] for s in gdata["studios"]]
-        self.assertIn("animation_2d", studio_ids)
-        self.assertNotIn("admin_panel", studio_ids)
-        planned = [s for s in gdata["studios"] if s["status"] == "planned"]
-        self.assertTrue(all(s["url"] is None for s in planned))
+        self.assertEqual(len(gdata["studios"]), 15)
+        coming_soon = [s for s in gdata["studios"] if s["status"] == "coming_soon"]
+        self.assertEqual(len(coming_soon), 11)
+        self.assertTrue(all(s["url"] is None for s in coming_soon))
+        self.assertGreaterEqual(len(gdata["templates"]), 4)
+        self.assertIn("storage", gdata)
 
-        # 3. Authenticated user with workspace + staff admin gets workspaces & admin_panel
+        # 3. Authenticated user: workspaces, project PATCH (rename/fav/folder) & duplicate + 403 isolation
         self.client_a.post(
             "/api/auth/register/",
-            {"username": "shell_admin", "email": "sa@example.com", "password": "Vmaker!Pass2026"},
+            {"username": "shell_owner", "email": "so@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        self.client_b.post(
+            "/api/auth/register/",
+            {"username": "shell_other", "email": "sx@example.com", "password": "Vmaker!Pass2027"},
             content_type="application/json",
         )
         self.client_a.post("/api/workspaces/", {"name": "Core Studio Team"}, content_type="application/json")
-        User.objects.filter(username="shell_admin").update(is_staff=True)
         auth_res = self.client_a.get("/api/platform/shell/")
-        self.assertEqual(auth_res.status_code, 200)
-        adata = auth_res.json()
-        self.assertTrue(adata["user"]["authenticated"])
-        self.assertEqual(len(adata["workspaces"]), 1)
-        self.assertIn("admin_panel", [s["id"] for s in adata["studios"]])
+        self.assertEqual(len(auth_res.json()["workspaces"]), 1)
+
+        p = self.client_a.post(
+            "/api/studio/projects/",
+            {"title": "Original M02 Project", "scenes": [{"title": "S1", "dialogue": "হ্যালো।"}]},
+            content_type="application/json",
+        )
+        pid = p.json()["id"]
+
+        # Rename, favorite, move folder
+        patch_res = self.client_a.patch(
+            f"/api/studio/projects/{pid}/",
+            {"title": "Renamed M02 Project", "favorite": True, "folder": "Client Work"},
+            content_type="application/json",
+        )
+        self.assertEqual(patch_res.status_code, 200)
+        self.assertEqual(patch_res.json()["title"], "Renamed M02 Project")
+        self.assertTrue(patch_res.json()["favorite"])
+        self.assertEqual(patch_res.json()["folder"], "Client Work")
+
+        # Duplicate deep-copies project & scenes
+        dup_res = self.client_a.post(f"/api/studio/projects/{pid}/duplicate/")
+        self.assertEqual(dup_res.status_code, 201)
+        self.assertEqual(dup_res.json()["scene_count"], 1)
+
+        # Cross-user PATCH & duplicate must be forbidden (403)
+        self.assertEqual(self.client_b.patch(f"/api/studio/projects/{pid}/", {"title": "Hack"}, content_type="application/json").status_code, 403)
+        self.assertEqual(self.client_b.post(f"/api/studio/projects/{pid}/duplicate/").status_code, 403)

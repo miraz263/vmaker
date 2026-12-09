@@ -1,34 +1,127 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>vmaker — Unified Platform Shell</title>
+<title>vmaker — Unified Visual Creation Platform</title>
 <link rel="stylesheet" href="/static/css/app_shell.css">
 </head>
 <body class="vmaker-shell-body">
 
-<header class="shell-topbar">
-  <div style="display:flex; align-items:center; gap:10px;">
-    <button type="button" id="shellSidebarToggle" class="shell-toggle-btn" aria-label="Toggle Studio Rail">☰</button>
-    <a href="/" class="shell-brand">🎬 vmaker <span class="shell-badge">PLATFORM SHELL</span></a>
-  </div>
-  <div class="shell-top-controls">
-    <select id="shellWorkspaceSelect" class="shell-select" aria-label="Active Workspace">
-      <option value="personal">🏠 Personal Workspace</option>
+<!-- GlobalHeader -->
+<header class="shell-topbar" role="banner">
+  <div class="topbar-left">
+    <button type="button" id="btnToggleSidebar" class="icon-btn" aria-label="Toggle Navigation">☰</button>
+    <a href="/app/" class="shell-brand">🎬 vmaker Studio <span class="shell-version">M02</span></a>
+    <select id="workspaceSwitcher" class="shell-select" aria-label="Team Workspace Selector">
+      <option value="personal">Personal Workspace</option>
     </select>
-    <span id="shellUserPill" class="shell-user-pill">⏳ Loading...</span>
-    <a href="/create/" style="background:#f59e0b; color:#0f172a; text-decoration:none; padding:6px 14px; border-radius:8px; font-size:12.5px; font-weight:800;">+ নতুন ভিডিও</a>
+  </div>
+
+  <div class="topbar-right">
+    <button type="button" id="btnOpenNewProject" class="btn-primary">+ New Project</button>
+    <button type="button" id="btnNotifications" class="icon-btn" aria-label="Notifications">🔔 <span id="notifCount" class="pill">0</span></button>
+    <button type="button" id="btnHelpMenu" class="icon-btn" aria-label="Help and Documentation">?</button>
+    <button type="button" id="btnProfileMenu" class="icon-btn" aria-label="User Profile Menu">👤 <span id="headerUserLabel">Guest</span></button>
   </div>
 </header>
 
+<!-- NotificationPanel Popover -->
+<div id="notificationPanel" class="popover-menu" role="dialog" aria-label="Notifications">
+  <div class="section-head"><h2>Notifications</h2><button type="button" class="mini-btn" id="btnCloseNotif">✕</button></div>
+  <div id="notificationList" class="activity-list"></div>
+</div>
+
+<!-- UserProfileMenu Popover -->
+<div id="userProfileMenu" class="popover-menu" role="dialog" aria-label="Account Menu">
+  <div id="profileSummary" style="padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:10px;"></div>
+  <div style="display:flex; flex-direction:column; gap:6px;">
+    <button type="button" class="nav-btn" data-nav="settings">⚙️ Account & Brand Settings</button>
+    <a href="/admin-panel/" id="profileAdminLink" class="nav-btn" style="display:none;">🛡️ SaaS Admin Console</a>
+    <a href="/" class="nav-btn">🌐 Public Landing Page</a>
+    <button type="button" class="nav-btn" id="btnLogoutAction" style="color:#f87171;">🚪 Sign Out</button>
+  </div>
+</div>
+
+<!-- ApplicationLayout -->
 <div class="shell-layout">
-  <aside id="shellSidebar" class="shell-sidebar" aria-label="Studio Navigation">
-    <div class="shell-state-box" style="padding:20px; font-size:12px;">⏳ Loading studios...</div>
+  <!-- GlobalSidebar -->
+  <aside id="globalSidebar" class="shell-sidebar" role="navigation" aria-label="Global Navigation">
+    <div class="nav-group-lbl">Workspace</div>
+    <button type="button" class="nav-btn active" data-nav="dashboard"><span>🏠 Dashboard</span></button>
+    <button type="button" class="nav-btn" data-nav="projects"><span>📁 My Projects</span><span id="navProjCount" class="pill">0</span></button>
+    <button type="button" class="nav-btn" data-nav="recent"><span>🕒 Recent Projects</span></button>
+    <button type="button" class="nav-btn" data-nav="shared"><span>👥 Shared With Me</span></button>
+
+    <div class="nav-group-lbl">Create</div>
+    <button type="button" class="nav-btn" data-nav="studios"><span>🎛️ Studio Launcher</span><span class="pill live">15</span></button>
+    <button type="button" class="nav-btn" data-nav="templates"><span>📋 Templates</span></button>
+    <button type="button" class="nav-btn" data-nav="assets"><span>🖼️ Asset Library</span></button>
+    <button type="button" class="nav-btn" data-nav="marketplace"><span>🛒 Marketplace</span><span class="pill soon">M66</span></button>
+    <button type="button" class="nav-btn" data-nav="ai"><span>🤖 AI Tools</span><span class="pill live">Live</span></button>
+
+    <div class="nav-group-lbl">Organization</div>
+    <button type="button" class="nav-btn" data-nav="team"><span>🏢 Team Workspace</span></button>
+    <button type="button" class="nav-btn" data-nav="settings"><span>⚙️ Settings</span></button>
+    <button type="button" class="nav-btn" data-nav="help"><span>❓ Help & Docs</span></button>
   </aside>
-  <main id="shellMainContent" class="shell-main">
-    <div class="shell-state-box">⏳ ইউনিফায়েড স্টুডিও শেল লোড হচ্ছে...</div>
+
+  <!-- Main Workspace View -->
+  <main id="shellMain" class="shell-main" role="main">
+    <div class="section-card">
+      <div class="skeleton" style="width:40%; height:24px;"></div>
+      <div class="skeleton" style="width:70%;"></div>
+      <div class="skeleton" style="width:55%;"></div>
+    </div>
   </main>
+</div>
+
+<!-- NewProjectDialog -->
+<div id="newProjectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="newProjHeading">
+  <div class="modal-card">
+    <div class="section-head" style="margin-bottom:0;">
+      <h2 id="newProjHeading">Create New Project</h2>
+      <button type="button" class="mini-btn" id="btnCancelNewProjTop">✕</button>
+    </div>
+    <div class="field-group">
+      <label for="npName">Project Name *</label>
+      <input type="text" id="npName" class="shell-input" placeholder="e.g., Bangla Moral Story Episode 1" maxlength="120">
+    </div>
+    <div class="field-group">
+      <label for="npStudio">Target Studio (Implemented Studios Only)</label>
+      <select id="npStudio" class="shell-select"></select>
+    </div>
+    <div class="field-group">
+      <label for="npTemplate">Starter Template</label>
+      <select id="npTemplate" class="shell-select"></select>
+    </div>
+    <div class="field-group">
+      <label for="npDimensions">Canvas Dimensions</label>
+      <select id="npDimensions" class="shell-select">
+        <option value="16:9">1920 × 1080 (16:9 Widescreen)</option>
+        <option value="9:16">1080 × 1920 (9:16 Shorts / Reels)</option>
+        <option value="16:9_hd">1280 × 720 (720p HD)</option>
+        <option value="4k">3840 × 2160 (4K Ultra HD)</option>
+      </select>
+    </div>
+    <div id="npError" class="err-text"></div>
+    <div class="modal-actions">
+      <button type="button" class="icon-btn" id="btnCancelNewProj">Cancel</button>
+      <button type="button" class="btn-primary" id="btnConfirmNewProj">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- DeleteConfirmationDialog -->
+<div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2>Delete Project?</h2>
+    <p id="deleteModalMsg" style="color:var(--muted); font-size:13px;"></p>
+    <div class="modal-actions">
+      <button type="button" class="icon-btn" id="btnCancelDelete">Cancel</button>
+      <button type="button" class="btn-danger" id="btnConfirmDelete">Delete Permanently</button>
+    </div>
+  </div>
 </div>
 
 <script src="/static/js/app_shell.js" defer></script>

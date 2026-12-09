@@ -1,132 +1,595 @@
 (function () {
-  async function initAppShell() {
-    const sidebar = document.getElementById("shellSidebar");
-    const mainRoot = document.getElementById("shellMainContent");
-    const wsSelect = document.getElementById("shellWorkspaceSelect");
-    const userPill = document.getElementById("shellUserPill");
-    const toggleBtn = document.getElementById("shellSidebarToggle");
+  "use strict";
 
-    if (toggleBtn && sidebar) {
-      toggleBtn.onclick = () => sidebar.classList.toggle("collapsed");
+  const state = {
+    activeView: "dashboard",
+    viewMode: localStorage.getItem("vmaker_proj_view") || "grid",
+    searchQuery: "",
+    filterFolder: "all",
+    filterFavOnly: false,
+    sortBy: "updated",
+    studioCategory: "All",
+    shell: null,
+    projects: [],
+    assets: [],
+    pendingDeleteId: null,
+  };
+
+  function el(tag, attrs, text) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => {
+        if (k === "class") node.className = v;
+        else if (k === "style") node.style.cssText = v;
+        else if (k.startsWith("on") && typeof v === "function") node[k] = v;
+        else if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+      });
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "—";
+    try { return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
+    catch { return iso; }
+  }
+
+  async function loadAllData() {
+    const [shellRes, projRes, assetRes] = await Promise.all([
+      fetch("/api/platform/shell/"),
+      fetch("/api/studio/projects/"),
+      fetch("/api/assets/2d/"),
+    ]);
+    if (!shellRes.ok) throw new Error("Shell bootstrap failed (" + shellRes.status + ")");
+    state.shell = await shellRes.json();
+    state.projects = projRes.ok ? await projRes.json() : [];
+    state.assets = assetRes.ok ? await assetRes.json() : [];
+    if (!Array.isArray(state.projects)) state.projects = [];
+    if (!Array.isArray(state.assets)) state.assets = [];
+    hydrateHeader();
+    renderActiveView();
+  }
+
+  function hydrateHeader() {
+    const { user, workspaces, notifications, studios, templates } = state.shell;
+    document.getElementById("navProjCount").textContent = String(state.projects.length);
+    document.getElementById("notifCount").textContent = String((notifications || []).length);
+
+    // Header user label & profile popover
+    const uLabel = document.getElementById("headerUserLabel");
+    const profSum = document.getElementById("profileSummary");
+    const adminLink = document.getElementById("profileAdminLink");
+    const logoutBtn = document.getElementById("btnLogoutAction");
+    profSum.textContent = "";
+
+    if (user && user.authenticated) {
+      uLabel.textContent = user.username;
+      const plan = (user.subscription && user.subscription.plan) || "free";
+      profSum.append(
+        el("div", { style: "font-weight:700;" }, user.username),
+        el("div", { style: "font-size:12px; color:var(--muted);" }, `${user.email || "Member"} • ${plan.toUpperCase()}`)
+      );
+      adminLink.style.display = user.is_staff ? "flex" : "none";
+      logoutBtn.style.display = "flex";
+    } else {
+      uLabel.textContent = "Guest";
+      profSum.append(
+        el("div", { style: "font-weight:700;" }, "Guest Session"),
+        el("div", { style: "font-size:12px; color:var(--muted);" }, "Sign in via 2D Studio to save private workspaces.")
+      );
+      adminLink.style.display = "none";
+      logoutBtn.style.display = "none";
     }
 
-    if (!sidebar || !mainRoot) return;
+    // Workspace Switcher
+    const wsSel = document.getElementById("workspaceSwitcher");
+    wsSel.textContent = "";
+    wsSel.appendChild(el("option", { value: "personal" }, "🏠 Personal Workspace"));
+    (workspaces || []).forEach((w) => {
+      wsSel.appendChild(el("option", { value: String(w.id) }, `🏢 ${w.name} (${w.role})`));
+    });
+    const savedWs = localStorage.getItem("vmaker_active_workspace") || "personal";
+    wsSel.value = Array.from(wsSel.options).some(o => o.value === savedWs) ? savedWs : "personal";
+    wsSel.onchange = () => {
+      localStorage.setItem("vmaker_active_workspace", wsSel.value);
+      renderActiveView();
+    };
 
-    try {
-      const res = await fetch("/api/platform/shell/");
-      if (!res.ok) throw new Error("Failed to load platform shell (" + res.status + ")");
-      const data = await res.json();
-
-      // 1. User status pill
-      if (userPill) {
-        if (data.user && data.user.authenticated) {
-          const plan = (data.user.subscription && data.user.subscription.plan) || "free";
-          userPill.textContent = `👤 ${data.user.username} • ${plan.toUpperCase()}`;
-        } else {
-          userPill.textContent = "👤 Guest Mode (Free)";
-        }
-      }
-
-      // 2. Workspace Switcher (persists active workspace ID in localStorage)
-      if (wsSelect) {
-        wsSelect.textContent = "";
-        const personalOpt = document.createElement("option");
-        personalOpt.value = "personal";
-        personalOpt.textContent = "🏠 Personal Workspace";
-        wsSelect.appendChild(personalOpt);
-
-        (data.workspaces || []).forEach((w) => {
-          const opt = document.createElement("option");
-          opt.value = String(w.id);
-          opt.textContent = `👥 ${w.name} (${w.role})`;
-          wsSelect.appendChild(opt);
-        });
-
-        const savedWs = localStorage.getItem("vmaker_active_workspace") || "personal";
-        wsSelect.value = savedWs;
-        wsSelect.onchange = () => {
-          localStorage.setItem("vmaker_active_workspace", wsSelect.value);
-        };
-      }
-
-      // 3. Populate Sidebar & Main Studio Hub (strictly distinguishing active vs planned!)
-      sidebar.textContent = "";
-      mainRoot.textContent = "";
-
-      const activeStudios = (data.studios || []).filter((s) => s.status === "active");
-      const plannedStudios = (data.studios || []).filter((s) => s.status !== "active");
-
-      const addSection = (title, items) => {
-        const lbl = document.createElement("div");
-        lbl.className = "shell-section-lbl";
-        lbl.textContent = title;
-        sidebar.appendChild(lbl);
-
-        items.forEach((st) => {
-          const el = st.status === "active" ? document.createElement("a") : document.createElement("div");
-          el.className = "shell-nav-item " + (st.status === "active" ? "active" : "planned");
-          if (st.status === "active" && st.url) el.href = st.url;
-
-          const left = document.createElement("span");
-          left.textContent = `${st.icon} ${st.label_bn}`;
-          const tag = document.createElement("span");
-          tag.className = "shell-mod-tag " + (st.status === "active" ? "live" : "");
-          tag.textContent = st.status === "active" ? "LIVE" : st.module;
-
-          el.append(left, tag);
-          sidebar.appendChild(el);
-        });
-      };
-
-      addSection("সচল স্টুডিওসমূহ (Active)", activeStudios);
-      addSection("রোডম্যাপ স্টুডিও (Planned)", plannedStudios);
-
-      // Main Hub Header + Cards
-      const heading = document.createElement("h1");
-      heading.style.cssText = "font-size:24px; font-weight:900; margin-bottom:6px;";
-      heading.textContent = "🎬 ইউনিফায়েড ক্রিয়েটিভ প্ল্যাটফর্ম হাব (Unified App Shell)";
-      const sub = document.createElement("p");
-      sub.style.cssText = "color:#94a3b8; font-size:14px;";
-      sub.textContent = "যেকোনো সচল স্টুডিও নির্বাচন করে কাজ শুরু করুন। রোডম্যাপের স্টুডিওগুলো ধাপে ধাপে (M03–M80) যুক্ত হবে।";
-      mainRoot.append(heading, sub);
-
-      const grid = document.createElement("div");
-      grid.className = "shell-grid";
-      (data.studios || []).forEach((st) => {
-        const card = st.status === "active" ? document.createElement("a") : document.createElement("div");
-        card.className = "shell-card " + (st.status === "active" ? "active" : "planned");
-        if (st.status === "active" && st.url) card.href = st.url;
-
-        const top = document.createElement("div");
-        top.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
-        const ico = document.createElement("span");
-        ico.style.fontSize = "26px";
-        ico.textContent = st.icon;
-        const badge = document.createElement("span");
-        badge.className = "shell-mod-tag " + (st.status === "active" ? "live" : "");
-        badge.textContent = st.status === "active" ? `LIVE • ${st.module}` : `Planned (${st.module})`;
-        top.append(ico, badge);
-
-        const nm = document.createElement("div");
-        nm.style.cssText = "font-size:16px; font-weight:800;";
-        nm.textContent = st.label_bn;
-        const en = document.createElement("div");
-        en.style.cssText = "font-size:12.5px; color:#94a3b8;";
-        en.textContent = st.name;
-
-        card.append(top, nm, en);
-        grid.appendChild(card);
+    // Notifications list
+    const nList = document.getElementById("notificationList");
+    nList.textContent = "";
+    if (!notifications || !notifications.length) {
+      nList.appendChild(el("div", { class: "empty-box", style: "padding:16px;" }, "No recent notifications."));
+    } else {
+      notifications.forEach((n) => {
+        const item = el("div", { class: "activity-item" });
+        item.append(
+          el("div", null, (n.level === "success" ? "✅ " : "⚠️ ") + n.message),
+          el("div", { class: "activity-time" }, formatDate(n.created_at))
+        );
+        nList.appendChild(item);
       });
-      mainRoot.appendChild(grid);
-    } catch (err) {
-      mainRoot.textContent = "";
-      const box = document.createElement("div");
-      box.className = "shell-state-box";
-      box.style.color = "#f87171";
-      box.textContent = "❌ শেল লোড করতে সমস্যা হয়েছে: " + err.message;
-      mainRoot.appendChild(box);
+    }
+
+    // Populate NewProjectDialog selects (active studios only!)
+    const npStudio = document.getElementById("npStudio");
+    npStudio.textContent = "";
+    (studios || []).filter(s => s.status === "active").forEach(s => {
+      npStudio.appendChild(el("option", { value: s.id }, `${s.icon} ${s.name}`));
+    });
+    const npTpl = document.getElementById("npTemplate");
+    npTpl.textContent = "";
+    (templates || []).forEach(t => {
+      npTpl.appendChild(el("option", { value: t.id }, `${t.title} (${t.dimensions})`));
+    });
+  }
+
+  function setNavActive(navId) {
+    state.activeView = navId;
+    document.querySelectorAll(".shell-sidebar .nav-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-nav") === navId);
+    });
+    renderActiveView();
+  }
+
+  function getFilteredProjects(subset) {
+    let list = (subset || state.projects).slice();
+    if (state.filterFavOnly) list = list.filter(p => p.favorite);
+    if (state.filterFolder !== "all") list = list.filter(p => (p.folder || "General") === state.filterFolder);
+    if (state.searchQuery.trim()) {
+      const q = state.searchQuery.trim().toLowerCase();
+      list = list.filter(p => (p.title || "").toLowerCase().includes(q) || (p.folder || "").toLowerCase().includes(q));
+    }
+    if (state.sortBy === "name") list.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+    else if (state.sortBy === "scenes") list.sort((a, b) => (b.scene_count || 0) - (a.scene_count || 0));
+    else list.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+    return list;
+  }
+
+  async function patchProject(id, payload) {
+    const res = await fetch(`/api/studio/projects/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await loadAllData();
+  }
+
+  async function duplicateProject(id) {
+    const res = await fetch(`/api/studio/projects/${id}/duplicate/`, { method: "POST" });
+    if (res.ok) await loadAllData();
+  }
+
+  function openDeleteModal(p) {
+    state.pendingDeleteId = p.id;
+    document.getElementById("deleteModalMsg").textContent = `Are you sure you want to permanently delete "${p.title}"? This cannot be undone.`;
+    document.getElementById("deleteModal").classList.add("open");
+  }
+
+  function buildStudioCard(st) {
+    const card = el("div", { class: `studio-card ${st.status}` });
+    const top = el("div", { style: "display:flex; justify-content:space-between; align-items:center;" });
+    top.append(
+      el("span", { style: "font-size:20px;" }, st.icon),
+      el("span", { class: st.status === "active" ? "pill live" : "pill soon" }, st.status === "active" ? "Active" : `Coming Soon (${st.module})`)
+    );
+    const body = el("div");
+    body.append(
+      el("div", { style: "font-weight:700; font-size:13.5px; margin-bottom:4px;" }, st.name),
+      el("div", { class: "studio-desc" }, st.description)
+    );
+    const foot = el("div", { style: "display:flex; justify-content:space-between; align-items:center; margin-top:4px;" });
+    foot.append(el("span", { class: "pill" }, st.category));
+    if (st.status === "active" && st.url) {
+      foot.append(el("a", { href: st.url, class: "mini-btn", style: "background:var(--primary); color:#fff; border-color:var(--primary);" }, "Launch →"));
+    } else {
+      foot.append(el("span", { style: "font-size:11px; color:var(--muted);" }, "In Roadmap"));
+    }
+    card.append(top, body, foot);
+    return card;
+  }
+
+  function buildProjectBrowser(container, projectsOverride, showControls = true) {
+    if (showControls) {
+      const bar = el("div", { class: "toolbar-row" });
+      const search = el("input", { class: "shell-input", placeholder: "Search projects...", value: state.searchQuery, style: "width:230px;" });
+      search.oninput = (e) => { state.searchQuery = e.target.value; renderActiveView(); };
+
+      const folders = Array.from(new Set(["General", ...state.projects.map(p => p.folder || "General")]));
+      const folderSel = el("select", { class: "shell-select" });
+      folderSel.appendChild(el("option", { value: "all" }, "All Folders"));
+      folders.forEach(f => folderSel.appendChild(el("option", { value: f }, `📂 ${f}`)));
+      folderSel.value = state.filterFolder;
+      folderSel.onchange = (e) => { state.filterFolder = e.target.value; renderActiveView(); };
+
+      const favBtn = el("button", { class: "icon-btn", style: state.filterFavOnly ? "border-color:var(--warn); color:var(--warn);" : "" }, state.filterFavOnly ? "★ Favorites Only" : "☆ Favorites");
+      favBtn.onclick = () => { state.filterFavOnly = !state.filterFavOnly; renderActiveView(); };
+
+      const sortSel = el("select", { class: "shell-select" });
+      [["updated", "Sort: Last Modified"], ["name", "Sort: Name (A–Z)"], ["scenes", "Sort: Scene Count"]].forEach(([v, lbl]) => {
+        sortSel.appendChild(el("option", { value: v }, lbl));
+      });
+      sortSel.value = state.sortBy;
+      sortSel.onchange = (e) => { state.sortBy = e.target.value; renderActiveView(); };
+
+      const toggleView = el("button", { class: "icon-btn" }, state.viewMode === "grid" ? "☰ List View" : "⊞ Grid View");
+      toggleView.onclick = () => {
+        state.viewMode = state.viewMode === "grid" ? "list" : "grid";
+        localStorage.setItem("vmaker_proj_view", state.viewMode);
+        renderActiveView();
+      };
+      bar.append(search, folderSel, favBtn, sortSel, toggleView);
+      container.appendChild(bar);
+    }
+
+    const items = getFilteredProjects(projectsOverride);
+    if (!items.length) {
+      container.appendChild(el("div", { class: "empty-box" }, "No projects match the current filter. Click '+ New Project' to create one."));
+      return;
+    }
+
+    if (state.viewMode === "list") {
+      const tbl = el("table", { class: "proj-table" });
+      const thead = el("thead");
+      const hr = el("tr");
+      ["Name", "Type", "Folder", "Scenes", "Modified", "Actions"].forEach(h => hr.appendChild(el("th", null, h)));
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      const tb = el("tbody");
+      items.forEach((p) => {
+        const tr = el("tr");
+        const fav = el("button", { class: "mini-btn", style: "margin-right:6px;", title: "Toggle Favorite" }, p.favorite ? "★" : "☆");
+        fav.onclick = () => patchProject(p.id, { favorite: !p.favorite });
+        const tdName = el("td");
+        tdName.append(fav, el("span", { style: "font-weight:600;" }, p.title));
+        tr.append(
+          tdName,
+          el("td", null, p.style || "2d_cute"),
+          el("td", null, p.folder || "General"),
+          el("td", null, String(p.scene_count || 0)),
+          el("td", null, formatDate(p.updated_at))
+        );
+        const tdAct = el("td");
+        tdAct.appendChild(buildProjectActions(p));
+        tr.appendChild(tdAct);
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);
+      container.appendChild(tbl);
+      return;
+    }
+
+    const grid = el("div", { class: "proj-grid" });
+    items.forEach((p) => {
+      const card = el("div", { class: "proj-card" });
+      const thumb = el("div", { class: "proj-thumb" }, p.latest_video_url ? "🎬" : "🎨");
+      thumb.appendChild(el("span", { class: "pill", style: "position:absolute; top:8px; left:8px;" }, p.style || "2D Studio"));
+      const favBtn = el("button", { class: "mini-btn", style: "position:absolute; top:8px; right:8px;", title: "Favorite" }, p.favorite ? "★" : "☆");
+      favBtn.onclick = () => patchProject(p.id, { favorite: !p.favorite });
+      thumb.appendChild(favBtn);
+
+      const body = el("div", { class: "proj-body" });
+      body.append(
+        el("div", { class: "proj-name", title: p.title }, p.title),
+        el("div", { class: "proj-meta" }, `📂 ${p.folder || "General"} • ${p.scene_count || 0} scenes • ${formatDate(p.updated_at)}`),
+        buildProjectActions(p)
+      );
+      card.append(thumb, body);
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+  }
+
+  function buildProjectActions(p) {
+    const wrap = el("div", { class: "proj-actions" });
+    const open = el("a", { class: "mini-btn", href: "/studio/" }, "Open");
+    const ren = el("button", { class: "mini-btn" }, "Rename");
+    ren.onclick = () => {
+      const next = prompt("Rename project:", p.title);
+      if (next && next.trim() && next.trim() !== p.title) patchProject(p.id, { title: next.trim() });
+    };
+    const dup = el("button", { class: "mini-btn" }, "Duplicate");
+    dup.onclick = () => duplicateProject(p.id);
+    const fld = el("button", { class: "mini-btn" }, "Folder");
+    fld.onclick = () => {
+      const f = prompt("Move to folder:", p.folder || "General");
+      if (f && f.trim()) patchProject(p.id, { folder: f.trim() });
+    };
+    const del = el("button", { class: "mini-btn danger" }, "Delete");
+    del.onclick = () => openDeleteModal(p);
+    wrap.append(open, ren, dup, fld, del);
+    return wrap;
+  }
+
+  function renderDashboard(root) {
+    const { user, studios, templates, activity, storage, workspaces } = state.shell;
+    const head = el("div", { class: "page-header" });
+    head.append(
+      el("div", null),
+      el("button", { class: "btn-primary", onclick: openNewProjectModal }, "+ Create New Project")
+    );
+    head.firstChild.append(
+      el("h1", { class: "page-title" }, user && user.authenticated ? `Welcome back, ${user.username}` : "Welcome to vmaker Studio"),
+      el("div", { class: "page-sub" }, "Unified Visual Creation Platform — manage projects, launch studios, and track renders.")
+    );
+    root.appendChild(head);
+
+    const split = el("div", { class: "dash-split" });
+    const left = el("div");
+    const right = el("div");
+
+    // 1. Recently Used / Active Studios
+    const stSec = el("div", { class: "section-card" });
+    const stHead = el("div", { class: "section-head" });
+    stHead.append(el("h2", null, "Active Studios"), el("button", { class: "mini-btn", onclick: () => setNavActive("studios") }, "View All 15 Studios →"));
+    stSec.appendChild(stHead);
+    const stGrid = el("div", { class: "studio-grid" });
+    (studios || []).filter(s => s.status === "active").forEach(s => stGrid.appendChild(buildStudioCard(s)));
+    stSec.appendChild(stGrid);
+    left.appendChild(stSec);
+
+    // 2. Recent Projects
+    const recSec = el("div", { class: "section-card" });
+    const recHead = el("div", { class: "section-head" });
+    recHead.append(el("h2", null, "Recent Projects"), el("button", { class: "mini-btn", onclick: () => setNavActive("projects") }, "Manage All →"));
+    recSec.appendChild(recHead);
+    buildProjectBrowser(recSec, state.projects.slice(0, 6), false);
+    left.appendChild(recSec);
+
+    // 3. Favorite Projects
+    const favs = state.projects.filter(p => p.favorite);
+    const favSec = el("div", { class: "section-card" });
+    favSec.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, `Favorite Projects (${favs.length})`));
+    if (favs.length) buildProjectBrowser(favSec, favs, false);
+    else favSec.appendChild(el("div", { class: "empty-box", style: "padding:18px;" }, "Star any project (☆) to pin it here."));
+    left.appendChild(favSec);
+
+    // 4. Project Templates
+    const tplSec = el("div", { class: "section-card" });
+    tplSec.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Starter Templates"));
+    const tplGrid = el("div", { class: "studio-grid" });
+    (templates || []).forEach(t => {
+      const c = el("div", { class: "studio-card active" });
+      c.append(
+        el("div", { style: "font-weight:600;" }, t.title),
+        el("div", { class: "studio-desc" }, `${t.category} • ${t.dimensions}`),
+        el("button", { class: "mini-btn", onclick: () => { openNewProjectModal(t.studio, t.id); } }, "Use Template")
+      );
+      tplGrid.appendChild(c);
+    });
+    tplSec.appendChild(tplGrid);
+    left.appendChild(tplSec);
+
+    // Right Column: Storage, Workspace Info, Shared Projects, Activity History
+    const storCard = el("div", { class: "section-card" });
+    storCard.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Storage & Render Quota"));
+    const pct = Math.min(100, Math.round(((storage.renders_used || 0) / Math.max(1, storage.monthly_limit || 3)) * 100));
+    const meter = el("div", { class: "meter-bar" });
+    meter.appendChild(el("div", { class: "meter-fill", style: `width:${pct}%;` }));
+    storCard.append(
+      el("div", { style: "font-size:12.5px;" }, `Monthly Renders: ${storage.renders_used} / ${storage.monthly_limit}`),
+      meter,
+      el("div", { class: "proj-meta" }, `Projects: ${storage.project_count} • Uploaded 2D Assets: ${storage.asset_count}`)
+    );
+    right.appendChild(storCard);
+
+    const wsCard = el("div", { class: "section-card" });
+    wsCard.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Workspace Information"));
+    wsCard.append(
+      el("div", { style: "font-size:12.5px; margin-bottom:6px;" }, `Workspaces Joined: ${(workspaces || []).length}`),
+      el("div", { class: "proj-meta" }, "Shared Projects: 0 (Team project sharing arrives in M04/M63).")
+    );
+    right.appendChild(wsCard);
+
+    const actCard = el("div", { class: "section-card" });
+    actCard.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Activity History"));
+    const actList = el("div", { class: "activity-list" });
+    if (!activity || !activity.length) {
+      actList.appendChild(el("div", { class: "proj-meta" }, "No recent activity yet."));
+    } else {
+      activity.forEach(a => {
+        const row = el("div", { class: "activity-item" });
+        row.append(el("div", null, a.text), el("div", { class: "activity-time" }, formatDate(a.created_at)));
+        actList.appendChild(row);
+      });
+    }
+    actCard.appendChild(actList);
+    right.appendChild(actCard);
+
+    split.append(left, right);
+    root.appendChild(split);
+  }
+
+  function renderStudioLauncher(root) {
+    const studios = state.shell.studios || [];
+    root.appendChild(el("div", { class: "page-header" })).appendChild(el("div", null)).append(
+      el("h1", { class: "page-title" }, "Studio Launcher (15 Platform Studios)"),
+      el("div", { class: "page-sub" }, "Launch implemented studios immediately. Upcoming modules show their roadmap status.")
+    );
+    const cats = ["All", ...Array.from(new Set(studios.map(s => s.category)))];
+    const bar = el("div", { class: "toolbar-row" });
+    cats.forEach(c => {
+      const b = el("button", { class: "icon-btn", style: state.studioCategory === c ? "border-color:var(--primary); color:#93c5fd;" : "" }, c);
+      b.onclick = () => { state.studioCategory = c; renderActiveView(); };
+      bar.appendChild(b);
+    });
+    root.appendChild(bar);
+    const grid = el("div", { class: "studio-grid" });
+    studios.filter(s => state.studioCategory === "All" || s.category === state.studioCategory).forEach(s => grid.appendChild(buildStudioCard(s)));
+    root.appendChild(grid);
+  }
+
+  function renderActiveView() {
+    const root = document.getElementById("shellMain");
+    root.textContent = "";
+    if (!state.shell) return;
+
+    if (state.activeView === "dashboard") {
+      renderDashboard(root);
+    } else if (state.activeView === "projects" || state.activeView === "recent") {
+      const h = el("div", { class: "page-header" });
+      h.append(el("h1", { class: "page-title" }, state.activeView === "recent" ? "Recent Projects" : "My Projects"), el("button", { class: "btn-primary", onclick: openNewProjectModal }, "+ New Project"));
+      root.appendChild(h);
+      const sec = el("div", { class: "section-card" });
+      buildProjectBrowser(sec, state.projects, true);
+      root.appendChild(sec);
+    } else if (state.activeView === "studios") {
+      renderStudioLauncher(root);
+    } else if (state.activeView === "shared") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Shared With Me"));
+      root.appendChild(el("div", { class: "empty-box" }, "No projects have been shared with you yet. Team project sharing is scheduled in M04 / M63."));
+    } else if (state.activeView === "templates") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Template Gallery"));
+      const grid = el("div", { class: "studio-grid" });
+      (state.shell.templates || []).forEach(t => {
+        const c = el("div", { class: "studio-card active" });
+        c.append(el("div", { style: "font-weight:700;" }, t.title), el("div", { class: "studio-desc" }, `${t.category} • ${t.dimensions}`), el("button", { class: "btn-primary", style: "width:fit-content;", onclick: () => openNewProjectModal(t.studio, t.id) }, "Use Template"));
+        grid.appendChild(c);
+      });
+      root.appendChild(grid);
+    } else if (state.activeView === "assets") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, `Asset Library (${state.assets.length})`));
+      if (!state.assets.length) {
+        root.appendChild(el("div", { class: "empty-box" }, "No uploaded 2D assets yet. Upload PNG, SVG, Lottie, or vectorize images inside 2D Studio."));
+      } else {
+        const g = el("div", { class: "studio-grid" });
+        state.assets.forEach(a => {
+          const c = el("div", { class: "studio-card" });
+          c.append(el("div", { style: "font-weight:600;" }, a.name), el("span", { class: "pill" }, a.kind));
+          g.appendChild(c);
+        });
+        root.appendChild(g);
+      }
+    } else if (state.activeView === "marketplace") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Asset Marketplace"));
+      root.appendChild(el("div", { class: "empty-box" }, "Coming Soon (Module M66) — Creator packs, scientific icons, and licensed audio."));
+    } else if (state.activeView === "ai") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "AI Creation Tools"));
+      const g = el("div", { class: "studio-grid" });
+      [
+        ["✨ AI Script & Story-to-Video", "Generate scripts via Gemini/Groq/OpenAI and render 1080p/4K MP4.", "/create/"],
+        ["📐 Free PNG → SVG Vectorizer", "Convert raster cartoon PNGs into scalable vector SVGs via vtracer.", "/studio/"],
+        ["🧸 AI 3D Pixar Movie Engine", "Dispatch fal.ai Kling/Veo 3D cinematic renders with Bangla TTS.", "/studio-3d/"],
+      ].forEach(([t, d, u]) => {
+        const c = el("div", { class: "studio-card active" });
+        c.append(el("div", { style: "font-weight:700;" }, t), el("div", { class: "studio-desc" }, d), el("a", { href: u, class: "mini-btn" }, "Open Tool →"));
+        g.appendChild(c);
+      });
+      root.appendChild(g);
+    } else if (state.activeView === "team") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Team Workspaces & RBAC"));
+      const wsList = state.shell.workspaces || [];
+      if (!wsList.length) {
+        root.appendChild(el("div", { class: "empty-box" }, "You are not a member of any team workspace yet. Create one via /api/workspaces/ (full Team UI arrives in M04/M65)."));
+      } else {
+        const g = el("div", { class: "studio-grid" });
+        wsList.forEach(w => {
+          const c = el("div", { class: "studio-card" });
+          c.append(el("div", { style: "font-weight:700;" }, w.name), el("span", { class: "pill live" }, `Role: ${w.role}`));
+          g.appendChild(c);
+        });
+        root.appendChild(g);
+      }
+    } else if (state.activeView === "settings") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Account & Brand Settings"));
+      const sec = el("div", { class: "section-card" });
+      sec.append(
+        el("div", { style: "margin-bottom:10px;" }, "Manage your Brand Kit (/api/brand-kit/), Subscription Billing (/studio/), or Admin Console (/admin-panel/)."),
+        el("a", { href: "/studio/", class: "btn-primary", style: "width:fit-content;" }, "Open Billing & Account Modal in Studio")
+      );
+      root.appendChild(sec);
+    } else if (state.activeView === "help") {
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Help & Documentation"));
+      const sec = el("div", { class: "section-card" });
+      sec.append(
+        el("p", { style: "color:var(--muted); margin-bottom:10px;" }, "Shortcuts in 2D Studio: Ctrl+Z (Undo), Ctrl+Y (Redo), Ctrl+C/V (Copy/Paste Character), Space (Play/Pause), Arrow Keys (Nudge), Delete (Remove)."),
+        el("a", { href: "/healthz/", class: "mini-btn" }, "Check System Health (/healthz/)")
+      );
+      root.appendChild(sec);
     }
   }
 
-  document.addEventListener("DOMContentLoaded", initAppShell);
+  function openNewProjectModal(preStudio, preTemplate) {
+    document.getElementById("npError").textContent = "";
+    document.getElementById("npName").value = "";
+    if (preStudio) document.getElementById("npStudio").value = preStudio;
+    if (preTemplate) document.getElementById("npTemplate").value = preTemplate;
+    document.getElementById("newProjectModal").classList.add("open");
+    document.getElementById("npName").focus();
+  }
+
+  function closeNewProjectModal() {
+    document.getElementById("newProjectModal").classList.remove("open");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("btnToggleSidebar").onclick = () => document.getElementById("globalSidebar").classList.toggle("collapsed");
+    document.getElementById("btnOpenNewProject").onclick = () => openNewProjectModal();
+    document.getElementById("btnCancelNewProj").onclick = closeNewProjectModal;
+    document.getElementById("btnCancelNewProjTop").onclick = closeNewProjectModal;
+
+    document.getElementById("btnNotifications").onclick = () => {
+      document.getElementById("userProfileMenu").classList.remove("open");
+      document.getElementById("notificationPanel").classList.toggle("open");
+    };
+    document.getElementById("btnCloseNotif").onclick = () => document.getElementById("notificationPanel").classList.remove("open");
+
+    document.getElementById("btnProfileMenu").onclick = () => {
+      document.getElementById("notificationPanel").classList.remove("open");
+      document.getElementById("userProfileMenu").classList.toggle("open");
+    };
+    document.getElementById("btnHelpMenu").onclick = () => setNavActive("help");
+
+    document.querySelectorAll("[data-nav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("userProfileMenu").classList.remove("open");
+        setNavActive(btn.getAttribute("data-nav"));
+      });
+    });
+
+    document.getElementById("btnLogoutAction").onclick = async () => {
+      await fetch("/api/auth/logout/", { method: "POST" });
+      window.location.reload();
+    };
+
+    document.getElementById("btnConfirmNewProj").onclick = async () => {
+      const name = document.getElementById("npName").value.trim();
+      const studioId = document.getElementById("npStudio").value;
+      const dims = document.getElementById("npDimensions").value;
+      const errEl = document.getElementById("npError");
+      if (!name) { errEl.textContent = "Project name is required."; return; }
+      errEl.textContent = "";
+      const aspect = dims === "9:16" ? "9:16" : "16:9";
+      const res = await fetch("/api/studio/projects/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: name,
+          aspect_ratio: aspect,
+          scenes: [{ title: "Scene 1", dialogue: "নতুন দৃশ্য", duration: 5.0, biome: "forest", chars: [{ type: "boy", x: 0.4 }] }],
+        }),
+      });
+      if (!res.ok) { errEl.textContent = "Failed to create project."; return; }
+      closeNewProjectModal();
+      const targetStudio = (state.shell.studios || []).find(s => s.id === studioId);
+      if (targetStudio && targetStudio.url) window.location.href = targetStudio.url;
+      else await loadAllData();
+    };
+
+    document.getElementById("btnCancelDelete").onclick = () => document.getElementById("deleteModal").classList.remove("open");
+    document.getElementById("btnConfirmDelete").onclick = async () => {
+      if (!state.pendingDeleteId) return;
+      await fetch(`/api/studio/projects/${state.pendingDeleteId}/`, { method: "DELETE" });
+      state.pendingDeleteId = null;
+      document.getElementById("deleteModal").classList.remove("open");
+      await loadAllData();
+    };
+
+    loadAllData().catch((err) => {
+      const root = document.getElementById("shellMain");
+      root.textContent = "";
+      root.appendChild(el("div", { class: "empty-box", style: "color:#f87171;" }, "Error loading shell: " + err.message));
+    });
+  });
 })();

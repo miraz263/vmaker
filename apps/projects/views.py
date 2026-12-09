@@ -367,8 +367,11 @@ class StudioProjectListSaveAPIView(APIView):
             items.append({
                 "id": p.id,
                 "title": p.title,
+                "style": p.style,
                 "scene_count": p.scene_count_val,
                 "settings": p.settings_json or {},
+                "favorite": bool((p.settings_json or {}).get("favorite", False)),
+                "folder": (p.settings_json or {}).get("folder") or "General",
                 "latest_video_url": latest_urls.get(p.id, ""),
                 "updated_at": p.updated_at.isoformat() if p.updated_at else p.created_at.isoformat(),
             })
@@ -500,12 +503,80 @@ class StudioProjectDetailAPIView(APIView):
             status=status.HTTP_200_OK
         )
 
+    def patch(self, request, project_id):
+        """PATCH /api/studio/projects/<project_id>/ -> rename, toggle favorite, or move to folder."""
+        project, err = self._get_authorized_project(request, project_id)
+        if err:
+            return err
+
+        changed_fields = ["updated_at"]
+        if "title" in request.data:
+            new_title = str(request.data.get("title") or "").strip()
+            if not new_title:
+                return Response({"error": "Project title cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
+            project.title = new_title[:255]
+            changed_fields.append("title")
+
+        settings_json = dict(project.settings_json or {})
+        settings_changed = False
+        if "favorite" in request.data:
+            settings_json["favorite"] = bool(request.data.get("favorite"))
+            settings_changed = True
+        if "folder" in request.data:
+            settings_json["folder"] = str(request.data.get("folder") or "General").strip()[:60] or "General"
+            settings_changed = True
+        if settings_changed:
+            project.settings_json = settings_json
+            changed_fields.append("settings_json")
+
+        project.save(update_fields=changed_fields)
+        return Response(
+            {
+                "id": project.id,
+                "title": project.title,
+                "favorite": bool(settings_json.get("favorite", False)),
+                "folder": settings_json.get("folder") or "General",
+                "updated_at": project.updated_at.isoformat(),
+            },
+            status=status.HTTP_200_OK,
+        )
+
     def delete(self, request, project_id):
         project, err = self._get_authorized_project(request, project_id)
         if err:
             return err
         project.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class StudioProjectDuplicateAPIView(APIView):
+    """POST /api/studio/projects/<project_id>/duplicate/ -> deep-copies Project & all Scenes."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    @transaction.atomic
+    def post(self, request, project_id):
+        try:
+            src = Project.objects.get(id=project_id)
+        except Project.DoesNotExist:
+            return Response({"error": "Project not found"}, status=status.HTTP_404_NOT_FOUND)
+        if src.owner_id and (not request.user.is_authenticated or src.owner_id != request.user.id):
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+
+        dup = Project.objects.create(
+            owner=request.user if request.user.is_authenticated else src.owner,
+            title=f"{src.title} (Copy)"[:255],
+            style=src.style,
+            language=src.language,
+            status="draft",
+            settings_json=dict(src.settings_json or {}),
+        )
+        for sc in src.scenes.all().order_by("order", "created_at"):
+            Scene.objects.create(project=dup, order=sc.order, data=dict(sc.data or {}))
+
+        return Response(
+            {"id": dup.id, "title": dup.title, "scene_count": dup.scenes.count()},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ProjectVersionListCreateAPIView(APIView):
