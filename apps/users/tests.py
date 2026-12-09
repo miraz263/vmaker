@@ -1585,3 +1585,34 @@ class ProductionSaaSSecurityTests(TestCase):
             "ScientificTemplatesEngine",
         ):
             self.assertIn(sym, st_js)
+
+    def test_m24_scientific_figure_export_and_publication_tools(self):
+        from django.conf import settings
+
+        # 1. /scientific/ loads PublicationExportEngine & M24 300/600 DPI PNG, TIFF & Pre-Flight controls
+        html = self.anon.get("/scientific/").content.decode("utf-8")
+        for marker in (
+            "publication_export_engine.js",
+            "pubDpiSelect",
+            "pubAuthor",
+            "btnPubPng",
+            "btnPubTiff",
+            "btnPubPreflight",
+            "pubPreflightReport",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. PublicationExportEngine exports CRC32 PNG pHYs/tEXt metadata, TIFF encoder & Pre-Flight audit
+        pub_js = (Path(settings.BASE_DIR) / "static" / "js" / "publication_export_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "crc32",
+            "buildPhysChunk",
+            "buildTextChunk",
+            "injectPngPublicationMetadata",
+            "encodeRgbaToTiff",
+            "exportPublicationPNG",
+            "exportPublicationTIFF",
+            "runPreflightCheck",
+            "PublicationExportEngine",
+        ):
+            self.assertIn(sym, pub_js)

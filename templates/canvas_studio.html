@@ -116,7 +116,7 @@
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     {% if studio_mode == "scientific" %}
       <strong style="font-size:14px;">🧬 Scientific Illustration Studio</strong>
-      <span class="vm-badge vm-badge--live">M23 Sci Templates</span>
+      <span class="vm-badge vm-badge--live">M24 Publication Ready</span>
       <a href="/canvas/" class="vm-btn vm-btn--sm" title="Switch to Graphic Design Studio">📐 Graphic</a>
     {% elif studio_mode == "diagram" %}
       <strong style="font-size:14px;">🔀 Diagram Studio</strong>
@@ -580,6 +580,29 @@
         </div>
       </div>
 
+      <div class="insp-section">
+        <div class="insp-title">🔬 Journal Publication Export (M24 • 300 / 600 DPI)</div>
+        <div class="insp-row">
+          <div>
+            <label class="insp-lbl" for="pubDpiSelect">Physical DPI (pHYs / TIFF IFD)</label>
+            <select id="pubDpiSelect" class="vm-input" style="height:30px; font-size:12px;">
+              <option value="300" selected>300 DPI (Nature / Cell Standard)</option>
+              <option value="600">600 DPI (Line Art / Microscopy)</option>
+            </select>
+          </div>
+          <div>
+            <label class="insp-lbl" for="pubAuthor">Author / Lab Metadata</label>
+            <input id="pubAuthor" type="text" class="vm-input" style="height:30px; font-size:12px;" placeholder="e.g., Dr. Rahman Lab">
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:4px;">
+          <button type="button" id="btnPubPng" class="vm-btn vm-btn--sm vm-btn--primary">🔬 PNG (DPI)</button>
+          <button type="button" id="btnPubTiff" class="vm-btn vm-btn--sm">🗂️ TIFF (.tif)</button>
+          <button type="button" id="btnPubPreflight" class="vm-btn vm-btn--sm">✅ Pre-Flight</button>
+        </div>
+        <div id="pubPreflightReport" style="font-size:11.5px; color:var(--vm-muted); line-height:1.5;"></div>
+      </div>
+
       <div class="insp-section" style="border-bottom:none;">
         <div class="insp-title">Import Files onto Canvas</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -717,6 +740,7 @@
 <script src="/static/js/diagram_connector_engine.js"></script>
 <script src="/static/js/scientific_annotations.js"></script>
 <script src="/static/js/scientific_templates.js"></script>
+<script src="/static/js/publication_export_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1566,6 +1590,38 @@
     window.ImportExportEngine.exportDocumentJSON(scene);
     setExpStatus("✅ Exported lossless .vmaker.json project file.");
   };
+
+  // M24 Scientific Publication Export (300/600 DPI PNG, TIFF, Pre-Flight Check)
+  if (window.PublicationExportEngine) {
+    document.getElementById("btnPubPng").onclick = () => {
+      const dpi = Number(document.getElementById("pubDpiSelect").value) || 300;
+      const author = document.getElementById("pubAuthor").value.trim();
+      window.PublicationExportEngine.exportPublicationPNG(scene, dpi, { author, title: "vmaker Scientific Figure" });
+      setExpStatus(`✅ Exported ${dpi} DPI PNG with pHYs + tEXt metadata.`);
+    };
+    document.getElementById("btnPubTiff").onclick = () => {
+      const dpi = Number(document.getElementById("pubDpiSelect").value) || 300;
+      window.PublicationExportEngine.exportPublicationTIFF(scene, dpi);
+      setExpStatus(`✅ Exported ${dpi} DPI uncompressed RGB TIFF (.tif).`);
+    };
+    document.getElementById("btnPubPreflight").onclick = () => {
+      const rep = window.PublicationExportEngine.runPreflightCheck(scene);
+      const box = document.getElementById("pubPreflightReport");
+      box.textContent = "";
+      rep.passed.forEach(p => {
+        const d = document.createElement("div");
+        d.style.color = "var(--vm-success)";
+        d.textContent = "✅ " + p;
+        box.appendChild(d);
+      });
+      rep.warnings.forEach(w => {
+        const d = document.createElement("div");
+        d.style.color = "#f59e0b";
+        d.textContent = "⚠️ " + w;
+        box.appendChild(d);
+      });
+    };
+  }
   document.getElementById("btnDoImportJson").onclick = () => document.getElementById("fileImportJson").click();
   document.getElementById("fileImportJson").onchange = async (e) => {
     const file = e.target.files[0];
