@@ -274,3 +274,70 @@ class ProductionSaaSSecurityTests(TestCase):
         )
         self.assertEqual(res_en.status_code, 200)
         self.assertIn("sparrow", res_en.json()["story_text"].lower())
+
+    def test_workspace_rbac_brand_kit_admin_panel_and_version_history(self):
+        # Register Owner & Editor
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "ws_owner", "email": "ow@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        self.client_b.post(
+            "/api/auth/register/",
+            {"username": "ws_editor", "email": "ed@example.com", "password": "Vmaker!Pass2027"},
+            content_type="application/json",
+        )
+
+        # 1. Create Workspace & assign RBAC role 'editor' to ws_editor
+        ws = self.client_a.post("/api/workspaces/", {"name": "Dhaka Cartoon Team"}, content_type="application/json")
+        self.assertEqual(ws.status_code, 201)
+        ws_id = ws.json()["id"]
+
+        add_ed = self.client_a.post(
+            f"/api/workspaces/{ws_id}/members/",
+            {"username": "ws_editor", "role": "editor"},
+            content_type="application/json",
+        )
+        self.assertEqual(add_ed.status_code, 200)
+
+        # RBAC: 'editor' CAN view members (200) but CANNOT promote/add members (403)
+        self.assertEqual(self.client_b.get(f"/api/workspaces/{ws_id}/members/").status_code, 200)
+        self.assertEqual(
+            self.client_b.post(
+                f"/api/workspaces/{ws_id}/members/",
+                {"username": "ws_editor", "role": "admin"},
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+
+        # 2. Brand Kit save & fetch
+        bk = self.client_a.post(
+            "/api/brand-kit/",
+            {"brand_name": "Sonar Bangla Studio", "watermark_text": "SonarBangla"},
+            content_type="application/json",
+        )
+        self.assertEqual(bk.status_code, 200)
+        self.assertEqual(bk.json()["watermark_text"], "SonarBangla")
+
+        # 3. Admin Panel Overview requires is_staff
+        self.assertEqual(self.client_a.get("/api/admin/overview/").status_code, 403)
+        User.objects.filter(username="ws_owner").update(is_staff=True)
+        adm = self.client_a.get("/api/admin/overview/")
+        self.assertEqual(adm.status_code, 200)
+        self.assertGreaterEqual(adm.json()["kpis"]["total_workspaces"], 1)
+        self.assertEqual(self.anon.get("/admin-panel/").status_code, 200)
+
+        # 4. Project Version History snapshot & restore
+        p = self.client_a.post(
+            "/api/studio/projects/",
+            {"title": "Versioned Story", "scenes": [{"title": "S1", "dialogue": "প্রথম লাইন।"}]},
+            content_type="application/json",
+        )
+        pid = p.json()["id"]
+        v1 = self.client_a.post(f"/api/studio/projects/{pid}/versions/", {"label": "Initial Cut"}, content_type="application/json")
+        self.assertEqual(v1.status_code, 201)
+        vid = v1.json()["id"]
+        rest = self.client_a.post(f"/api/studio/projects/{pid}/versions/{vid}/restore/")
+        self.assertEqual(rest.status_code, 200)
+        self.assertEqual(rest.json()["restored_version"], 1)

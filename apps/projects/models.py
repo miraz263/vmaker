@@ -20,3 +20,20 @@ class Project(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class ProjectVersion(models.Model):
+    """Snapshot version history for a Project (Restore / Branch like Vyond Version History)."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="versions")
+    version_number = models.PositiveIntegerField(default=1)
+    label = models.CharField(max_length=120, blank=True, default="Auto Snapshot")
+    snapshot_json = models.JSONField(default=dict)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-version_number", "-created_at"]
+        indexes = [models.Index(fields=["project", "-version_number"], name="idx_projver_proj_num")]
+
+    def __str__(self):
+        return f"{self.project.title} v{self.version_number}"

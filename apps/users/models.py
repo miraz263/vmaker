@@ -148,3 +148,81 @@ class PaymentTransaction(models.Model):
 
     def __str__(self):
         return f"{self.tran_id} [{self.status}] {self.user.username} -> {self.plan} (৳{self.amount_bdt})"
+
+
+class Workspace(models.Model):
+    """Multi-user team workspace for Vyond-style collaboration & RBAC."""
+    name = models.CharField(max_length=120)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="owned_workspaces")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} (Owner: {self.owner.username})"
+
+
+class WorkspaceMember(models.Model):
+    """Role-Based Access Control (RBAC) membership inside a Workspace."""
+    ROLE_CHOICES = [
+        ("owner", "Owner (Full Control)"),
+        ("admin", "Admin (Manage Members & Billing)"),
+        ("editor", "Editor (Create & Edit Videos)"),
+        ("viewer", "Viewer (Read & Comment Only)"),
+    ]
+    ROLE_RANK = {"viewer": 1, "editor": 2, "admin": 3, "owner": 4}
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="workspace_memberships")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="editor")
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("workspace", "user")
+        indexes = [models.Index(fields=["workspace", "role"], name="idx_wsmember_ws_role")]
+
+    def has_at_least(self, min_role: str) -> bool:
+        return self.ROLE_RANK.get(self.role, 0) >= self.ROLE_RANK.get(min_role, 99)
+
+    def __str__(self):
+        return f"{self.user.username} @ {self.workspace.name} [{self.role}]"
+
+
+class BrandKit(models.Model):
+    """Custom Brand Kit (logo, colors, watermark text) per user."""
+    owner = models.OneToOneField(User, on_delete=models.CASCADE, related_name="brand_kit")
+    brand_name = models.CharField(max_length=120, default="My Cartoon Studio")
+    primary_color = models.CharField(max_length=20, default="#f59e0b")
+    secondary_color = models.CharField(max_length=20, default="#0f172a")
+    watermark_text = models.CharField(max_length=80, blank=True, default="")
+    logo_url = models.CharField(max_length=500, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def to_dict(self) -> dict:
+        return {
+            "brand_name": self.brand_name,
+            "primary_color": self.primary_color,
+            "secondary_color": self.secondary_color,
+            "watermark_text": self.watermark_text,
+            "logo_url": self.logo_url,
+        }
+
+    def __str__(self):
+        return f"BrandKit({self.owner.username}: {self.brand_name})"
+
+
+class AuditLog(models.Model):
+    """Immutable audit log of admin, RBAC, and billing actions."""
+    actor = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_logs")
+    action = models.CharField(max_length=80)
+    target = models.CharField(max_length=200, blank=True, default="")
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["action", "-created_at"], name="idx_audit_action_dt")]
+
+    def __str__(self):
+        return f"[{self.created_at:%Y-%m-%d %H:%M}] {self.action} -> {self.target}"

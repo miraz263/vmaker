@@ -756,6 +756,16 @@ select.studio-select {
     </div>
 
     <div class="input-group">
+      <label class="input-label">সার্চযোগ্য প্রপস ও টেক্সট ওভারলে (Props & Text Overlay)</label>
+      <input type="text" class="studio-input" id="propSearchInput" placeholder="🔍 প্রপ খুঁজুন (car, tree, laptop, star)..." style="margin-bottom:6px;">
+      <div id="propsLibraryGrid" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" class="studio-input" id="textOverlayInput" placeholder="ক্যানভাসে টেক্সট লিখুন..." style="flex:1;">
+        <button id="btnAddTextOverlay" style="padding:5px 10px; font-size:12px; background:#7c3aed; color:#fff; border:none; border-radius:6px; cursor:pointer;">➕ Text</button>
+      </div>
+    </div>
+
+    <div class="input-group">
       <label class="input-label">দৃশ্য ট্রানজিশন ও মোশন পাথ (Transition & Motion Path)</label>
       <select class="studio-select" id="sceneTransitionSelect" style="margin-bottom:6px;">
         <option value="fade">✨ Smooth Fade (সফট ফেড)</option>
@@ -2260,6 +2270,62 @@ emotionSel.onchange = () => {
   (sc.chars || []).forEach(c => { c.emotion = emotionSel.value; });
   pushUndoSnapshot();
 };
+
+// Searchable Props Library & Text Overlay Adder
+const BUILTIN_PROPS = [
+  { key: "car", label: "Car গাড়ি", emoji: "🚗" },
+  { key: "phone", label: "Phone ফোন", emoji: "📱" },
+  { key: "laptop", label: "Laptop ল্যাপটপ", emoji: "💻" },
+  { key: "book", label: "Book বই", emoji: "📚" },
+  { key: "tree", label: "Tree গাছ", emoji: "🌳" },
+  { key: "cloud", label: "Cloud মেঘ", emoji: "☁️" },
+  { key: "arrow", label: "Arrow তীর", emoji: "➡️" },
+  { key: "sun", label: "Sun সূর্য", emoji: "☀️" },
+  { key: "star", label: "Star তারা", emoji: "⭐" },
+  { key: "heart", label: "Heart ভালোবাসা", emoji: "❤️" },
+  { key: "house", label: "House বাড়ি", emoji: "🏠" },
+  { key: "trophy", label: "Trophy পুরস্কার", emoji: "🏆" },
+];
+function renderPropsLibrary(filterText = "") {
+  const grid = document.getElementById("propsLibraryGrid");
+  if (!grid) return;
+  grid.textContent = "";
+  const q = filterText.trim().toLowerCase();
+  BUILTIN_PROPS.filter(p => !q || p.label.toLowerCase().includes(q) || p.key.includes(q)).forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.cssText = "padding:4px 8px; font-size:14px; background:#1e293b; border:1px solid #334155; border-radius:6px; cursor:pointer;";
+    b.title = p.label;
+    b.textContent = p.emoji;
+    b.onclick = () => {
+      const sc = scenes[currentSceneIdx];
+      if (!sc) return;
+      pushUndoSnapshot();
+      sc.props = sc.props || [];
+      sc.props.push({ emoji: p.emoji, x: 0.72, y: 0.45 + (sc.props.length % 3) * 0.12, scale: 1.0, rotation: 0 });
+      pushUndoSnapshot();
+    };
+    grid.appendChild(b);
+  });
+}
+const propSearchEl = document.getElementById("propSearchInput");
+if (propSearchEl) propSearchEl.oninput = () => renderPropsLibrary(propSearchEl.value);
+renderPropsLibrary("");
+
+const btnAddTextOverlay = document.getElementById("btnAddTextOverlay");
+if (btnAddTextOverlay) {
+  btnAddTextOverlay.onclick = () => {
+    const inp = document.getElementById("textOverlayInput");
+    const txt = (inp && inp.value || "").trim();
+    const sc = scenes[currentSceneIdx];
+    if (!txt || !sc) return;
+    pushUndoSnapshot();
+    sc.texts = sc.texts || [];
+    sc.texts.push({ text: txt, x: 0.5, y: 0.18 + (sc.texts.length % 3) * 0.1, fontSize: 38, color: "#fde047" });
+    inp.value = "";
+    pushUndoSnapshot();
+  };
+}
 
 // Scene Transition, Motion Path & Timeline Scrubber bindings
 const transSel = document.getElementById("sceneTransitionSelect");

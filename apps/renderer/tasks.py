@@ -85,14 +85,18 @@ def _normalize_scene_for_stage(sc, media_root: Path, media_url: str) -> tuple[di
         "lighting": data.get("lighting") if isinstance(data.get("lighting"), str) else "morning",
         "weather": data.get("weather", "sun"),
         "biome": data.get("biome", "forest"),
+        "transition": data.get("transition", "fade"),
+        "emotion": data.get("emotion", "neutral"),
         "bgImageUrl": data.get("bgImageUrl", ""),
         "chars": chars,
+        "props": data.get("props", []),
+        "texts": data.get("texts", []),
         "visemes": audio_info.get("visemes", []),
     }
     return stage_scene, audio_abs
 
 
-@shared_task(bind=True, soft_time_limit=300, time_limit=360, max_retries=1)
+@shared_task(bind=True, soft_time_limit=900, time_limit=1000, max_retries=1)
 def render_project_video_task(self, job_id: str, render_options: dict | None = None):
     """
     Celery task: Generates Bengali TTS + visemes, renders animated 2D cartoon frames

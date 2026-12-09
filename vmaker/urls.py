@@ -45,6 +45,10 @@ def dashboard_view(request):
     return render(request, "dashboard.html")
 
 
+def admin_panel_view(request):
+    return render(request, "admin_panel.html")
+
+
 def flow_studio_view(request):
     return render(request, "flow_studio.html")
 
@@ -60,6 +64,7 @@ def scene_editor_view(request):
 urlpatterns = [
     path("", simple_studio_view, name="simple_studio"),
     path("dashboard/", dashboard_view, name="dashboard"),
+    path("admin-panel/", admin_panel_view, name="admin_panel"),
     path("healthz/", healthz_view, name="healthz"),
     path("studio/", flow_studio_view, name="flow_studio_page"),
     path("studio-3d/", studio_3d_view, name="studio_3d_page"),

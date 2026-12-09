@@ -231,6 +231,8 @@ class ExportStudioVideoAPIView(APIView):
                     "sfx": sc.get("sfx") or "none",
                     "sfx_track_id": sc.get("sfx_track_id") or None,
                     "chars": sc.get("chars", []),
+                    "props": sc.get("props", []),
+                    "texts": sc.get("texts", []),
                 }
             )
 

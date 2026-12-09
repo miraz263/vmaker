@@ -2628,6 +2628,47 @@
       this.drawStoryProps(dims, scene.dialogue, elapsedSec);
       const isWateringScene = /পানি|জল|সেচ|water/i.test(scene.dialogue || "");
 
+      // 2.6 User-Placed Props (Searchable Props Library)
+      (scene.props || []).forEach((pr) => {
+        const px = Number(pr.x || 0.72) * W;
+        const py = Number(pr.y || 0.55) * H;
+        const sz = Math.round(58 * (Number(pr.scale) || 1));
+        ctx.save();
+        ctx.translate(px, py);
+        if (pr.rotation) ctx.rotate((Number(pr.rotation) * Math.PI) / 180);
+        ctx.font = `${sz}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 10;
+        ctx.fillText(pr.emoji || "⭐", 0, 0);
+        ctx.restore();
+      });
+
+      // 2.7 User-Placed Text Overlays (Bangla / English Floating Titles & Callouts)
+      (scene.texts || []).forEach((tx) => {
+        if (!tx || !tx.text) return;
+        const txX = Number(tx.x || 0.5) * W;
+        const txY = Number(tx.y || 0.18) * H;
+        const fs = Number(tx.fontSize || 38);
+        ctx.save();
+        ctx.font = `800 ${fs}px "Noto Sans Bengali", "Hind Siliguri", sans-serif`;
+        const textW = ctx.measureText(tx.text).width;
+        const padX = 22;
+        const padY = 12;
+        drawRoundedRect(ctx, txX - textW / 2 - padX, txY - fs / 2 - padY, textW + padX * 2, fs + padY * 2, 14);
+        ctx.fillStyle = tx.bgColor || "rgba(15, 23, 42, 0.78)";
+        ctx.fill();
+        ctx.strokeStyle = tx.color || "#fde047";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = tx.color || "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tx.text, txX, txY + 2);
+        ctx.restore();
+      });
+
       // 3. Articulated Multi-Part Skeletal Characters
       const walkCycle = (elapsedSec * 5.8) % (Math.PI * 2);
       const viseme = sampleViseme(scene.visemes, elapsedSec, isPlaying);

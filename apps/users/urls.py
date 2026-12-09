@@ -8,6 +8,10 @@ from .views import (
     StartCheckoutAPIView,
     SSLCommerzCallbackAPIView,
     BillingHistoryAPIView,
+    WorkspaceListCreateAPIView,
+    WorkspaceMemberManageAPIView,
+    BrandKitAPIView,
+    AdminOverviewAPIView,
 )
 
 urlpatterns = [
@@ -22,4 +26,8 @@ urlpatterns = [
     path("api/billing/sslcommerz/success/", SSLCommerzCallbackAPIView.as_view(), {"event": "success"}, name="sslcommerz-success"),
     path("api/billing/sslcommerz/fail/", SSLCommerzCallbackAPIView.as_view(), {"event": "fail"}, name="sslcommerz-fail"),
     path("api/billing/sslcommerz/cancel/", SSLCommerzCallbackAPIView.as_view(), {"event": "cancel"}, name="sslcommerz-cancel"),
+    path("api/workspaces/", WorkspaceListCreateAPIView.as_view(), name="workspaces-list-create"),
+    path("api/workspaces/<int:ws_id>/members/", WorkspaceMemberManageAPIView.as_view(), name="workspace-members"),
+    path("api/brand-kit/", BrandKitAPIView.as_view(), name="brand-kit"),
+    path("api/admin/overview/", AdminOverviewAPIView.as_view(), name="admin-overview"),
 ]

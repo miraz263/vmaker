@@ -4,6 +4,8 @@ from .views import (
     StudioAIScriptAPIView,
     StudioProjectListSaveAPIView,
     StudioProjectDetailAPIView,
+    ProjectVersionListCreateAPIView,
+    ProjectVersionRestoreAPIView,
 )
 
 urlpatterns = [
@@ -11,4 +13,6 @@ urlpatterns = [
     path("api/studio/ai-script/", StudioAIScriptAPIView.as_view(), name="studio-ai-script"),
     path("api/studio/projects/", StudioProjectListSaveAPIView.as_view(), name="studio-projects-list-save"),
     path("api/studio/projects/<int:project_id>/", StudioProjectDetailAPIView.as_view(), name="studio-project-detail"),
+    path("api/studio/projects/<int:project_id>/versions/", ProjectVersionListCreateAPIView.as_view(), name="project-versions"),
+    path("api/studio/projects/<int:project_id>/versions/<int:version_id>/restore/", ProjectVersionRestoreAPIView.as_view(), name="project-version-restore"),
 ]

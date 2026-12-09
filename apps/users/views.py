@@ -10,7 +10,15 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
-from .models import PLAN_CONFIG, PaymentTransaction, get_or_create_subscription
+from .models import (
+    PLAN_CONFIG,
+    PaymentTransaction,
+    Workspace,
+    WorkspaceMember,
+    BrandKit,
+    AuditLog,
+    get_or_create_subscription,
+)
 from .billing import initiate_sslcommerz_session, validate_sslcommerz_payment
 
 
@@ -154,6 +162,12 @@ class UpgradePlanAPIView(APIView):
         sub.plan = plan
         sub.renders_used_this_month = 0
         sub.save(update_fields=["plan", "renders_used_this_month", "updated_at"])
+        AuditLog.objects.create(
+            actor=request.user,
+            action="admin_plan_override",
+            target=f"{target_user.username}:{plan}",
+            metadata={"plan": plan},
+        )
 
         return Response(
             {
@@ -292,4 +306,160 @@ class BillingHistoryAPIView(APIView):
                 for t in txs
             ],
             status=status.HTTP_200_OK
+        )
+
+
+class WorkspaceListCreateAPIView(APIView):
+    """
+    GET /api/workspaces/ -> lists workspaces the user belongs to (with their RBAC role)
+    POST /api/workspaces/ -> creates a new team workspace and assigns creator as 'owner'
+    """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def get(self, request):
+        if not request.user.is_authenticated:
+            return Response({"error": "Authentication required"}, status=status.HTTP_401_UNAUTHORIZED)
+        memberships = WorkspaceMember.objects.select_related("workspace").filter(user=request.user)
+        return Response(
+            [
+                {
+                    "id": m.workspace.id,
+                    "name": m.workspace.name,
+                    "role": m.role,
+                    "member_count": m.workspace.members.count(),
+                    "created_at": m.workspace.created_at.isoformat(),
+                }
+                for m in memberships
+            ],
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return Response({"error": "Authentication required"}, status=status.HTTP_401_UNAUTHORIZED)
+        name = (request.data.get("name") or "").strip()
+        if not name:
+            return Response({"error": "Workspace name is required"}, status=status.HTTP_400_BAD_REQUEST)
+        ws = Workspace.objects.create(name=name, owner=request.user)
+        WorkspaceMember.objects.create(workspace=ws, user=request.user, role="owner")
+        AuditLog.objects.create(actor=request.user, action="workspace_created", target=ws.name)
+        return Response({"id": ws.id, "name": ws.name, "role": "owner"}, status=status.HTTP_201_CREATED)
+
+
+class WorkspaceMemberManageAPIView(APIView):
+    """
+    GET /api/workspaces/<ws_id>/members/ -> list members (requires viewer+)
+    POST /api/workspaces/<ws_id>/members/ -> add/update member role (requires admin/owner RBAC!)
+    """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def _get_membership(self, user, ws_id):
+        if not user.is_authenticated:
+            return None
+        return WorkspaceMember.objects.select_related("workspace").filter(workspace_id=ws_id, user=user).first()
+
+    def get(self, request, ws_id):
+        me = self._get_membership(request.user, ws_id)
+        if not me:
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        members = WorkspaceMember.objects.select_related("user").filter(workspace_id=ws_id)
+        return Response(
+            [{"username": m.user.username, "role": m.role, "joined_at": m.joined_at.isoformat()} for m in members],
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request, ws_id):
+        me = self._get_membership(request.user, ws_id)
+        if not me or not me.has_at_least("admin"):
+            return Response({"error": "RBAC Forbidden: Admin or Owner role required."}, status=status.HTTP_403_FORBIDDEN)
+        username = (request.data.get("username") or "").strip()
+        role = (request.data.get("role") or "editor").strip().lower()
+        if role not in {"admin", "editor", "viewer"}:
+            return Response({"error": "Invalid role (allowed: admin, editor, viewer)."}, status=status.HTTP_400_BAD_REQUEST)
+        target_user = User.objects.filter(username=username).first()
+        if not target_user:
+            return Response({"error": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+        member, _ = WorkspaceMember.objects.update_or_create(
+            workspace_id=ws_id, user=target_user, defaults={"role": role}
+        )
+        AuditLog.objects.create(
+            actor=request.user,
+            action="rbac_member_updated",
+            target=f"ws:{ws_id}:{target_user.username}:{role}",
+        )
+        return Response({"username": target_user.username, "role": member.role}, status=status.HTTP_200_OK)
+
+
+class BrandKitAPIView(APIView):
+    """GET/POST /api/brand-kit/ -> manage user's Brand Kit (colors, logo, watermark)."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def get(self, request):
+        if not request.user.is_authenticated:
+            return Response({"error": "Authentication required"}, status=status.HTTP_401_UNAUTHORIZED)
+        kit, _ = BrandKit.objects.get_or_create(owner=request.user)
+        return Response(kit.to_dict(), status=status.HTTP_200_OK)
+
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return Response({"error": "Authentication required"}, status=status.HTTP_401_UNAUTHORIZED)
+        kit, _ = BrandKit.objects.get_or_create(owner=request.user)
+        for field in ("brand_name", "primary_color", "secondary_color", "watermark_text", "logo_url"):
+            if field in request.data:
+                setattr(kit, field, str(request.data.get(field) or "")[:200])
+        kit.save()
+        return Response(kit.to_dict(), status=status.HTTP_200_OK)
+
+
+class AdminOverviewAPIView(APIView):
+    """GET /api/admin/overview/ -> Staff/Superuser SaaS Ops KPIs, Users & Audit Logs."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def get(self, request):
+        if not (request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser)):
+            return Response({"error": "Admin access required"}, status=status.HTTP_403_FORBIDDEN)
+
+        from django.db.models import Sum
+        from apps.projects.models import Project
+        from apps.renderer.models import RenderJob
+
+        total_rev = PaymentTransaction.objects.filter(status="PAID").aggregate(s=Sum("amount_bdt"))["s"] or 0
+        users_list = []
+        for u in User.objects.all().order_by("-date_joined")[:50]:
+            sub = get_or_create_subscription(u)
+            users_list.append({
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "is_staff": u.is_staff,
+                "is_superuser": u.is_superuser,
+                "plan": sub.plan,
+                "renders_used": sub.renders_used_this_month,
+                "monthly_limit": sub.monthly_limit,
+            })
+
+        logs = [
+            {
+                "actor": l.actor.username if l.actor else "system",
+                "action": l.action,
+                "target": l.target,
+                "created_at": l.created_at.isoformat(),
+            }
+            for l in AuditLog.objects.select_related("actor")[:25]
+        ]
+
+        return Response(
+            {
+                "kpis": {
+                    "total_users": User.objects.count(),
+                    "total_revenue_bdt": total_rev,
+                    "total_projects": Project.objects.count(),
+                    "completed_renders": RenderJob.objects.filter(status="COMPLETED").count(),
+                    "failed_renders": RenderJob.objects.filter(status="FAILED").count(),
+                    "total_workspaces": Workspace.objects.count(),
+                },
+                "users": users_list,
+                "audit_logs": logs,
+            },
+            status=status.HTTP_200_OK,
         )

@@ -10,7 +10,7 @@ from rest_framework import status
 from apps.scenes.models import Scene
 from apps.renderer.models import RenderJob
 from apps.users.views import CsrfExemptSessionAuthentication
-from .models import Project
+from .models import Project, ProjectVersion
 from .serializers import ProjectSerializer
 
 
@@ -500,3 +500,87 @@ class StudioProjectDetailAPIView(APIView):
             return err
         project.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProjectVersionListCreateAPIView(APIView):
+    """GET/POST /api/studio/projects/<project_id>/versions/ -> list or save snapshot versions."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def _get_project(self, request, project_id):
+        try:
+            project = Project.objects.get(id=project_id)
+        except Project.DoesNotExist:
+            return None, Response({"error": "Project not found"}, status=status.HTTP_404_NOT_FOUND)
+        if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
+            return None, Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        return project, None
+
+    def get(self, request, project_id):
+        project, err = self._get_project(request, project_id)
+        if err:
+            return err
+        return Response(
+            [
+                {
+                    "id": v.id,
+                    "version_number": v.version_number,
+                    "label": v.label,
+                    "created_at": v.created_at.isoformat(),
+                }
+                for v in project.versions.all()[:20]
+            ],
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request, project_id):
+        project, err = self._get_project(request, project_id)
+        if err:
+            return err
+        last = project.versions.first()
+        next_num = (last.version_number + 1) if last else 1
+        label = (request.data.get("label") or f"Snapshot v{next_num}").strip()
+        snapshot = {
+            "title": project.title,
+            "settings": project.settings_json or {},
+            "scenes": [sc.data for sc in project.scenes.all().order_by("order", "created_at")],
+        }
+        ver = ProjectVersion.objects.create(
+            project=project,
+            version_number=next_num,
+            label=label,
+            snapshot_json=snapshot,
+            created_by=request.user if request.user.is_authenticated else None,
+        )
+        return Response(
+            {"id": ver.id, "version_number": ver.version_number, "label": ver.label},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ProjectVersionRestoreAPIView(APIView):
+    """POST /api/studio/projects/<project_id>/versions/<version_id>/restore/"""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    @transaction.atomic
+    def post(self, request, project_id, version_id):
+        try:
+            project = Project.objects.get(id=project_id)
+            ver = ProjectVersion.objects.get(id=version_id, project=project)
+        except (Project.DoesNotExist, ProjectVersion.DoesNotExist):
+            return Response({"error": "Project or version not found"}, status=status.HTTP_404_NOT_FOUND)
+        if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+
+        snap = ver.snapshot_json or {}
+        project.title = snap.get("title") or project.title
+        project.settings_json = snap.get("settings") or {}
+        project.save(update_fields=["title", "settings_json", "updated_at"])
+
+        project.scenes.all().delete()
+        for idx, sc_data in enumerate(snap.get("scenes") or [], start=1):
+            Scene.objects.create(project=project, order=idx, data=sc_data)
+
+        return Response(
+            {"ok": True, "restored_version": ver.version_number, "scene_count": project.scenes.count()},
+            status=status.HTTP_200_OK,
+        )

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vmaker — SaaS Admin & RBAC Console</title>
+<style>
+:root { --bg:#0b1120; --card:#111827; --border:#1f2937; --text:#f8fafc; --muted:#94a3b8; --accent:#f59e0b; }
+* { box-sizing:border-box; margin:0; padding:0; font-family:"Segoe UI", system-ui, sans-serif; }
+body { background:var(--bg); color:var(--text); min-height:100vh; }
+.topbar { display:flex; justify-content:space-between; align-items:center; padding:16px 28px; border-bottom:1px solid var(--border); background:#0f172a; }
+.nav a { color:var(--muted); text-decoration:none; margin-left:12px; font-size:13px; padding:6px 12px; border:1px solid var(--border); border-radius:8px; }
+.nav a:hover { color:#fff; border-color:#475569; }
+.wrap { max-width:1200px; margin:24px auto; padding:0 20px 60px; }
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px; margin-bottom:26px; }
+.kpi { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; }
+.kpi-label { font-size:12px; color:var(--muted); text-transform:uppercase; }
+.kpi-val { font-size:28px; font-weight:800; color:var(--accent); margin-top:6px; }
+.section { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:22px; overflow-x:auto; }
+.section h2 { font-size:17px; margin-bottom:14px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); }
+th { color:var(--muted); font-weight:600; }
+select, button { background:#1e293b; color:#fff; border:1px solid #334155; border-radius:6px; padding:5px 10px; font-size:12px; cursor:pointer; }
+.btn-save { background:#10b981; border:none; font-weight:700; }
+.err { color:#f87171; padding:20px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="font-size:19px; font-weight:800;">🛡️ vmaker SaaS Admin & RBAC Console</div>
+  <div class="nav">
+    <a href="/admin/">Django Admin</a>
+    <a href="/dashboard/">Dashboard</a>
+    <a href="/studio/">2D Studio</a>
+    <a href="/">Simple Mode</a>
+  </div>
+</div>
+<div class="wrap" id="appRoot">
+  <div style="text-align:center; padding:40px; color:#94a3b8;">Loading SaaS telemetry...</div>
+</div>
+<script>
+async function loadOverview() {
+  const root = document.getElementById("appRoot");
+  const res = await fetch("/api/admin/overview/");
+  if (!res.ok) {
+    root.textContent = "";
+    const d = document.createElement("div");
+    d.className = "err";
+    d.textContent = "⛔ Admin access required (Staff / Superuser). Please sign in at /admin/ first.";
+    root.appendChild(d);
+    return;
+  }
+  const data = await res.json();
+  root.textContent = "";
+
+  const kpis = [
+    ["Total Users", data.kpis.total_users],
+    ["Paid Revenue (BDT)", "৳" + data.kpis.total_revenue_bdt],
+    ["Total Projects", data.kpis.total_projects],
+    ["Completed Renders", data.kpis.completed_renders],
+    ["Failed Renders", data.kpis.failed_renders],
+    ["Team Workspaces", data.kpis.total_workspaces],
+  ];
+  const kpiGrid = document.createElement("div");
+  kpiGrid.className = "kpi-grid";
+  kpis.forEach(([lbl, val]) => {
+    const c = document.createElement("div");
+    c.className = "kpi";
+    const l = document.createElement("div"); l.className = "kpi-label"; l.textContent = lbl;
+    const v = document.createElement("div"); v.className = "kpi-val"; v.textContent = String(val);
+    c.appendChild(l); c.appendChild(v); kpiGrid.appendChild(c);
+  });
+  root.appendChild(kpiGrid);
+
+  // Users & Subscription Management Table
+  const uSec = document.createElement("div");
+  uSec.className = "section";
+  const uh = document.createElement("h2"); uh.textContent = "👥 Users, Subscriptions & Role Management";
+  uSec.appendChild(uh);
+  const tbl = document.createElement("table");
+  tbl.innerHTML = "<thead><tr><th>User</th><th>Role</th><th>Plan</th><th>Usage</th><th>Change Plan</th></tr></thead>";
+  const tb = document.createElement("tbody");
+  (data.users || []).forEach((u) => {
+    const tr = document.createElement("tr");
+    const td1 = document.createElement("td"); td1.textContent = `${u.username} (${u.email || "-"})`;
+    const td2 = document.createElement("td"); td2.textContent = u.is_superuser ? "Superadmin" : u.is_staff ? "Staff Admin" : "Member";
+    const td3 = document.createElement("td"); td3.textContent = u.plan;
+    const td4 = document.createElement("td"); td4.textContent = `${u.renders_used} / ${u.monthly_limit}`;
+    const td5 = document.createElement("td");
+    const sel = document.createElement("select");
+    ["free", "creator", "studio_pro", "agency"].forEach(p => {
+      const opt = document.createElement("option"); opt.value = p; opt.textContent = p;
+      if (p === u.plan) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    const btn = document.createElement("button");
+    btn.className = "btn-save";
+    btn.style.marginLeft = "6px";
+    btn.textContent = "Apply";
+    btn.onclick = async () => {
+      const r = await fetch("/api/billing/upgrade/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: u.username, plan: sel.value })
+      });
+      if (r.ok) loadOverview();
+    };
+    td5.appendChild(sel); td5.appendChild(btn);
+    tr.append(td1, td2, td3, td4, td5);
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+  uSec.appendChild(tbl);
+  root.appendChild(uSec);
+
+  // Recent Audit Logs
+  const aSec = document.createElement("div");
+  aSec.className = "section";
+  const ah = document.createElement("h2"); ah.textContent = "📜 Recent Security & RBAC Audit Logs";
+  aSec.appendChild(ah);
+  const atbl = document.createElement("table");
+  atbl.innerHTML = "<thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>";
+  const atb = document.createElement("tbody");
+  (data.audit_logs || []).forEach((log) => {
+    const tr = document.createElement("tr");
+    const c1 = document.createElement("td"); c1.textContent = new Date(log.created_at).toLocaleString();
+    const c2 = document.createElement("td"); c2.textContent = log.actor || "system";
+    const c3 = document.createElement("td"); c3.textContent = log.action;
+    const c4 = document.createElement("td"); c4.textContent = log.target;
+    tr.append(c1, c2, c3, c4);
+    atb.appendChild(tr);
+  });
+  atbl.appendChild(atb);
+  aSec.appendChild(atbl);
+  root.appendChild(aSec);
+}
+loadOverview();
+</script>
+</body>
+</html>
