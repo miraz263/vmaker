@@ -221,6 +221,8 @@ class ExportStudioVideoAPIView(APIView):
                     "narration": {"text": dialogue},
                     "duration": float(sc.get("duration", 6.5)),
                     "camera": sc.get("camera", "wide"),
+                    "transition": sc.get("transition", "fade"),
+                    "emotion": sc.get("emotion", "neutral"),
                     "lighting": sc.get("lighting", "morning"),
                     "weather": sc.get("weather", weather),
                     "biome": sc.get("biome", biome),

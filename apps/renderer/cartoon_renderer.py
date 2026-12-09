@@ -9,9 +9,11 @@ from typing import Callable, Optional
 
 
 RESOLUTION_MAP = {
+    "4k": (3840, 2160),
     "1080p": (1920, 1080),
     "720p": (1280, 720),
     "480p": (854, 480),
+    "4k_shorts": (2160, 3840),
     "1080p_shorts": (1080, 1920),
     "720p_shorts": (720, 1280),
 }

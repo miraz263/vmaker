@@ -645,6 +645,13 @@ select.studio-select {
         </div>
       </div>
 
+      <!-- Interactive Scrubbable Timeline Playhead -->
+      <div style="display:flex; align-items:center; gap:10px; padding:4px 12px; background:#0b1120; border-bottom:1px solid var(--border);">
+        <span style="font-size:11px; color:#38bdf8; font-weight:700;">⏱️ TIMELINE</span>
+        <input type="range" id="timelineScrubber" min="0" max="100" value="0" step="0.5" style="flex:1; accent-color:#f59e0b; cursor:pointer;">
+        <span id="scrubPctLabel" style="font-size:11px; font-family:monospace; color:#94a3b8; width:42px; text-align:right;">0%</span>
+      </div>
+
       <div class="filmstrip-scroll" id="shotsFilmstrip">
         <!-- Filmstrip cards dynamically populated -->
       </div>
@@ -745,6 +752,21 @@ select.studio-select {
       <div style="display:flex; gap:6px; align-items:center; margin-top:4px;">
         <button id="btnRecordVoice" style="flex:1; padding:6px 10px; font-size:12px; background:#dc2626; color:#fff; border:none; border-radius:6px; cursor:pointer;">🎙️ ভয়েস রেকর্ড করুন</button>
         <span id="micRecStatus" style="font-size:11px; color:#94a3b8;">Ready</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">দৃশ্য ট্রানজিশন ও মোশন পাথ (Transition & Motion Path)</label>
+      <select class="studio-select" id="sceneTransitionSelect" style="margin-bottom:6px;">
+        <option value="fade">✨ Smooth Fade (সফট ফেড)</option>
+        <option value="slide_left">➡️ Slide In (স্লাইড ট্রানজিশন)</option>
+        <option value="wipe_right">🎞️ Cinema Wipe (ওয়াইপ)</option>
+        <option value="zoom_in">🔍 Dramatic Zoom In (জুম)</option>
+        <option value="none">⚡ Hard Cut (কোনো ট্রানজিশন নয়)</option>
+      </select>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="btnAddMotionPath" style="flex:1; padding:5px 8px; font-size:12px; background:#0284c7; color:#fff; border:none; border-radius:6px; cursor:pointer;">〰️ Add A→B Path</button>
+        <button id="btnClearMotionPath" style="padding:5px 8px; font-size:12px; color:#f87171;">✕ Clear Path</button>
       </div>
     </div>
 
@@ -2238,6 +2260,59 @@ emotionSel.onchange = () => {
   (sc.chars || []).forEach(c => { c.emotion = emotionSel.value; });
   pushUndoSnapshot();
 };
+
+// Scene Transition, Motion Path & Timeline Scrubber bindings
+const transSel = document.getElementById("sceneTransitionSelect");
+if (transSel) {
+  transSel.onchange = () => {
+    const sc = scenes[currentSceneIdx];
+    if (!sc) return;
+    pushUndoSnapshot();
+    sc.transition = transSel.value;
+    pushUndoSnapshot();
+  };
+}
+
+const btnAddPath = document.getElementById("btnAddMotionPath");
+const btnClrPath = document.getElementById("btnClearMotionPath");
+if (btnAddPath) {
+  btnAddPath.onclick = () => {
+    const sc = scenes[currentSceneIdx];
+    const ch = sc && sc.chars && sc.chars[selectedCharIdx];
+    if (!ch) return;
+    pushUndoSnapshot();
+    ch.pathEndX = Math.min(0.88, (ch.x || 0.3) + 0.35);
+    ch.pathEndY = ch.y !== undefined ? ch.y : 0.78;
+    ch.easing = "ease_in_out";
+    pushUndoSnapshot();
+  };
+}
+if (btnClrPath) {
+  btnClrPath.onclick = () => {
+    const sc = scenes[currentSceneIdx];
+    const ch = sc && sc.chars && sc.chars[selectedCharIdx];
+    if (!ch) return;
+    pushUndoSnapshot();
+    delete ch.pathEndX;
+    delete ch.pathEndY;
+    delete ch.easing;
+    pushUndoSnapshot();
+  };
+}
+
+const scrubber = document.getElementById("timelineScrubber");
+const scrubPctLabel = document.getElementById("scrubPctLabel");
+if (scrubber) {
+  scrubber.oninput = () => {
+    const sc = scenes[currentSceneIdx];
+    if (!sc) return;
+    const pct = Number(scrubber.value) / 100;
+    const dur = Math.max(0.5, Number(sc.duration || 6.0));
+    elapsedInScene = pct * dur;
+    if (scrubPctLabel) scrubPctLabel.textContent = Math.round(pct * 100) + "%";
+    if (timecodeDisplay) timecodeDisplay.textContent = `00:${elapsedInScene.toFixed(1).padStart(4, "0")} / 00:${dur.toFixed(1).padStart(4, "0")}`;
+  };
+}
 
 // Modular Character Customizer bindings
 ["charShirtColor", "charSkinTone", "charHairColor", "charAccessory"].forEach((elId) => {

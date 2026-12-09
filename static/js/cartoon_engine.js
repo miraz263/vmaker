@@ -2580,13 +2580,20 @@
       const fadeEdges = Boolean(opts && opts.fadeEdges);
 
       const dur = Math.max(0.5, Number(scene.duration || 6.0));
-      const progress = isPlaying ? clamp(elapsedSec / dur, 0, 1) : 0;
+      const progress = clamp(elapsedSec / dur, 0, 1);
 
       const dims = this._beginLogical();
       const { W, H, groundY, isVertical } = dims;
 
+      const transition = scene.transition || "fade";
+      const transDur = 0.45;
+      const inT = clamp(elapsedSec / transDur, 0, 1);
+
       const panOffset = scene.camera === "pan_track" ? elapsedSec * 65 : elapsedSec * 12;
       let camZoom = 1.0;
+      if (transition === "zoom_in" && inT < 1) {
+        camZoom = 1.18 - 0.18 * easeInOut(inT);
+      }
       let focusX = W * 0.5;
       let focusY = groundY - 40;
 
@@ -2602,6 +2609,9 @@
       }
 
       ctx.save();
+      if (transition === "slide_left" && inT < 1) {
+        ctx.translate((1 - easeInOut(inT)) * W, 0);
+      }
       if (camZoom !== 1.0) {
         ctx.translate(focusX, focusY);
         ctx.scale(camZoom, camZoom);
@@ -2626,11 +2636,43 @@
 
       (scene.chars || []).forEach((c, cIdx) => {
         if (c.action === "celebrate") hasCelebrate = true;
-        let charX = Number(c.x || 0.5) * W;
-        const charY = c.y !== undefined ? Number(c.y) * H : groundY;
-        const moveScale = isVertical ? 0.55 : 1.0;
-        if (c.action === "walk_slow" && isPlaying) charX += progress * 170 * moveScale;
-        if (c.action === "run_fast" && isPlaying) charX += progress * 420 * moveScale;
+        const startX = Number(c.x || 0.5) * W;
+        const startY = c.y !== undefined ? Number(c.y) * H : groundY;
+        let charX = startX;
+        let charY = startY;
+
+        // Custom Motion Path (A -> B with easing)
+        if (c.pathEndX !== undefined && c.pathEndX !== null && c.pathEndX !== "") {
+          const endX = Number(c.pathEndX) * W;
+          const endY = c.pathEndY !== undefined && c.pathEndY !== null && c.pathEndY !== "" ? Number(c.pathEndY) * H : startY;
+          const easing = c.easing || "ease_in_out";
+          let t = progress;
+          if (easing === "ease_in_out") t = easeInOut(progress);
+          else if (easing === "bounce") t = progress + Math.sin(progress * Math.PI * 3) * 0.04 * (1 - progress);
+          charX = startX + (endX - startX) * t;
+          charY = startY + (endY - startY) * t;
+
+          // Visual dashed motion path guide in interactive editor mode
+          if (!showSubtitles) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 6]);
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(endX, endY, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        } else {
+          const moveScale = isVertical ? 0.55 : 1.0;
+          if (c.action === "walk_slow" && (isPlaying || elapsedSec > 0)) charX += progress * 170 * moveScale;
+          if (c.action === "run_fast" && (isPlaying || elapsedSec > 0)) charX += progress * 420 * moveScale;
+        }
 
         const facing = c.facing || 1;
         const sc = baseScale * (Number(c.scale) || 1) * facing;
@@ -2704,13 +2746,19 @@
         this.drawWatermark(dims, opts.watermarkText);
       }
 
-      if (fadeEdges) {
-        let fadeAlpha = 0;
-        if (elapsedSec < 0.35) fadeAlpha = 1 - elapsedSec / 0.35;
-        else if (dur - elapsedSec < 0.35) fadeAlpha = 1 - (dur - elapsedSec) / 0.35;
-        if (fadeAlpha > 0) {
-          ctx.fillStyle = `rgba(6, 9, 17, ${clamp(fadeAlpha, 0, 1).toFixed(3)})`;
-          ctx.fillRect(0, 0, W, H);
+      if (fadeEdges || transition !== "none") {
+        if (transition === "wipe_right" && inT < 1) {
+          const wipeX = easeInOut(inT) * W;
+          ctx.fillStyle = "#060911";
+          ctx.fillRect(wipeX, 0, W - wipeX, H);
+        } else if (transition === "fade" || fadeEdges) {
+          let fadeAlpha = 0;
+          if (elapsedSec < 0.35) fadeAlpha = 1 - elapsedSec / 0.35;
+          else if (fadeEdges && dur - elapsedSec < 0.35) fadeAlpha = 1 - (dur - elapsedSec) / 0.35;
+          if (fadeAlpha > 0) {
+            ctx.fillStyle = `rgba(6, 9, 17, ${clamp(fadeAlpha, 0, 1).toFixed(3)})`;
+            ctx.fillRect(0, 0, W, H);
+          }
         }
       }
 
