@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M14) — vmaker</title>
+<title>Graphic Design Studio (M07–M15) — vmaker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M14 Undo &amp; History</span>
+    <span class="vm-badge vm-badge--live">M15 Clipboard &amp; Dup</span>
     <button type="button" id="btnUndo" class="vm-btn vm-btn--sm" title="Undo (Ctrl+Z)" disabled>↶</button>
     <button type="button" id="btnRedo" class="vm-btn vm-btn--sm" title="Redo (Ctrl+Y)" disabled>↷</button>
   </div>
@@ -180,6 +180,10 @@
       <button type="button" id="btnAddPath" class="vm-btn vm-btn--sm">+ Path</button>
       <button type="button" id="btnGroup" class="vm-btn vm-btn--sm" title="Group Selected (Ctrl+G)">Group</button>
       <button type="button" id="btnUngroup" class="vm-btn vm-btn--sm" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
+      <button type="button" id="btnCopy" class="vm-btn vm-btn--sm" title="Copy Selected (Ctrl+C)">Copy</button>
+      <button type="button" id="btnCut" class="vm-btn vm-btn--sm" title="Cut Selected (Ctrl+X)">Cut</button>
+      <button type="button" id="btnPaste" class="vm-btn vm-btn--sm" title="Paste from Clipboard (Ctrl+V)">Paste</button>
+      <button type="button" id="btnDuplicate" class="vm-btn vm-btn--sm" title="Duplicate Selected (Ctrl+D)">Dup</button>
     </div>
     <div id="layersList" class="cs-layers-list"></div>
   </aside>
@@ -521,6 +525,7 @@
 <script src="/static/js/shape_drawing_tools.js"></script>
 <script src="/static/js/transform_alignment_engine.js"></script>
 <script src="/static/js/history_engine.js"></script>
+<script src="/static/js/clipboard_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -599,6 +604,20 @@
   renderHistoryPanel();
   document.getElementById("btnUndo").onclick = () => historyEngine.undo();
   document.getElementById("btnRedo").onclick = () => historyEngine.redo();
+
+  const clipboardEngine = new window.ClipboardEngine(scene, {
+    sourceStudio: "graphic_design",
+    onAction(label) { markAction(label); },
+    onStatus(msg, isErr) {
+      const st = document.getElementById("saveStatus");
+      st.style.color = isErr ? "#f87171" : "var(--vm-success)";
+      st.textContent = msg;
+    },
+  });
+  document.getElementById("btnCopy").onclick = () => clipboardEngine.copy();
+  document.getElementById("btnCut").onclick = () => clipboardEngine.cut();
+  document.getElementById("btnPaste").onclick = () => clipboardEngine.paste(24);
+  document.getElementById("btnDuplicate").onclick = () => clipboardEngine.duplicate(24);
 
   const drawTools = new window.ShapeDrawingTools(engine, scene, {
     onStatus(msg, isErr) {

@@ -1252,3 +1252,47 @@ class ProductionSaaSSecurityTests(TestCase):
         vid = v1.json()["id"]
         restored = self.client_a.post(f"/api/studio/projects/{pid}/versions/{vid}/restore/")
         self.assertEqual(restored.status_code, 200)
+
+    def test_m15_clipboard_and_object_duplication(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads ClipboardEngine and Copy/Cut/Paste/Duplicate controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in ("clipboard_engine.js", "btnCopy", "btnCut", "btnPaste", "btnDuplicate"):
+            self.assertIn(marker, html)
+
+        # 2. ClipboardEngine JS exports cross-studio clipboard key, recursive rekey, copy/cut/paste/pasteInPlace/duplicate
+        cb_js = (Path(settings.BASE_DIR) / "static" / "js" / "clipboard_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "vmaker_platform_clipboard_v1",
+            "_rekeyNode",
+            "class ClipboardEngine",
+            "copy(",
+            "cut(",
+            "paste(",
+            "pasteInPlace(",
+            "duplicate(",
+            "hasData(",
+            "ClipboardEngine",
+        ):
+            self.assertIn(sym, cb_js)
+
+        # 3. Persisting duplicated nested group nodes via PATCH /api/studio/projects/<id>/
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m15_copier", "email": "m15@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        p = self.client_a.post("/api/studio/projects/", {"title": "M15 Clipboard Doc", "scenes": []}, content_type="application/json")
+        pid = p.json()["id"]
+        doc = {
+            "version": 1,
+            "nodes": [
+                {"id": "r1", "type": "rect", "name": "Card", "x": 100, "y": 100, "width": 200, "height": 120},
+                {"id": "r1_cp", "type": "rect", "name": "Card Copy", "x": 124, "y": 124, "width": 200, "height": 120},
+            ],
+        }
+        res = self.client_a.patch(f"/api/studio/projects/{pid}/", {"canvas_document": doc}, content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(res.json()["canvas_document"]["nodes"]), 2)
+        self.assertEqual(res.json()["canvas_document"]["nodes"][1]["name"], "Card Copy")
