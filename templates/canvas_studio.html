@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M13) — vmaker</title>
+<title>Graphic Design Studio (M07–M14) — vmaker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -115,7 +115,9 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M13 Transform &amp; Align</span>
+    <span class="vm-badge vm-badge--live">M14 Undo &amp; History</span>
+    <button type="button" id="btnUndo" class="vm-btn vm-btn--sm" title="Undo (Ctrl+Z)" disabled>↶</button>
+    <button type="button" id="btnRedo" class="vm-btn vm-btn--sm" title="Redo (Ctrl+Y)" disabled>↷</button>
   </div>
   <div class="cs-group">
     <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
@@ -386,6 +388,14 @@
       </div>
     </div>
 
+    <div class="insp-section">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="insp-title">History Timeline</div>
+        <span id="historyCountBadge" class="vm-badge">1</span>
+      </div>
+      <div id="historyList" style="max-height:140px; overflow-y:auto; display:flex; flex-direction:column; gap:3px;"></div>
+    </div>
+
     <div class="insp-section" style="border-bottom:none;">
       <div class="insp-title">Shortcuts &amp; Status</div>
       <div id="saveStatus" style="font-size:12px; color:var(--vm-success); min-height:16px;"></div>
@@ -510,6 +520,7 @@
 <script src="/static/js/scene_graph_engine.js"></script>
 <script src="/static/js/shape_drawing_tools.js"></script>
 <script src="/static/js/transform_alignment_engine.js"></script>
+<script src="/static/js/history_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -538,12 +549,56 @@
     },
   });
 
+  let historyEngine = null;
+  let _nextHistoryLabel = "Canvas Edit";
+  function markAction(label) { _nextHistoryLabel = label; }
+
   const scene = new window.SceneGraphEngine(engine, {
     onChange() {
       renderLayersPanel();
       syncObjectInspector();
+      if (historyEngine) {
+        historyEngine.record(_nextHistoryLabel);
+        _nextHistoryLabel = "Canvas Edit";
+      }
     },
   });
+
+  function renderHistoryPanel() {
+    if (!historyEngine) return;
+    const btnU = document.getElementById("btnUndo");
+    const btnR = document.getElementById("btnRedo");
+    btnU.disabled = !historyEngine.canUndo();
+    btnR.disabled = !historyEngine.canRedo();
+    const entries = historyEngine.getEntries();
+    document.getElementById("historyCountBadge").textContent = String(entries.length);
+    const list = document.getElementById("historyList");
+    list.textContent = "";
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const e = entries[i];
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "layer-row" + (e.active ? " selected" : "");
+      row.style.cssText = `text-align:left; border:1px solid ${e.active ? "rgba(59,130,246,0.45)" : "transparent"}; opacity:${e.future ? "0.45" : "1"};`;
+      const lbl = document.createElement("span");
+      lbl.className = "layer-name";
+      lbl.textContent = e.label;
+      const tm = document.createElement("span");
+      tm.style.cssText = "font-size:10.5px; color:var(--vm-muted); font-family:var(--vm-font-mono);";
+      tm.textContent = e.time;
+      row.append(lbl, tm);
+      row.onclick = () => historyEngine.jumpTo(e.index);
+      list.appendChild(row);
+    }
+  }
+
+  historyEngine = new window.HistoryEngine(scene, {
+    maxSteps: 100,
+    onChange: renderHistoryPanel,
+  });
+  renderHistoryPanel();
+  document.getElementById("btnUndo").onclick = () => historyEngine.undo();
+  document.getElementById("btnRedo").onclick = () => historyEngine.redo();
 
   const drawTools = new window.ShapeDrawingTools(engine, scene, {
     onStatus(msg, isErr) {
@@ -847,13 +902,13 @@
     e.target.value = "";
   };
 
-  document.getElementById("btnAddRect").onclick = () => scene.addNode({ type: "rect" });
-  document.getElementById("btnAddEllipse").onclick = () => scene.addNode({ type: "ellipse" });
-  document.getElementById("btnAddText").onclick = () => scene.addNode({ type: "text" });
-  document.getElementById("btnAddBanglaText").onclick = () => scene.addNode({ type: "text", ...window.TypographyEngine.TEXT_PRESETS.bangla_title, width: 520, height: 110 });
-  document.getElementById("btnAddPath").onclick = () => scene.addNode({ type: "path" });
-  document.getElementById("btnGroup").onclick = () => scene.groupSelected();
-  document.getElementById("btnUngroup").onclick = () => scene.ungroupSelected();
+  document.getElementById("btnAddRect").onclick = () => { markAction("Add Rectangle"); scene.addNode({ type: "rect" }); };
+  document.getElementById("btnAddEllipse").onclick = () => { markAction("Add Ellipse"); scene.addNode({ type: "ellipse" }); };
+  document.getElementById("btnAddText").onclick = () => { markAction("Add Text"); scene.addNode({ type: "text" }); };
+  document.getElementById("btnAddBanglaText").onclick = () => { markAction("Add Bangla Text"); scene.addNode({ type: "text", ...window.TypographyEngine.TEXT_PRESETS.bangla_title, width: 520, height: 110 }); };
+  document.getElementById("btnAddPath").onclick = () => { markAction("Add Bezier Path"); scene.addNode({ type: "path" }); };
+  document.getElementById("btnGroup").onclick = () => { markAction("Group Layers"); scene.groupSelected(); };
+  document.getElementById("btnUngroup").onclick = () => { markAction("Ungroup Layers"); scene.ungroupSelected(); };
 
   // M09 SVG Export, Import & PNG->SVG Vectorizer
   document.getElementById("btnExportSvg").onclick = () => {

@@ -1214,3 +1214,41 @@ class ProductionSaaSSecurityTests(TestCase):
         saved = res.json()["canvas_document"]["nodes"][0]
         self.assertEqual(saved["rotation"], 45)
         self.assertTrue(saved["flipX"])
+
+    def test_m14_undo_redo_and_history_engine(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads HistoryEngine and Undo/Redo/History Timeline UI controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in ("history_engine.js", "btnUndo", "btnRedo", "historyList", "historyCountBadge"):
+            self.assertIn(marker, html)
+
+        # 2. HistoryEngine JS exports 100-step history stack, coalescing, undo/redo/jumpTo & shortcuts
+        hist_js = (Path(settings.BASE_DIR) / "static" / "js" / "history_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "class HistoryEngine",
+            "canUndo",
+            "canRedo",
+            "record",
+            "undo",
+            "redo",
+            "jumpTo",
+            "getEntries",
+            "coalesceMs",
+            "HistoryEngine",
+        ):
+            self.assertIn(sym, hist_js)
+
+        # 3. Backend ProjectVersion snapshot + restore integrates with canvas_document history
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m14_historian", "email": "m14@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        p = self.client_a.post("/api/studio/projects/", {"title": "M14 History Project", "scenes": []}, content_type="application/json")
+        pid = p.json()["id"]
+        v1 = self.client_a.post(f"/api/studio/projects/{pid}/versions/", {"label": "Checkpoint 1"}, content_type="application/json")
+        self.assertEqual(v1.status_code, 201)
+        vid = v1.json()["id"]
+        restored = self.client_a.post(f"/api/studio/projects/{pid}/versions/{vid}/restore/")
+        self.assertEqual(restored.status_code, 200)
