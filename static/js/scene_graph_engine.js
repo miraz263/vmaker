@@ -95,8 +95,12 @@
         visible: spec.visible !== false,
         locked: Boolean(spec.locked),
         fill: spec.fill !== undefined ? spec.fill : defaults.fill,
+        fillType: spec.fillType || "solid",
+        gradient: spec.gradient || { type: "linear", angle: 135, stops: [{ offset: 0, color: "#3b82f6" }, { offset: 1, color: "#8b5cf6" }] },
         stroke: spec.stroke !== undefined ? spec.stroke : defaults.stroke,
         strokeWidth: spec.strokeWidth !== undefined ? Number(spec.strokeWidth) : (defaults.strokeWidth || 0),
+        strokeDash: spec.strokeDash || "solid",
+        blendMode: spec.blendMode || "source-over",
         text: spec.text !== undefined ? spec.text : (defaults.text || ""),
         fontFamily: spec.fontFamily !== undefined ? spec.fontFamily : (defaults.fontFamily || "Inter"),
         fontSize: spec.fontSize !== undefined ? Number(spec.fontSize) : (defaults.fontSize || 28),
@@ -163,7 +167,8 @@
       if (!node) return null;
       const allowed = [
         "name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked",
-        "fill", "stroke", "strokeWidth", "text", "fontFamily", "fontSize", "fontWeight",
+        "fill", "fillType", "gradient", "stroke", "strokeWidth", "strokeDash", "blendMode",
+        "text", "fontFamily", "fontSize", "fontWeight",
         "fontStyle", "textAlign", "lineHeight", "letterSpacing", "textTransform",
         "textDecoration", "textStroke", "textStrokeWidth", "shadowColor", "shadowBlur",
         "shadowOffsetX", "shadowOffsetY", "pathData", "anchors", "closed", "fillRule", "src",
@@ -343,32 +348,42 @@
       if (!n.visible) return;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, n.opacity !== undefined ? n.opacity : 1));
+      if (n.blendMode && n.blendMode !== "source-over") {
+        ctx.globalCompositeOperation = n.blendMode;
+      }
       ctx.translate(n.x, n.y);
+      if (global.StyleSystemEngine && n.type !== "text" && n.type !== "group") {
+        global.StyleSystemEngine.applyShadowStyle(ctx, n);
+      }
 
       if (n.type === "group" && Array.isArray(n.children)) {
         for (const ch of n.children) {
           this._renderNode(ctx, ch);
         }
       } else if (n.type === "rect") {
-        if (n.fill && n.fill !== "transparent") {
-          ctx.fillStyle = n.fill;
+        const hasFill = (n.fillType && n.fillType !== "solid") || (n.fill && n.fill !== "transparent");
+        if (hasFill) {
+          ctx.fillStyle = global.StyleSystemEngine ? global.StyleSystemEngine.resolveFillStyle(ctx, n) : n.fill;
           ctx.fillRect(0, 0, n.width, n.height);
         }
         if (n.stroke && n.strokeWidth > 0) {
-          ctx.strokeStyle = n.stroke;
-          ctx.lineWidth = n.strokeWidth;
+          ctx.shadowBlur = 0;
+          if (global.StyleSystemEngine) global.StyleSystemEngine.applyStrokeStyle(ctx, n);
+          else { ctx.strokeStyle = n.stroke; ctx.lineWidth = n.strokeWidth; }
           ctx.strokeRect(0, 0, n.width, n.height);
         }
       } else if (n.type === "ellipse") {
         ctx.beginPath();
         ctx.ellipse(n.width / 2, n.height / 2, n.width / 2, n.height / 2, 0, 0, Math.PI * 2);
-        if (n.fill && n.fill !== "transparent") {
-          ctx.fillStyle = n.fill;
+        const hasFill = (n.fillType && n.fillType !== "solid") || (n.fill && n.fill !== "transparent");
+        if (hasFill) {
+          ctx.fillStyle = global.StyleSystemEngine ? global.StyleSystemEngine.resolveFillStyle(ctx, n) : n.fill;
           ctx.fill();
         }
         if (n.stroke && n.strokeWidth > 0) {
-          ctx.strokeStyle = n.stroke;
-          ctx.lineWidth = n.strokeWidth;
+          ctx.shadowBlur = 0;
+          if (global.StyleSystemEngine) global.StyleSystemEngine.applyStrokeStyle(ctx, n);
+          else { ctx.strokeStyle = n.stroke; ctx.lineWidth = n.strokeWidth; }
           ctx.stroke();
         }
       } else if (n.type === "text") {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M11) — vmaker</title>
+<title>Graphic Design Studio (M07–M12) — vmaker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M11 Typography</span>
+    <span class="vm-badge vm-badge--live">M12 Color &amp; Style</span>
   </div>
   <div class="cs-group">
     <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
@@ -208,8 +208,52 @@
         <div><label class="insp-lbl" for="objH">Height</label><input id="objH" type="number" class="vm-input" style="height:30px;" min="8"></div>
       </div>
       <div class="insp-row">
-        <div><label class="insp-lbl" for="objFill">Fill</label><input id="objFill" type="color" class="vm-input" style="height:30px; padding:2px;"></div>
+        <div>
+          <label class="insp-lbl" for="objFillType">Fill Mode</label>
+          <select id="objFillType" class="vm-input" style="height:30px; font-size:12px;">
+            <option value="solid">Solid Color</option>
+            <option value="linear">Linear Gradient</option>
+            <option value="radial">Radial Gradient</option>
+          </select>
+        </div>
         <div><label class="insp-lbl" for="objOpacity">Opacity (%)</label><input id="objOpacity" type="number" class="vm-input" style="height:30px;" min="0" max="100"></div>
+      </div>
+      <div class="insp-row" id="objSolidFillRow">
+        <div><label class="insp-lbl" for="objFill">Fill Color</label><input id="objFill" type="color" class="vm-input" style="height:30px; padding:2px;"></div>
+        <div>
+          <label class="insp-lbl" for="objBlendMode">Blend Mode</label>
+          <select id="objBlendMode" class="vm-input" style="height:30px; font-size:12px;">
+            <option value="source-over">Normal</option>
+            <option value="multiply">Multiply</option>
+            <option value="screen">Screen</option>
+            <option value="overlay">Overlay</option>
+            <option value="darken">Darken</option>
+            <option value="lighten">Lighten</option>
+          </select>
+        </div>
+      </div>
+      <div id="objGradWrap" style="display:none; flex-direction:column; gap:6px;">
+        <div class="insp-row">
+          <div><label class="insp-lbl" for="objGradColor1">Stop 1</label><input id="objGradColor1" type="color" class="vm-input" style="height:30px; padding:2px;" value="#3b82f6"></div>
+          <div><label class="insp-lbl" for="objGradColor2">Stop 2</label><input id="objGradColor2" type="color" class="vm-input" style="height:30px; padding:2px;" value="#8b5cf6"></div>
+        </div>
+        <div>
+          <label class="insp-lbl" for="objGradAngle">Gradient Angle (°)</label>
+          <input id="objGradAngle" type="range" min="0" max="360" value="135" style="width:100%;">
+        </div>
+      </div>
+      <div class="insp-row">
+        <div>
+          <label class="insp-lbl" for="objStrokeDash">Stroke Style</label>
+          <select id="objStrokeDash" class="vm-input" style="height:30px; font-size:12px;">
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="dotted">Dotted</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" id="btnLayerShadow" class="vm-btn vm-btn--sm" style="width:100%; height:30px;">☁ Drop Shadow</button>
+        </div>
       </div>
       <div id="objTextWrap" style="display:none; flex-direction:column; gap:8px;">
         <div>
@@ -263,6 +307,21 @@
           <textarea id="objPathData" class="vm-input" style="height:64px; padding:6px; font-family:var(--vm-font-mono); font-size:11px;"></textarea>
         </div>
       </div>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-title">Swatches &amp; BrandKit Sync</div>
+      <select id="paletteSelect" class="vm-input" style="height:30px; font-size:12px;">
+        <option value="modern">Modern UI Palette</option>
+        <option value="scientific">Scientific (Colorblind-Safe)</option>
+        <option value="cartoon">Cartoon &amp; Story</option>
+      </select>
+      <div id="swatchesGrid" style="display:grid; grid-template-columns:repeat(9, 1fr); gap:4px;"></div>
+      <div class="insp-row" style="margin-top:4px;">
+        <div><label class="insp-lbl" for="brandPrimary">Brand Primary</label><input id="brandPrimary" type="color" class="vm-input" style="height:28px; padding:2px;" value="#3b82f6"></div>
+        <div><label class="insp-lbl" for="brandSecondary">Brand Accent</label><input id="brandSecondary" type="color" class="vm-input" style="height:28px; padding:2px;" value="#10b981"></div>
+      </div>
+      <button type="button" id="btnSyncBrandKit" class="vm-btn vm-btn--sm" title="Save Brand Primary & Accent colors to your account BrandKit">🎨 Sync to BrandKit</button>
     </div>
 
     <div class="insp-section">
@@ -421,6 +480,7 @@
 </div>
 
 <script src="/static/js/canvas_viewport_engine.js"></script>
+<script src="/static/js/style_system_engine.js"></script>
 <script src="/static/js/typography_engine.js"></script>
 <script src="/static/js/vector_graphics_engine.js"></script>
 <script src="/static/js/scene_graph_engine.js"></script>
@@ -545,6 +605,17 @@
     document.getElementById("objW").value = Math.round(n.width);
     document.getElementById("objH").value = Math.round(n.height);
     document.getElementById("objFill").value = (n.fill && n.fill.startsWith("#")) ? n.fill : "#3b82f6";
+    document.getElementById("objFillType").value = n.fillType || "solid";
+    document.getElementById("objBlendMode").value = n.blendMode || "source-over";
+    document.getElementById("objStrokeDash").value = n.strokeDash || "solid";
+    document.getElementById("btnLayerShadow").classList.toggle("vm-btn--primary", (n.shadowBlur || 0) > 0);
+    const gWrap = document.getElementById("objGradWrap");
+    gWrap.style.display = (n.fillType && n.fillType !== "solid") ? "flex" : "none";
+    if (n.gradient && Array.isArray(n.gradient.stops) && n.gradient.stops.length >= 2) {
+      document.getElementById("objGradColor1").value = n.gradient.stops[0].color || "#3b82f6";
+      document.getElementById("objGradColor2").value = n.gradient.stops[1].color || "#8b5cf6";
+      document.getElementById("objGradAngle").value = n.gradient.angle !== undefined ? n.gradient.angle : 135;
+    }
     document.getElementById("objOpacity").value = Math.round((n.opacity !== undefined ? n.opacity : 1) * 100);
     const tWrap = document.getElementById("objTextWrap");
     tWrap.style.display = n.type === "text" ? "flex" : "none";
@@ -584,7 +655,93 @@
   bindProp("objY", v => ({ y: Number(v) || 0 }));
   bindProp("objW", v => ({ width: Math.max(8, Number(v) || 8) }));
   bindProp("objH", v => ({ height: Math.max(8, Number(v) || 8) }));
-  bindProp("objFill", v => ({ fill: v }));
+  bindProp("objFill", v => ({ fill: v, fillType: "solid" }));
+  bindProp("objFillType", v => ({
+    fillType: v,
+    gradient: {
+      type: v === "radial" ? "radial" : "linear",
+      angle: Number(document.getElementById("objGradAngle").value) || 135,
+      stops: [
+        { offset: 0, color: document.getElementById("objGradColor1").value || "#3b82f6" },
+        { offset: 1, color: document.getElementById("objGradColor2").value || "#8b5cf6" },
+      ],
+    },
+  }));
+  const updateGradient = () => {
+    const sel = scene.getSelectedNodes();
+    if (sel.length !== 1) return;
+    const ft = document.getElementById("objFillType").value;
+    scene.updateNode(sel[0].id, {
+      fillType: ft === "solid" ? "linear" : ft,
+      gradient: {
+        type: ft === "radial" ? "radial" : "linear",
+        angle: Number(document.getElementById("objGradAngle").value) || 135,
+        stops: [
+          { offset: 0, color: document.getElementById("objGradColor1").value || "#3b82f6" },
+          { offset: 1, color: document.getElementById("objGradColor2").value || "#8b5cf6" },
+        ],
+      },
+    });
+  };
+  document.getElementById("objGradColor1").oninput = updateGradient;
+  document.getElementById("objGradColor2").oninput = updateGradient;
+  document.getElementById("objGradAngle").oninput = updateGradient;
+  bindProp("objBlendMode", v => ({ blendMode: v }));
+  bindProp("objStrokeDash", v => ({ strokeDash: v }));
+  document.getElementById("btnLayerShadow").onclick = () => {
+    const sel = scene.getSelectedNodes();
+    if (sel.length !== 1) return;
+    const n = sel[0];
+    scene.updateNode(n.id, (n.shadowBlur || 0) > 0
+      ? { shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0 }
+      : { shadowColor: "rgba(0,0,0,0.45)", shadowBlur: 18, shadowOffsetX: 4, shadowOffsetY: 8 });
+  };
+
+  // M12 Swatches & BrandKit Live Sync
+  function renderSwatches(paletteKey) {
+    const grid = document.getElementById("swatchesGrid");
+    grid.textContent = "";
+    const pal = window.StyleSystemEngine.SWATCH_PALETTES[paletteKey] || window.StyleSystemEngine.SWATCH_PALETTES.modern;
+    pal.colors.forEach(hex => {
+      const sw = document.createElement("button");
+      sw.type = "button";
+      sw.title = `Apply ${hex}`;
+      sw.style.cssText = `height:22px; border-radius:4px; border:1px solid var(--vm-border); background:${hex}; cursor:pointer;`;
+      sw.onclick = () => {
+        const sel = scene.getSelectedNodes();
+        if (sel.length) {
+          sel.forEach(n => scene.updateNode(n.id, { fill: hex, fillType: "solid" }));
+        } else {
+          drawTools.config.fill = hex;
+          document.getElementById("drawFill").value = hex;
+        }
+      };
+      grid.appendChild(sw);
+    });
+  }
+  renderSwatches("modern");
+  document.getElementById("paletteSelect").onchange = (e) => renderSwatches(e.target.value);
+
+  window.StyleSystemEngine.fetchBrandKit().then(kit => {
+    if (kit) {
+      if (kit.primary_color && kit.primary_color.startsWith("#")) document.getElementById("brandPrimary").value = kit.primary_color;
+      if (kit.secondary_color && kit.secondary_color.startsWith("#")) document.getElementById("brandSecondary").value = kit.secondary_color;
+    }
+  });
+
+  document.getElementById("btnSyncBrandKit").onclick = async () => {
+    const st = document.getElementById("saveStatus");
+    const primary_color = document.getElementById("brandPrimary").value;
+    const secondary_color = document.getElementById("brandSecondary").value;
+    try {
+      await window.StyleSystemEngine.saveBrandKit({ primary_color, secondary_color });
+      st.style.color = "var(--vm-success)";
+      st.textContent = "✅ BrandKit colors synced to account!";
+    } catch (err) {
+      st.style.color = "#f87171";
+      st.textContent = err.message;
+    }
+  };
   bindProp("objOpacity", v => ({ opacity: Math.max(0, Math.min(1, (Number(v) || 0) / 100)) }));
   bindProp("objText", v => ({ text: v }));
   bindProp("objFontFamily", v => { window.TypographyEngine.loadGoogleFont(v); return { fontFamily: v }; });

@@ -63,15 +63,21 @@
     if (!d) return;
     try {
       const p2d = new Path2D(d);
-      if (node.fill && node.fill !== "transparent" && node.fill !== "none") {
-        ctx.fillStyle = node.fill;
+      const hasFill = (node.fillType && node.fillType !== "solid") || (node.fill && node.fill !== "transparent" && node.fill !== "none");
+      if (hasFill) {
+        ctx.fillStyle = global.StyleSystemEngine ? global.StyleSystemEngine.resolveFillStyle(ctx, node) : node.fill;
         ctx.fill(p2d, node.fillRule === "evenodd" ? "evenodd" : "nonzero");
       }
       if (node.stroke && node.stroke !== "transparent" && node.stroke !== "none" && (node.strokeWidth || 0) > 0) {
-        ctx.strokeStyle = node.stroke;
-        ctx.lineWidth = node.strokeWidth;
-        ctx.lineCap = node.lineCap || "round";
-        ctx.lineJoin = node.lineJoin || "round";
+        ctx.shadowBlur = 0;
+        if (global.StyleSystemEngine) {
+          global.StyleSystemEngine.applyStrokeStyle(ctx, node);
+        } else {
+          ctx.strokeStyle = node.stroke;
+          ctx.lineWidth = node.strokeWidth;
+          ctx.lineCap = node.lineCap || "round";
+          ctx.lineJoin = node.lineJoin || "round";
+        }
         ctx.stroke(p2d);
       }
     } catch {}
@@ -100,16 +106,24 @@
     }
   }
 
-  function _nodeToSvg(n) {
+  function _nodeToSvg(n, defsBucket) {
     if (!n.visible) return "";
     const op = n.opacity !== undefined && n.opacity < 1 ? ` opacity="${Number(n.opacity).toFixed(2)}"` : "";
-    const fill = escapeXml(n.fill && n.fill !== "transparent" ? n.fill : "none");
+    let fill = escapeXml(n.fill && n.fill !== "transparent" ? n.fill : "none");
+    if (global.StyleSystemEngine && defsBucket) {
+      const gdef = global.StyleSystemEngine.buildGradientDefSvg(n);
+      if (gdef) {
+        defsBucket.push(gdef.defMarkup);
+        fill = `url(#${gdef.id})`;
+      }
+    }
+    const dashAttr = global.StyleSystemEngine ? global.StyleSystemEngine.strokeDashSvgAttr(n) : "";
     const stroke = n.stroke && n.stroke !== "transparent" && (n.strokeWidth || 0) > 0
-      ? ` stroke="${escapeXml(n.stroke)}" stroke-width="${Number(n.strokeWidth)}" stroke-linecap="round" stroke-linejoin="round"`
+      ? ` stroke="${escapeXml(n.stroke)}" stroke-width="${Number(n.strokeWidth)}" stroke-linecap="round" stroke-linejoin="round"${dashAttr}`
       : "";
 
     if (n.type === "group") {
-      const inner = (n.children || []).map(_nodeToSvg).join("\n    ");
+      const inner = (n.children || []).map(ch => _nodeToSvg(ch, defsBucket)).join("\n    ");
       return `  <g id="${escapeXml(n.id)}" transform="translate(${n.x}, ${n.y})"${op}>\n    ${inner}\n  </g>`;
     }
     if (n.type === "rect") {
@@ -139,14 +153,17 @@
 
   function exportDocumentToSVG(sceneGraph) {
     const ab = sceneGraph.viewport.artboard;
-    const body = sceneGraph.nodes.map(_nodeToSvg).filter(Boolean).join("\n");
+    const defsBucket = [];
+    const body = sceneGraph.nodes.map(n => _nodeToSvg(n, defsBucket)).filter(Boolean).join("\n");
+    const defsXml = defsBucket.length ? `  <defs>\n${defsBucket.join("\n")}\n  </defs>` : "";
     return [
       `<?xml version="1.0" encoding="UTF-8"?>`,
       `<svg xmlns="http://www.w3.org/2000/svg" width="${ab.width}" height="${ab.height}" viewBox="0 0 ${ab.width} ${ab.height}">`,
+      defsXml,
       `  <rect width="${ab.width}" height="${ab.height}" fill="${escapeXml(ab.background || "#ffffff")}" />`,
       body,
       `</svg>`,
-    ].join("\n");
+    ].filter(Boolean).join("\n");
   }
 
   function importSVGString(svgText, sceneGraph) {

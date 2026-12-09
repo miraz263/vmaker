@@ -1076,3 +1076,86 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(saved["textAlign"], "center")
         self.assertEqual(saved["textStrokeWidth"], 3)
         self.assertIn("নতুন কার্টুন গল্প", saved["text"])
+
+    def test_m12_color_gradient_style_system_and_brandkit_sync(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads StyleSystemEngine and M12 gradient/swatch/BrandKit controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in (
+            "style_system_engine.js",
+            "objFillType",
+            "objGradColor1",
+            "objGradColor2",
+            "objGradAngle",
+            "objStrokeDash",
+            "objBlendMode",
+            "btnLayerShadow",
+            "paletteSelect",
+            "swatchesGrid",
+            "btnSyncBrandKit",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. StyleSystemEngine exports swatches, gradient resolvers, SVG <linearGradient>/<radialGradient> & BrandKit sync
+        st_js = (Path(settings.BASE_DIR) / "static" / "js" / "style_system_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "SWATCH_PALETTES",
+            "GRADIENT_PRESETS",
+            "resolveFillStyle",
+            "applyStrokeStyle",
+            "applyShadowStyle",
+            "buildGradientDefSvg",
+            "fetchBrandKit",
+            "saveBrandKit",
+            "StyleSystemEngine",
+        ):
+            self.assertIn(sym, st_js)
+
+        # 3. VectorGraphicsEngine exports <defs> for SVG gradients
+        vg_js = (Path(settings.BASE_DIR) / "static" / "js" / "vector_graphics_engine.js").read_text(encoding="utf-8")
+        self.assertIn("<defs>", vg_js)
+        self.assertIn("buildGradientDefSvg", vg_js)
+
+        # 4. BrandKit live sync + persisting gradient/dashed/shadow node in PostgreSQL
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m12_styler", "email": "m12@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        bk_save = self.client_a.post(
+            "/api/brand-kit/",
+            {"primary_color": "#0072B2", "secondary_color": "#E69F00"},
+            content_type="application/json",
+        )
+        self.assertEqual(bk_save.status_code, 200)
+        self.assertEqual(bk_save.json()["primary_color"], "#0072B2")
+        self.assertEqual(self.client_a.get("/api/brand-kit/").json()["secondary_color"], "#E69F00")
+
+        p = self.client_a.post("/api/studio/projects/", {"title": "M12 Gradient Card", "scenes": []}, content_type="application/json")
+        pid = p.json()["id"]
+        doc = {
+            "version": 1,
+            "nodes": [
+                {
+                    "id": "grad_rect_1",
+                    "type": "rect",
+                    "name": "Hero Gradient",
+                    "x": 80,
+                    "y": 80,
+                    "width": 500,
+                    "height": 300,
+                    "fillType": "linear",
+                    "gradient": {"type": "linear", "angle": 135, "stops": [{"offset": 0, "color": "#0072B2"}, {"offset": 1, "color": "#E69F00"}]},
+                    "strokeDash": "dashed",
+                    "blendMode": "multiply",
+                    "shadowBlur": 18,
+                }
+            ],
+        }
+        res = self.client_a.patch(f"/api/studio/projects/{pid}/", {"canvas_document": doc}, content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        saved = res.json()["canvas_document"]["nodes"][0]
+        self.assertEqual(saved["fillType"], "linear")
+        self.assertEqual(saved["strokeDash"], "dashed")
+        self.assertEqual(saved["blendMode"], "multiply")
