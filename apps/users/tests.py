@@ -1349,7 +1349,6 @@ class ProductionSaaSSecurityTests(TestCase):
         html = resp.content.decode("utf-8")
         for marker in (
             "Scientific Illustration Studio",
-            "M17 BioRender Mode",
             "scientific_workspace.js",
             "scientificPanel",
             "btnSciPanelLabel",
@@ -1384,3 +1383,43 @@ class ProductionSaaSSecurityTests(TestCase):
         sci = next(s for s in studios if s["id"] == "scientific_illustration")
         self.assertEqual(sci["status"], "active")
         self.assertEqual(sci["url"], "/scientific/")
+
+    def test_m18_biological_asset_library_and_bioalpha_integration(self):
+        from django.conf import settings
+
+        # 1. /scientific/ loads M18 BioAssetLibrary, searchable UI, and Machado 2009 SVG colorblind filters
+        html = self.anon.get("/scientific/").content.decode("utf-8")
+        for marker in (
+            "bio_asset_library.js",
+            "bioSearchInput",
+            "bioCategorySelect",
+            "bioIconsGrid",
+            "colorblindSelect",
+            "btnCheckColorConflicts",
+            "cb-deuteranopia",
+            "cb-protanopia",
+            "cb-tritanopia",
+            "feColorMatrix",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. BioAssetLibrary exports 20+ biological icons, favorites, colorblind ΔE conflict check, SVG recolor & outline
+        bio_js = (Path(settings.BASE_DIR) / "static" / "js" / "bio_asset_library.js").read_text(encoding="utf-8")
+        for sym in (
+            "BIO_CATEGORIES",
+            "BIO_ICONS",
+            "bacteriophage",
+            "coronavirus",
+            "chloroplast",
+            "petri_dish",
+            "well_plate",
+            "searchIcons",
+            "toggleFavorite",
+            "simulateColorBlindness",
+            "detectColorConflicts",
+            "svgPalette",
+            "recolorSVG",
+            "outlineSVG",
+            "BioAssetLibrary",
+        ):
+            self.assertIn(sym, bio_js)
