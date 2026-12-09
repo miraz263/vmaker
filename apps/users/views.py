@@ -3,6 +3,8 @@ from django.utils import timezone
 from django.shortcuts import redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -26,9 +28,16 @@ class RegisterAPIView(APIView):
         email = (request.data.get("email") or "").strip()
         password = request.data.get("password") or ""
 
-        if not username or len(password) < 4:
+        if not username or len(password) < 8:
             return Response(
-                {"error": "ইউজারনেম এবং কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড প্রয়োজন।"},
+                {"error": "ইউজারনেম এবং কমপক্ষে ৮ অক্ষরের শক্তিশালী পাসওয়ার্ড প্রয়োজন।"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        try:
+            validate_password(password)
+        except DjangoValidationError as exc:
+            return Response(
+                {"error": " ".join(exc.messages)},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -112,8 +121,8 @@ class CurrentUserAPIView(APIView):
 class UpgradePlanAPIView(APIView):
     """
     POST /api/billing/upgrade/
-    Updates the authenticated user's subscription tier.
-    Ready to be hooked into SSLCommerz / bKash / Stripe payment webhooks.
+    Admin-only manual subscription override. Regular users must upgrade via
+    verified SSLCommerz payment checkout (/api/billing/checkout/).
     """
     authentication_classes = [CsrfExemptSessionAuthentication]
 
@@ -123,6 +132,11 @@ class UpgradePlanAPIView(APIView):
                 {"error": "প্ল্যান আপগ্রেড করতে আগে লগইন করুন।"},
                 status=status.HTTP_401_UNAUTHORIZED
             )
+        if not (request.user.is_staff or request.user.is_superuser):
+            return Response(
+                {"error": "সরাসরি প্ল্যান পরিবর্তন শুধুমাত্র অ্যাডমিনের জন্য। পেমেন্টের মাধ্যমে আপগ্রেড করতে /api/billing/checkout/ ব্যবহার করুন।"},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
         plan = (request.data.get("plan") or "").strip().lower()
         if plan not in PLAN_CONFIG:
@@ -131,7 +145,12 @@ class UpgradePlanAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        sub = get_or_create_subscription(request.user)
+        target_username = (request.data.get("username") or "").strip()
+        target_user = User.objects.filter(username=target_username).first() if target_username else request.user
+        if not target_user:
+            return Response({"error": "Target user not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        sub = get_or_create_subscription(target_user)
         sub.plan = plan
         sub.renders_used_this_month = 0
         sub.save(update_fields=["plan", "renders_used_this_month", "updated_at"])
@@ -209,14 +228,29 @@ class SSLCommerzCallbackAPIView(APIView):
             return Response({"error": "Transaction not found"}, status=status.HTTP_404_NOT_FOUND)
 
         if event in ("fail", "cancel"):
-            tx.status = "FAILED" if event == "fail" else "CANCELLED"
-            tx.save(update_fields=["status"])
+            if tx.status == "PENDING":
+                tx.status = "FAILED" if event == "fail" else "CANCELLED"
+                tx.save(update_fields=["status"])
             return redirect("/?payment=" + event)
 
         # Verify server-to-server with SSLCommerz
         check = validate_sslcommerz_payment(val_id)
         if not check.get("valid"):
             return Response({"error": "Payment validation failed", "details": check}, status=status.HTTP_400_BAD_REQUEST)
+
+        val_data = check.get("data") or {}
+        validated_tran_id = str(val_data.get("tran_id") or "").strip()
+        validated_currency = str(val_data.get("currency") or "BDT").strip().upper()
+        try:
+            validated_amount = float(val_data.get("amount") or 0)
+        except (TypeError, ValueError):
+            validated_amount = 0.0
+
+        if validated_tran_id != tx.tran_id or validated_currency != tx.currency.upper() or validated_amount < float(tx.amount_bdt):
+            return Response(
+                {"error": "Payment verification mismatch (tran_id/amount/currency)."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         if tx.status != "PAID":
             tx.status = "PAID"

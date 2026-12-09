@@ -1,7 +1,9 @@
 import re
 from django.db import transaction
+from django.db.models import Count
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -13,8 +15,14 @@ from .serializers import ProjectSerializer
 
 
 class ProjectViewSet(ModelViewSet):
-    queryset = Project.objects.all()
     serializer_class = ProjectSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Project.objects.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
 
 
 def _compose_bangla_story_scenes(story_text: str) -> list[dict]:
@@ -66,7 +74,13 @@ def _compose_bangla_story_scenes(story_text: str) -> list[dict]:
         lower = sentence.lower()
 
         # 1. Detect biome
-        if any(w in sentence for w in ["ঘরে", "ঘরের", "ভেতরে", "বিছানা", "পড়ার", "পড়ার", "স্কুল", "কক্ষ", "রান্নাঘর"]):
+        if any(w in sentence for w in ["স্কুল", "বিদ্যালয়", "বিদ্যালয়", "ক্লাস", "পাঠশালা", "শিক্ষক", "school", "classroom"]):
+            biome = "school"
+        elif any(w in sentence for w in ["অফিস", "মিটিং", "ব্যবসা", "কোম্পানি", "চাকরি", "office", "business"]):
+            biome = "office"
+        elif any(w in sentence for w in ["হাসপাতাল", "ডাক্তার", "ক্লিনিক", "রোগী", "চিকিৎসা", "hospital", "clinic"]):
+            biome = "hospital"
+        elif any(w in sentence for w in ["ঘরে", "ঘরের", "ভেতরে", "বিছানা", "পড়ার", "পড়ার", "কক্ষ", "রান্নাঘর"]):
             biome = "home"
         elif any(w in sentence for w in ["রাজা", "রানি", "রানী", "রাজবাড়ি", "রাজবাড়ি", "প্রাসাদ", "দরবার"]):
             biome = "palace"
@@ -183,7 +197,7 @@ def _compose_bangla_story_scenes(story_text: str) -> list[dict]:
 class StudioStoryToScenesAPIView(APIView):
     """
     POST /api/studio/story-to-scenes/
-    Converts raw Bengali story text into structured animated cartoon scenes.
+    Converts raw Bengali/English/Hindi story text into structured animated cartoon scenes.
     """
     def post(self, request):
         story_text = (request.data.get("story_text") or "").strip()
@@ -203,6 +217,128 @@ class StudioStoryToScenesAPIView(APIView):
         )
 
 
+class StudioAIScriptAPIView(APIView):
+    """
+    POST /api/studio/ai-script/
+    Generates a polished moral cartoon script & scenes from a short idea/topic
+    using Gemini / Groq / OpenAI when configured, with a clean offline fallback.
+    """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+    throttle_scope = "tts_preview"
+
+    def post(self, request):
+        import os
+        import urllib.request
+        import json as _json
+
+        idea = (request.data.get("idea") or "").strip()
+        lang = (request.data.get("language") or "bn").strip().lower()
+        if not idea:
+            return Response({"error": "একটি গল্পের বিষয় বা আইডিয়া লিখুন।"}, status=status.HTTP_400_BAD_REQUEST)
+
+        lang_name = {"bn": "Bengali", "en": "English", "hi": "Hindi"}.get(lang, "Bengali")
+        prompt = (
+            f"Write a short, engaging 5-sentence kids moral cartoon story in {lang_name} "
+            f"about: '{idea}'. Keep each sentence clear, visual, and suitable for animation. "
+            f"Return plain story text only without bullet points or markdown."
+        )
+
+        story_text = ""
+        provider = "builtin_template"
+
+        gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+
+        if gemini_key:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}"
+                payload = _json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
+                req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    res_data = _json.loads(resp.read().decode())
+                    story_text = res_data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    provider = "gemini"
+            except Exception:
+                story_text = ""
+
+        if not story_text and groq_key:
+            try:
+                payload = _json.dumps({
+                    "model": "llama-3.3-70b-versatile",
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.7,
+                }).encode()
+                req = urllib.request.Request(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    data=payload,
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {groq_key}"},
+                )
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    res_data = _json.loads(resp.read().decode())
+                    story_text = res_data["choices"][0]["message"]["content"].strip()
+                    provider = "groq"
+            except Exception:
+                story_text = ""
+
+        if not story_text and openai_key:
+            try:
+                payload = _json.dumps({
+                    "model": "gpt-4o-mini",
+                    "messages": [{"role": "user", "content": prompt}],
+                }).encode()
+                req = urllib.request.Request(
+                    "https://api.openai.com/v1/chat/completions",
+                    data=payload,
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {openai_key}"},
+                )
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    res_data = _json.loads(resp.read().decode())
+                    story_text = res_data["choices"][0]["message"]["content"].strip()
+                    provider = "openai"
+            except Exception:
+                story_text = ""
+
+        if not story_text:
+            if lang == "en":
+                story_text = (
+                    f"One bright morning in a peaceful village, a young boy began a wonderful journey about {idea}. "
+                    f"Along the sparkling river, he met a wise elder who shared a valuable secret. "
+                    f"When dark rain clouds arrived, the boy stayed brave and helped a little bird find shelter. "
+                    f"Soon the sun shone again and everyone celebrated his kindness with a bright gift. "
+                    f"That day he learned that honesty and kindness always bring true happiness."
+                )
+            elif lang == "hi":
+                story_text = (
+                    f"एक सुंदर सुबह गाँव में एक छोटे लड़के ने {idea} की नई कहानी शुरू की। "
+                    f"नदी के किनारे उसे एक बुद्धिमान दादा मिले जिन्होंने उसे अच्छी सीख दी। "
+                    f"तेज़ बारिश आने पर उसने हिम्मत दिखाई और एक छोटी चिड़िया की मदद की। "
+                    f"जल्द ही धूप निकली और सबने खुश होकर उसे एक सुंदर उपहार दिया। "
+                    f"उस दिन उसने सीखा कि सच्चाई और दयालुता से हमेशा जीत होती है।"
+                )
+            else:
+                story_text = (
+                    f"এক সুন্দর সকাল বেলা সবুজ গ্রামে {idea} নিয়ে শুরু হলো এক অসাধারণ গল্প। "
+                    f"নদীর ধারে হাঁটতে হাঁটতে ছোট্ট খোকা একজন বিজ্ঞ দাদুর সাথে দেখা করল। "
+                    f"হঠাৎ আকাশে কালো মেঘ করে ঝড়-বৃষ্টি শুরু হলে খোকা সাহস করে একটি ছোট্ট পাখিকে আশ্রয় দিল। "
+                    f"বৃষ্টি থামার পর রোদ উঠল এবং দাদু খুশি হয়ে খোকাকে একটি সুন্দর উপহার দিলেন। "
+                    f"সেদিন সবাই বুঝল, সততা, সাহস ও দয়া মানুষকে সবসময় বড় করে তোলে।"
+                )
+
+        scenes = _compose_bangla_story_scenes(story_text)
+        return Response(
+            {
+                "idea": idea,
+                "language": lang,
+                "provider": provider,
+                "story_text": story_text,
+                "scene_count": len(scenes),
+                "scenes": scenes,
+            },
+            status=status.HTTP_200_OK
+        )
+
+
 class StudioProjectListSaveAPIView(APIView):
     """
     GET /api/studio/projects/ -> list saved studio projects scoped strictly to owner
@@ -212,18 +348,22 @@ class StudioProjectListSaveAPIView(APIView):
 
     def get(self, request):
         if request.user.is_authenticated:
-            projects = Project.objects.filter(owner=request.user)[:30]
+            projects = Project.objects.filter(owner=request.user).annotate(scene_count_val=Count("scenes"))[:30]
         else:
-            projects = Project.objects.filter(owner__isnull=True)[:30]
+            projects = Project.objects.filter(owner__isnull=True).annotate(scene_count_val=Count("scenes"))[:30]
+        project_ids = [p.id for p in projects]
+        latest_urls = {}
+        for job in RenderJob.objects.filter(project_id__in=project_ids, status="COMPLETED").order_by("project_id", "-created_at"):
+            if job.project_id not in latest_urls:
+                latest_urls[job.project_id] = job.video_url
         items = []
         for p in projects:
-            latest_job = RenderJob.objects.filter(project=p, status="COMPLETED").first()
             items.append({
                 "id": p.id,
                 "title": p.title,
-                "scene_count": p.scenes.count(),
+                "scene_count": p.scene_count_val,
                 "settings": p.settings_json or {},
-                "latest_video_url": latest_job.video_url if latest_job else "",
+                "latest_video_url": latest_urls.get(p.id, ""),
                 "updated_at": p.updated_at.isoformat() if p.updated_at else p.created_at.isoformat(),
             })
         return Response(items, status=status.HTTP_200_OK)

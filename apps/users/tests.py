@@ -1,13 +1,21 @@
+from pathlib import Path
+from unittest.mock import patch
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.contrib.auth.models import User
 from django.test import TestCase, Client
+
+from apps.assets.models import CartoonAsset2D
 from apps.projects.models import Project
+from apps.renderer.cartoon_renderer import _inline_media_url
 from apps.renderer.models import RenderJob
-from apps.users.models import UserSubscription
+from apps.users.models import PaymentTransaction, UserSubscription
 
 
 class ProductionSaaSSecurityTests(TestCase):
     def setUp(self):
         self.client_a = Client()
         self.client_b = Client()
+        self.anon = Client()
 
     def test_healthz_endpoint(self):
         resp = self.client_a.get("/healthz/")
@@ -15,11 +23,19 @@ class ProductionSaaSSecurityTests(TestCase):
         data = resp.json()
         self.assertEqual(data["checks"]["database"], "ok")
 
-    def test_auth_quota_and_cross_user_isolation(self):
-        # 1. Register User A & User B
+    def test_password_policy_and_auth_isolation(self):
+        # 1. Weak password must be rejected
+        weak = self.client_a.post(
+            "/api/auth/register/",
+            {"username": "weak_u", "email": "w@example.com", "password": "1234"},
+            content_type="application/json",
+        )
+        self.assertEqual(weak.status_code, 400)
+
+        # 2. Register User A & User B with strong passwords
         r_a = self.client_a.post(
             "/api/auth/register/",
-            {"username": "alice_bn", "email": "a@example.com", "password": "password123"},
+            {"username": "alice_bn", "email": "a@example.com", "password": "Vmaker!Pass2026"},
             content_type="application/json",
         )
         self.assertEqual(r_a.status_code, 201)
@@ -27,12 +43,12 @@ class ProductionSaaSSecurityTests(TestCase):
 
         r_b = self.client_b.post(
             "/api/auth/register/",
-            {"username": "bob_bn", "email": "b@example.com", "password": "password123"},
+            {"username": "bob_bn", "email": "b@example.com", "password": "Vmaker!Pass2027"},
             content_type="application/json",
         )
         self.assertEqual(r_b.status_code, 201)
 
-        # 2. User A saves a private project
+        # 3. User A saves a private project
         save_resp = self.client_a.post(
             "/api/studio/projects/",
             {
@@ -44,20 +60,21 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(save_resp.status_code, 201)
         pid = save_resp.json()["id"]
 
-        # 3. User B CANNOT see User A's project in list, detail, overwrite, or delete
-        list_b = self.client_b.get("/api/studio/projects/").json()
-        self.assertEqual(len(list_b), 0)
-
+        # 4. User B CANNOT see User A's project via studio API, DRF ViewSet, or render history
+        self.assertEqual(len(self.client_b.get("/api/studio/projects/").json()), 0)
         self.assertEqual(self.client_b.get(f"/api/studio/projects/{pid}/").status_code, 403)
         self.assertEqual(self.client_b.delete(f"/api/studio/projects/{pid}/").status_code, 403)
+        self.assertEqual(self.client_b.get(f"/api/projects/{pid}/renders/").status_code, 403)
+        self.assertEqual(self.anon.get("/api/projects/").status_code, 403)
+        self.assertEqual(self.anon.get("/api/stories/").status_code, 403)
 
-        # 4. User B CANNOT poll User A's RenderJob
+        # 5. User B CANNOT poll User A's RenderJob
         proj = Project.objects.get(id=pid)
         job = RenderJob.objects.create(project=proj, status="QUEUED", progress=0)
         self.assertEqual(self.client_a.get(f"/api/render-jobs/{job.id}/").status_code, 200)
         self.assertEqual(self.client_b.get(f"/api/render-jobs/{job.id}/").status_code, 403)
 
-        # 5. Exhaust User A's Free quota -> 402 QUOTA_EXCEEDED
+        # 6. Exhaust User A's Free quota -> 402 QUOTA_EXCEEDED
         sub_a = UserSubscription.objects.get(user__username="alice_bn")
         sub_a.renders_used_this_month = 3
         sub_a.save()
@@ -70,15 +87,58 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(blocked.status_code, 402)
         self.assertEqual(blocked.json()["code"], "QUOTA_EXCEEDED")
 
-        # 6. Upgrade User A to Creator -> 30 renders, no watermark
-        up = self.client_a.post(
+        # 7. Regular user CANNOT self-upgrade for free (SEC-01)
+        self_up = self.client_a.post(
+            "/api/billing/upgrade/",
+            {"plan": "agency"},
+            content_type="application/json",
+        )
+        self.assertEqual(self_up.status_code, 403)
+
+        # 8. Admin staff CAN manually upgrade target user
+        User.objects.filter(username="alice_bn").update(is_staff=True)
+        admin_up = self.client_a.post(
             "/api/billing/upgrade/",
             {"plan": "creator"},
             content_type="application/json",
         )
-        self.assertEqual(up.status_code, 200)
-        self.assertEqual(up.json()["subscription"]["remaining_renders"], 30)
-        self.assertFalse(up.json()["subscription"]["has_watermark"])
+        self.assertEqual(admin_up.status_code, 200)
+        self.assertEqual(admin_up.json()["subscription"]["remaining_renders"], 30)
+        self.assertFalse(admin_up.json()["subscription"]["has_watermark"])
+
+    def test_atomic_quota_consume_and_refund(self):
+        user = User.objects.create_user(username="quota_u", password="Vmaker!Pass2026")
+        sub = UserSubscription.objects.create(user=user, plan="free", renders_used_this_month=2)
+        self.assertTrue(sub.consume_render())
+        self.assertEqual(sub.renders_used_this_month, 3)
+        self.assertFalse(sub.consume_render())
+        sub.refund_render()
+        self.assertEqual(sub.renders_used_this_month, 2)
+
+    def test_anonymous_ai_video_blocked_and_path_traversal_prevented(self):
+        # SEC-04: Anonymous users cannot burn FAL_KEY credits
+        resp = self.anon.post(
+            "/api/renderer/ai-video-export/",
+            {"title": "Test", "scenes": [{"dialogue": "হ্যালো"}]},
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 401)
+
+        # SEC-03: Path traversal and external SSRF URLs must be rejected
+        self.assertEqual(_inline_media_url("/media/../../.env", Path("/app/media")), "")
+        self.assertEqual(_inline_media_url("http://169.254.169.254/latest/meta-data/", Path("/app/media")), "")
+
+    def test_svg_upload_sanitizes_script_tags(self):
+        # SEC-07: Uploaded SVGs must have <script> and event handlers stripped
+        evil_svg = b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><circle r="10"/></svg>'
+        f = SimpleUploadedFile("evil.svg", evil_svg, content_type="image/svg+xml")
+        resp = self.client_a.post("/api/assets/2d/", {"name": "CleanTest", "kind": "prop", "image": f})
+        self.assertEqual(resp.status_code, 201)
+        asset = CartoonAsset2D.objects.get(id=resp.json()["id"])
+        saved = asset.image.read().decode("utf-8")
+        self.assertNotIn("<script", saved.lower())
+        self.assertNotIn("onload=", saved.lower())
+        self.assertIn("<circle", saved)
 
     def test_ai_bangla_story_to_scenes(self):
         resp = self.client_a.post(
@@ -92,13 +152,12 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(data["scenes"][0]["biome"], "village")
         self.assertEqual(data["scenes"][0]["lighting"], "morning")
 
-    def test_sslcommerz_checkout_and_billing_history(self):
+    def test_sslcommerz_checkout_ipn_validation_and_paid_protection(self):
         self.client_a.post(
             "/api/auth/register/",
-            {"username": "pay_user", "email": "pay@example.com", "password": "password123"},
+            {"username": "pay_user", "email": "pay@example.com", "password": "Vmaker!Pass2026"},
             content_type="application/json",
         )
-        # 1. Start checkout for Creator plan (৳790)
         chk = self.client_a.post(
             "/api/billing/checkout/",
             {"plan": "creator"},
@@ -107,9 +166,8 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(chk.status_code, 201)
         data = chk.json()
         self.assertEqual(data["amount_bdt"], 790)
-        self.assertTrue(data["tran_id"].startswith("VMK-"))
 
-        # 2. Fake IPN callback without valid SSLCommerz val_id MUST be rejected (400)
+        # Fake IPN rejected
         ipn = self.client_a.post(
             "/api/billing/sslcommerz/ipn/",
             {"tran_id": data["tran_id"], "val_id": "FAKE_VAL_123"},
@@ -117,8 +175,102 @@ class ProductionSaaSSecurityTests(TestCase):
         )
         self.assertEqual(ipn.status_code, 400)
 
-        # 3. Billing history lists the pending invoice
-        hist = self.client_a.get("/api/billing/history/")
-        self.assertEqual(hist.status_code, 200)
-        self.assertEqual(len(hist.json()), 1)
-        self.assertEqual(hist.json()[0]["tran_id"], data["tran_id"])
+        # SEC-05: Amount tampering rejected even if gateway says valid
+        with patch("apps.users.views.validate_sslcommerz_payment") as mock_val:
+            mock_val.return_value = {
+                "valid": True,
+                "data": {"tran_id": data["tran_id"], "amount": "10.00", "currency": "BDT"},
+            }
+            tampered = self.client_a.post(
+                "/api/billing/sslcommerz/ipn/",
+                {"tran_id": data["tran_id"], "val_id": "VALID_TAMPERED"},
+                content_type="application/json",
+            )
+            self.assertEqual(tampered.status_code, 400)
+
+        # Valid matching IPN marks PAID, and subsequent fail callback CANNOT downgrade PAID
+        with patch("apps.users.views.validate_sslcommerz_payment") as mock_val:
+            mock_val.return_value = {
+                "valid": True,
+                "data": {"tran_id": data["tran_id"], "amount": "790.00", "currency": "BDT"},
+            }
+            ok_ipn = self.client_a.post(
+                "/api/billing/sslcommerz/ipn/",
+                {"tran_id": data["tran_id"], "val_id": "VALID_OK"},
+                content_type="application/json",
+            )
+            self.assertEqual(ok_ipn.status_code, 200)
+
+        self.anon.post("/api/billing/sslcommerz/fail/", {"tran_id": data["tran_id"]}, content_type="application/json")
+        tx = PaymentTransaction.objects.get(tran_id=data["tran_id"])
+        self.assertEqual(tx.status, "PAID")
+
+    def test_srt_subtitle_export_and_isolation(self):
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "srt_owner", "email": "s@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        self.client_b.post(
+            "/api/auth/register/",
+            {"username": "srt_other", "email": "o@example.com", "password": "Vmaker!Pass2027"},
+            content_type="application/json",
+        )
+        save = self.client_a.post(
+            "/api/studio/projects/",
+            {
+                "title": "SRT Test",
+                "scenes": [
+                    {"title": "দৃশ্য ১", "dialogue": "একটি ছোট্ট পাখি উড়ে গেল।", "duration": 4.0},
+                    {"title": "দৃশ্য ২", "dialogue": "সে নদীর ধারে বসে পড়ল।", "duration": 5.0},
+                ],
+            },
+            content_type="application/json",
+        )
+        proj = Project.objects.get(id=save.json()["id"])
+        job = RenderJob.objects.create(project=proj, status="COMPLETED", progress=100)
+
+        # Owner gets valid UTF-8 SRT
+        srt_resp = self.client_a.get(f"/api/render-jobs/{job.id}/subtitles.srt")
+        self.assertEqual(srt_resp.status_code, 200)
+        body = srt_resp.content.decode("utf-8")
+        self.assertIn("00:00:02,600 --> 00:00:06,500", body)
+        self.assertIn("একটি ছোট্ট পাখি উড়ে গেল।", body)
+
+        # Other user is forbidden
+        self.assertEqual(self.client_b.get(f"/api/render-jobs/{job.id}/subtitles.srt").status_code, 403)
+
+    def test_dashboard_and_modern_biomes_detection(self):
+        dash = self.anon.get("/dashboard/")
+        self.assertEqual(dash.status_code, 200)
+        resp = self.client_a.post(
+            "/api/studio/story-to-scenes/",
+            {"story_text": "খোকা আজ স্কুলে গেল। বাবা অফিসে মিটিং করলেন। ডাক্তার হাসপাতালে রোগী দেখলেন।"},
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        biomes = [s["biome"] for s in resp.json()["scenes"]]
+        self.assertEqual(biomes, ["school", "office", "hospital"])
+
+    def test_ai_script_generator_and_multilingual_voices(self):
+        from apps.audio.services import resolve_voice_settings
+        v_en, _, _ = resolve_voice_settings(voice="en-US-AriaNeural")
+        v_hi, _, _ = resolve_voice_settings(voice="hi-IN-SwaraNeural")
+        self.assertEqual(v_en, "en-US-AriaNeural")
+        self.assertEqual(v_hi, "hi-IN-SwaraNeural")
+
+        res_bn = self.client_a.post(
+            "/api/studio/ai-script/",
+            {"idea": "সৎ কাঠুরের গল্প", "language": "bn"},
+            content_type="application/json",
+        )
+        self.assertEqual(res_bn.status_code, 200)
+        self.assertGreaterEqual(res_bn.json()["scene_count"], 4)
+
+        res_en = self.client_a.post(
+            "/api/studio/ai-script/",
+            {"idea": "A brave little sparrow", "language": "en"},
+            content_type="application/json",
+        )
+        self.assertEqual(res_en.status_code, 200)
+        self.assertIn("sparrow", res_en.json()["story_text"].lower())

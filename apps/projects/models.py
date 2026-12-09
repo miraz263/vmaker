@@ -14,6 +14,9 @@ class Project(models.Model):
 
     class Meta:
         ordering = ["-updated_at", "-created_at"]
+        indexes = [
+            models.Index(fields=["owner", "-updated_at"], name="idx_proj_owner_updated"),
+        ]
 
     def __str__(self):
         return self.title

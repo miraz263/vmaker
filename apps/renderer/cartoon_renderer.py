@@ -18,19 +18,24 @@ RESOLUTION_MAP = {
 
 
 def _inline_media_url(url: str, media_root: Optional[Path], media_url: str = "/media/") -> str:
-    """Convert local /media/... image URL to base64 data URI for offline Playwright rendering."""
+    """Convert local /media/... image URL to base64 data URI for offline Playwright rendering.
+    Strictly enforces path-containment inside media_root to prevent path traversal."""
     if not url or url.startswith("data:") or not media_root:
         return url
     if url.startswith(media_url):
         rel = url[len(media_url):].lstrip("/")
-        abs_path = media_root / rel
+        root_resolved = Path(media_root).resolve()
+        abs_path = (root_resolved / rel).resolve()
+        if not abs_path.is_relative_to(root_resolved):
+            return ""
         if abs_path.exists() and abs_path.is_file():
             mime, _ = mimetypes.guess_type(str(abs_path))
             if not mime:
                 mime = "image/svg+xml" if abs_path.suffix.lower() == ".svg" else "image/png"
             b64 = base64.b64encode(abs_path.read_bytes()).decode("ascii")
             return f"data:{mime};base64,{b64}"
-    return url
+        return ""
+    return ""
 
 
 BGM_EXPRESSIONS = {
@@ -280,7 +285,7 @@ def render_cartoon_mp4(
     # Inline 2D storybook backgrounds (supports .png or .svg) as base64 data URIs
     biome_bgs = {}
     bgs_dir = base_dir / "static" / "backgrounds"
-    for biome_key in ("forest", "village", "river", "palace", "home"):
+    for biome_key in ("forest", "village", "river", "palace", "home", "school", "office", "hospital"):
         for ext, mime in ((".png", "image/png"), (".svg", "image/svg+xml")):
             bg_file = bgs_dir / f"{biome_key}_storybook{ext}"
             if bg_file.exists():

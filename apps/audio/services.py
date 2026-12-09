@@ -8,10 +8,15 @@ except ImportError:
     settings = None
 
 BENGALI_VOICES = {
-    "bn-BD-NabanitaNeural": {"name": "Nabanita", "gender": "female", "region": "Bangladesh"},
-    "bn-BD-PradeepNeural": {"name": "Pradeep", "gender": "male", "region": "Bangladesh"},
-    "bn-IN-TanishaaNeural": {"name": "Tanishaa", "gender": "female", "region": "India"},
-    "bn-IN-BashkarNeural": {"name": "Bashkar", "gender": "male", "region": "India"},
+    "bn-BD-NabanitaNeural": {"name": "Nabanita", "gender": "female", "region": "Bangladesh", "lang": "bn"},
+    "bn-BD-PradeepNeural": {"name": "Pradeep", "gender": "male", "region": "Bangladesh", "lang": "bn"},
+    "bn-IN-TanishaaNeural": {"name": "Tanishaa", "gender": "female", "region": "India", "lang": "bn"},
+    "bn-IN-BashkarNeural": {"name": "Bashkar", "gender": "male", "region": "India", "lang": "bn"},
+    "en-US-AriaNeural": {"name": "Aria", "gender": "female", "region": "United States", "lang": "en"},
+    "en-US-GuyNeural": {"name": "Guy", "gender": "male", "region": "United States", "lang": "en"},
+    "en-GB-SoniaNeural": {"name": "Sonia", "gender": "female", "region": "United Kingdom", "lang": "en"},
+    "hi-IN-SwaraNeural": {"name": "Swara", "gender": "female", "region": "India", "lang": "hi"},
+    "hi-IN-MadhurNeural": {"name": "Madhur", "gender": "male", "region": "India", "lang": "hi"},
 }
 
 CHARACTER_VOICE_PROFILES = {
@@ -24,6 +29,10 @@ CHARACTER_VOICE_PROFILES = {
     "tiger":           {"label": "বাঘ মামা (গম্ভীর কণ্ঠ)",              "voice": "bn-BD-PradeepNeural",  "rate": "-6%", "pitch": "-6Hz"},
     "boy":             {"label": "ছোট খোকা (শিশু কণ্ঠ)",                "voice": "bn-IN-TanishaaNeural", "rate": "+2%", "pitch": "+5Hz"},
     "girl":            {"label": "ছোট খুকি (মিষ্টি শিশু কণ্ঠ)",         "voice": "bn-BD-NabanitaNeural", "rate": "+2%", "pitch": "+6Hz"},
+    "en_female":       {"label": "English Narrator (Aria - US)",         "voice": "en-US-AriaNeural",     "rate": "-2%", "pitch": "+0Hz"},
+    "en_male":         {"label": "English Narrator (Guy - US)",          "voice": "en-US-GuyNeural",      "rate": "-2%", "pitch": "+0Hz"},
+    "hi_female":       {"label": "Hindi Narrator (Swara - IN)",          "voice": "hi-IN-SwaraNeural",    "rate": "-2%", "pitch": "+0Hz"},
+    "hi_male":         {"label": "Hindi Narrator (Madhur - IN)",         "voice": "hi-IN-MadhurNeural",   "rate": "-2%", "pitch": "+0Hz"},
 }
 
 DEFAULT_VOICE = "bn-BD-NabanitaNeural"

@@ -218,11 +218,25 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # --------------------------------------------------
+# Shared Redis Cache (for multi-worker DRF throttling & sessions)
+# --------------------------------------------------
+_REDIS_CACHE_URL = os.getenv('REDIS_CACHE_URL', '')
+if _REDIS_CACHE_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': _REDIS_CACHE_URL,
+        }
+    }
+
+# --------------------------------------------------
 # Celery
 # --------------------------------------------------
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
 
 
 # --------------------------------------------------
@@ -231,11 +245,6 @@ CELERY_TASK_SERIALIZER = 'json'
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 TEMPLATES[0]["DIRS"] = [BASE_DIR / "templates"]
-
-STATIC_URL = "/static/"
-STATICFILES_DIRS = [
-    BASE_DIR / "static"
-]
 
 
 

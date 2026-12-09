@@ -110,6 +110,7 @@ textarea { min-height: 190px; resize: vertical; line-height: 1.65; }
     <span class="badge">SIMPLE MODE</span>
   </div>
   <div class="adv-links">
+    <a href="/dashboard/">📁 Dashboard</a>
     <a href="/studio/">2D Pro Editor</a>
     <a href="/studio-3d/">3D Studio</a>
   </div>
@@ -122,8 +123,11 @@ textarea { min-height: 190px; resize: vertical; line-height: 1.65; }
 
 <div class="box">
   <div>
-    <label for="storyTitle">গল্পের নাম (Title)</label>
-    <input type="text" id="storyTitle" value="কচ্ছপের জয়" placeholder="যেমন: কচ্ছপের জয়">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <label for="storyTitle" style="margin-bottom:0;">গল্পের নাম বা আইডিয়া (Title / AI Topic)</label>
+      <button type="button" id="btnAiWriteStory" style="background:#7c3aed; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;">✨ AI দিয়ে গল্প লিখুন</button>
+    </div>
+    <input type="text" id="storyTitle" value="কচ্ছপের জয়" placeholder="যেমন: সৎ কাঠুরে, বা ইংরেজি আইডিয়া" style="margin-top:6px;">
   </div>
 
   <div>
@@ -150,10 +154,14 @@ textarea { min-height: 190px; resize: vertical; line-height: 1.65; }
 
   <div class="row">
     <div>
-      <label for="voiceSelect">বাংলা ভয়েস</label>
+      <label for="voiceSelect">ভয়েস ও ভাষা (Bangla / English / Hindi)</label>
       <select id="voiceSelect">
-        <option value="bn-BD-NabanitaNeural">🎭 অটো মাল্টি-ভয়েস (নবনিতা + চরিত্রের কণ্ঠ)</option>
-        <option value="bn-BD-PradeepNeural">🎙️ প্রদীপ (গম্ভীর গল্পকার কণ্ঠ)</option>
+        <option value="bn-BD-NabanitaNeural">🇧🇩 বাংলা — নবনিতা (অটো মাল্টি-ভয়েস)</option>
+        <option value="bn-BD-PradeepNeural">🇧🇩 বাংলা — প্রদীপ (গম্ভীর গল্পকার)</option>
+        <option value="en-US-AriaNeural">🇺🇸 English — Aria (Storyteller Female)</option>
+        <option value="en-US-GuyNeural">🇺🇸 English — Guy (Storyteller Male)</option>
+        <option value="hi-IN-SwaraNeural">🇮🇳 हिन्दी — Swara (Female)</option>
+        <option value="hi-IN-MadhurNeural">🇮🇳 हिन्दी — Madhur (Male)</option>
       </select>
     </div>
     <div>
@@ -161,14 +169,17 @@ textarea { min-height: 190px; resize: vertical; line-height: 1.65; }
       <select id="bgmSelect">
         <option value="auto">🎵 অটো মুড (গল্প অনুযায়ী)</option>
         <option value="storybook_flute">🪈 স্টোরিবুক বাঁশি (শান্ত ও মিষ্টি)</option>
-        <option value="happy_adventure">🎉 হ্যাপি অ্যাডভেঞ্চার (আনন্দদায়ক)</option>
+        <option value="happy_playful">🎉 হ্যাপি অ্যাডভেঞ্চার (আনন্দদায়ক)</option>
         <option value="suspense_forest">🌧️ সাসপেন্স ও ঝড় (নাটকীয়)</option>
         <option value="none">🔇 মিউজিক ছাড়া</option>
       </select>
     </div>
   </div>
 
-  <button class="cta" id="btnCreateVideo">🚀 কার্টুন ভিডিও তৈরি করুন (Create Video)</button>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="cta" id="btnCreateVideo" style="flex:1; min-width:220px;">🚀 কার্টুন ভিডিও তৈরি করুন (Create Video)</button>
+    <button type="button" id="btnOpenProEditor" style="background:#1e293b; color:#e2e8f0; border:1px solid #475569; border-radius:12px; padding:14px 18px; font-weight:700; font-size:15px; cursor:pointer;">🎨 Pro Editor-এ এডিট করুন</button>
+  </div>
 
   <div class="progress-card" id="progressCard">
     <div class="status-text" id="statusText">✨ গল্প বিশ্লেষণ করে দৃশ্য তৈরি হচ্ছে...</div>
@@ -177,9 +188,11 @@ textarea { min-height: 190px; resize: vertical; line-height: 1.65; }
 
   <div class="result-card" id="resultCard">
     <video id="resultVideo" controls></video>
-    <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
-      <a id="downloadLink" class="dl-btn" href="#" download>⬇️ 1080p MP4 ভিডিও ডাউনলোড করুন</a>
-      <button type="button" id="thumbDlBtn" class="dl-btn" style="background:#7c3aed; border:none; cursor:pointer;">🖼️ YouTube থাম্বনেইল ডাউনলোড (PNG)</button>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+      <a id="downloadLink" class="dl-btn" href="#" download>⬇️ MP4 ভিডিও ডাউনলোড</a>
+      <a id="srtLink" class="dl-btn" style="background:#0284c7;" href="#" download>📄 SRT সাবটাইটেল</a>
+      <a id="gifLink" class="dl-btn" style="background:#d97706;" href="#" download>🎞️ GIF ডাউনলোড</a>
+      <button type="button" id="thumbDlBtn" class="dl-btn" style="background:#7c3aed; border:none; cursor:pointer;">🖼️ YouTube থাম্বনেইল (PNG)</button>
     </div>
     <canvas id="thumbCanvas" width="1280" height="720" style="display:none;"></canvas>
   </div>
@@ -194,10 +207,69 @@ const statusText = document.getElementById("statusText");
 const resultCard = document.getElementById("resultCard");
 const resultVideo = document.getElementById("resultVideo");
 const downloadLink = document.getElementById("downloadLink");
+const srtLink = document.getElementById("srtLink");
+const gifLink = document.getElementById("gifLink");
+const btnOpenProEditor = document.getElementById("btnOpenProEditor");
+const btnAiWriteStory = document.getElementById("btnAiWriteStory");
 const thumbDlBtn = document.getElementById("thumbDlBtn");
+
+btnAiWriteStory.onclick = async () => {
+  const idea = document.getElementById("storyTitle").value.trim();
+  if (!idea) { alert("আগে ওপরের বক্সে গল্পের নাম বা আইডিয়া লিখুন!"); return; }
+  const voiceVal = document.getElementById("voiceSelect").value;
+  const lang = voiceVal.startsWith("en-") ? "en" : voiceVal.startsWith("hi-") ? "hi" : "bn";
+  btnAiWriteStory.disabled = true;
+  btnAiWriteStory.innerText = "⏳ AI লিখছে...";
+  try {
+    const res = await fetch("/api/studio/ai-script/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idea, language: lang })
+    }).then(r => r.json());
+    if (res.story_text) {
+      document.getElementById("storyText").value = res.story_text;
+    } else {
+      alert(res.error || "গল্প তৈরি করা যায়নি।");
+    }
+  } catch (e) {
+    alert("Error: " + e);
+  } finally {
+    btnAiWriteStory.disabled = false;
+    btnAiWriteStory.innerText = "✨ AI দিয়ে গল্প লিখুন";
+  }
+};
 const thumbCanvas = document.getElementById("thumbCanvas");
 let lastThumbTitle = "বাংলা কার্টুন গল্প";
 let lastThumbScene = null;
+
+btnOpenProEditor.onclick = async () => {
+  const title = document.getElementById("storyTitle").value.trim() || "বাংলা কার্টুন গল্প";
+  const storyText = document.getElementById("storyText").value.trim();
+  if (!storyText) { alert("দয়া করে আগে একটি বাংলা গল্প পেস্ট করুন!"); return; }
+  btnOpenProEditor.disabled = true;
+  btnOpenProEditor.innerText = "⏳ দৃশ্য তৈরি হচ্ছে...";
+  try {
+    const scRes = await fetch("/api/studio/story-to-scenes/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ story_text: storyText })
+    }).then(r => r.json());
+    if (scRes.scenes && scRes.scenes.length) {
+      localStorage.setItem("vmaker_handoff_draft", JSON.stringify({
+        title: title,
+        scenes: scRes.scenes,
+        aspectRatio: document.getElementById("formatSelect").value,
+        voice: document.getElementById("voiceSelect").value
+      }));
+      window.location.href = "/studio/";
+    }
+  } catch (e) {
+    alert("Error: " + e);
+  } finally {
+    btnOpenProEditor.disabled = false;
+    btnOpenProEditor.innerText = "🎨 Pro Editor-এ এডিট করুন";
+  }
+};
 
 thumbDlBtn.onclick = async () => {
   if (!window.CartoonStage) return;
@@ -249,7 +321,7 @@ btn.onclick = async () => {
     if (chosenBgm === "auto") {
       const hasRain = scRes.scenes.some(s => s.weather === "rain" || s.emotion === "scared");
       const hasHappy = scRes.scenes.some(s => s.emotion === "happy" || (s.chars || []).some(c => c.action === "celebrate"));
-      chosenBgm = hasRain ? "suspense_forest" : hasHappy ? "happy_adventure" : "storybook_flute";
+      chosenBgm = hasRain ? "suspense_forest" : hasHappy ? "happy_playful" : "storybook_flute";
     }
 
     progressFill.style.width = "18%";
@@ -292,6 +364,8 @@ btn.onclick = async () => {
           statusText.innerHTML = `<span style="color:#10b981;">✅ আপনার 1080p বাংলা কার্টুন ভিডিও সম্পূর্ণ তৈরি!</span>`;
           resultVideo.src = job.video_url;
           downloadLink.href = job.video_url;
+          srtLink.href = `/api/render-jobs/${expRes.job_id}/subtitles.srt`;
+          gifLink.href = `/api/render-jobs/${expRes.job_id}/export.gif`;
           resultCard.style.display = "flex";
           btn.disabled = false;
           btn.innerText = "🚀 আরেকটি কার্টুন ভিডিও তৈরি করুন";

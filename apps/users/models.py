@@ -1,4 +1,5 @@
-from django.db import models
+from django.db import models, transaction
+from django.db.models import F
 from django.contrib.auth.models import User
 from django.utils import timezone
 
@@ -73,10 +74,30 @@ class UserSubscription(models.Model):
     def max_resolution(self) -> str:
         return str(self.config["max_resolution"])
 
-    def consume_render(self):
-        self._reset_if_new_month()
-        self.renders_used_this_month += 1
-        self.save(update_fields=["renders_used_this_month", "updated_at"])
+    def consume_render(self) -> bool:
+        """Atomically consume 1 render credit under row-level lock to prevent race conditions."""
+        with transaction.atomic():
+            locked = UserSubscription.objects.select_for_update().get(pk=self.pk)
+            locked._reset_if_new_month()
+            if locked.renders_used_this_month >= locked.monthly_limit:
+                return False
+            UserSubscription.objects.filter(pk=self.pk).update(
+                renders_used_this_month=F("renders_used_this_month") + 1,
+                updated_at=timezone.now(),
+            )
+            self.refresh_from_db(fields=["renders_used_this_month", "updated_at"])
+            return True
+
+    def refund_render(self):
+        """Atomically refund 1 render credit when a background render fails."""
+        with transaction.atomic():
+            locked = UserSubscription.objects.select_for_update().get(pk=self.pk)
+            if locked.renders_used_this_month > 0:
+                UserSubscription.objects.filter(pk=self.pk).update(
+                    renders_used_this_month=F("renders_used_this_month") - 1,
+                    updated_at=timezone.now(),
+                )
+                self.refresh_from_db(fields=["renders_used_this_month", "updated_at"])
 
     def to_dict(self) -> dict:
         return {

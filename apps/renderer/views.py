@@ -19,6 +19,7 @@ class ConvertWebmToMp4APIView(APIView):
     into a YouTube/mobile-ready H.264 + AAC MP4 file via FFmpeg.
     """
     authentication_classes = [CsrfExemptSessionAuthentication]
+    throttle_scope = "render"
 
     def post(self, request):
         import os, uuid, tempfile, subprocess
@@ -74,6 +75,17 @@ class ExportAI3DVideoAPIView(APIView):
 
     def post(self, request):
         import os
+        if not request.user.is_authenticated:
+            return Response(
+                {"error": "AI 3D Pixar ভিডিও রেন্ডার করতে আগে লগইন করুন।", "code": "AUTH_REQUIRED"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        sub = get_or_create_subscription(request.user)
+        if sub.remaining_renders <= 0:
+            return Response(
+                {"error": "এই মাসের রেন্ডার লিমিট শেষ! প্ল্যান আপগ্রেড করুন।", "code": "QUOTA_EXCEEDED"},
+                status=status.HTTP_402_PAYMENT_REQUIRED
+            )
         if not os.getenv("FAL_KEY", "").strip():
             return Response(
                 {
@@ -173,7 +185,7 @@ class ExportStudioVideoAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Enforce SaaS Subscription Quota & Watermark for logged-in users
+        # Enforce SaaS Subscription Quota & Watermark (anonymous guests are capped at free 720p + watermark!)
         sub = None
         owner = None
         if request.user.is_authenticated:
@@ -191,6 +203,10 @@ class ExportStudioVideoAPIView(APIView):
             watermark_enabled = sub.has_watermark
             if sub.max_resolution == "720p" and resolution == "1080p":
                 resolution = "720p"
+        else:
+            # Strict free-tier cap for unauthenticated guests
+            watermark_enabled = True
+            resolution = "720p"
 
         project = Project.objects.create(title=title, owner=owner)
 
@@ -274,6 +290,9 @@ class StartRenderAPIView(APIView):
     POST /api/projects/<project_id>/render/
     Dispatches a background render job for the project's scenes.
     """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+    throttle_scope = "render"
+
     def post(self, request, project_id):
         try:
             project = Project.objects.get(id=project_id)
@@ -282,6 +301,8 @@ class StartRenderAPIView(APIView):
                 {"error": "Project not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
+        if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         resolution = request.data.get("resolution", "1080p")
         fps = int(request.data.get("fps", 24))
@@ -345,7 +366,100 @@ class ProjectRenderHistoryAPIView(APIView):
     GET /api/projects/<project_id>/renders/
     Lists past render jobs for a project.
     """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
     def get(self, request, project_id):
+        try:
+            project = Project.objects.get(id=project_id)
+        except Project.DoesNotExist:
+            return Response({"error": "Project not found"}, status=status.HTTP_404_NOT_FOUND)
+        if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         jobs = RenderJob.objects.filter(project_id=project_id)
         serializer = RenderJobSerializer(jobs, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+def _fmt_srt_time(seconds: float) -> str:
+    ms_total = max(0, int(round(seconds * 1000)))
+    hours = ms_total // 3_600_000
+    minutes = (ms_total % 3_600_000) // 60_000
+    secs = (ms_total % 60_000) // 1000
+    ms = ms_total % 1000
+    return f"{hours:02d}:{minutes:02d}:{secs:02d},{ms:03d}"
+
+
+class RenderJobSubtitlesSRTAPIView(APIView):
+    """
+    GET /api/render-jobs/<uuid:job_id>/subtitles.srt
+    Exports synchronized UTF-8 .srt closed captions for YouTube/Facebook/LMS uploads.
+    """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def get(self, request, job_id):
+        from django.http import HttpResponse
+        try:
+            job = RenderJob.objects.select_related("project").get(id=job_id)
+        except RenderJob.DoesNotExist:
+            return Response({"error": "Render job not found"}, status=status.HTTP_404_NOT_FOUND)
+        if job.project.owner_id and (not request.user.is_authenticated or job.project.owner_id != request.user.id):
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+
+        # Intro title card is 2.6s in cartoon_renderer.py
+        cursor = 2.6
+        srt_blocks = []
+        scenes = job.project.scenes.all().order_by("order", "created_at")
+        for idx, sc in enumerate(scenes, start=1):
+            data = sc.data or {}
+            text = (data.get("dialogue") or (data.get("narration") or {}).get("text") or "").strip()
+            dur = max(1.0, float(data.get("duration") or 5.0))
+            if text:
+                srt_blocks.append(f"{idx}\n{_fmt_srt_time(cursor)} --> {_fmt_srt_time(cursor + dur - 0.1)}\n{text}\n")
+            cursor += dur
+
+        content = "\n".join(srt_blocks)
+        resp = HttpResponse(content, content_type="text/plain; charset=utf-8")
+        resp["Content-Disposition"] = f'attachment; filename="vmaker_{str(job.id)[:8]}.srt"'
+        return resp
+
+
+class RenderJobExportGifAPIView(APIView):
+    """
+    GET /api/render-jobs/<uuid:job_id>/export.gif
+    Converts a completed render MP4 into a palette-optimized 640px 12fps animated GIF.
+    """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+    throttle_scope = "render"
+
+    def get(self, request, job_id):
+        import os
+        import subprocess
+        from django.http import FileResponse
+        try:
+            job = RenderJob.objects.select_related("project").get(id=job_id)
+        except RenderJob.DoesNotExist:
+            return Response({"error": "Render job not found"}, status=status.HTTP_404_NOT_FOUND)
+        if job.project.owner_id and (not request.user.is_authenticated or job.project.owner_id != request.user.id):
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        if job.status != "COMPLETED" or not job.output_file:
+            return Response({"error": "Render job is not completed yet."}, status=status.HTTP_400_BAD_REQUEST)
+
+        mp4_path = job.output_file.path
+        if not os.path.exists(mp4_path):
+            return Response({"error": "Rendered MP4 file not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        gif_path = mp4_path.rsplit(".", 1)[0] + ".gif"
+        if not os.path.exists(gif_path):
+            vf = "fps=12,scale=640:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse"
+            proc = subprocess.run(
+                ["ffmpeg", "-y", "-t", "20", "-i", mp4_path, "-vf", vf, gif_path],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=90,
+            )
+            if proc.returncode != 0 or not os.path.exists(gif_path):
+                return Response({"error": "GIF conversion failed."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        resp = FileResponse(open(gif_path, "rb"), content_type="image/gif")
+        resp["Content-Disposition"] = f'attachment; filename="vmaker_{str(job.id)[:8]}.gif"'
+        return resp

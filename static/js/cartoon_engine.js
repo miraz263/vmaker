@@ -124,6 +124,9 @@
         river: "/static/backgrounds/river_storybook.svg",
         palace: "/static/backgrounds/palace_storybook.svg",
         home: "/static/backgrounds/home_storybook.svg",
+        school: "/static/backgrounds/school_storybook.svg",
+        office: "/static/backgrounds/office_storybook.svg",
+        hospital: "/static/backgrounds/hospital_storybook.svg",
       };
     }
 
@@ -552,7 +555,7 @@
        4. FOREGROUND DEPTH LAYER (SWAYING GRASS + PROPS + CONFETTI)
     -------------------------------------------------------- */
     drawForegroundParallax(dims, biome, panX, timeSec) {
-      if (biome === "palace" || biome === "home") return;
+      if (["palace", "home", "school", "office", "hospital"].includes(biome)) return;
       const ctx = this.ctx;
       const { W, H } = dims;
       ctx.save();
@@ -1827,8 +1830,19 @@
       }
     }
 
-    drawKid(x, y, scale, walkCycle, viseme, timeSec, isGirl = false, isWatering = false, emotion = "neutral") {
+    drawKid(x, y, scale, walkCycle, viseme, timeSec, isGirl = false, isWatering = false, emotion = "neutral", charStyle = null) {
       const ctx = this.ctx;
+      const st = charStyle || {};
+      const shirtMain = st.shirtColor || (isGirl ? "#ec4899" : "#0ea5e9");
+      const hairCol = st.hairColor || "#1e1b4b";
+      const skinPalettes = {
+        fair: ["#fff0e0", "#fbd1ad", "#e3a67b"],
+        warm: ["#ffe1c4", "#f6b98b", "#df9662"],
+        tan: ["#f1c29b", "#d69464", "#b56e3f"],
+        deep: ["#c68658", "#9a5d36", "#6e3c1e"],
+      };
+      const [skinLight, skinMid, skinDark] = skinPalettes[st.skinTone] || skinPalettes.warm;
+      const accessory = st.accessory || "none";
       ctx.save();
       ctx.translate(x, y - 16);
       // Larger, charming storybook proportions
@@ -1854,7 +1868,7 @@
       ctx.translate(-14, -10);
       ctx.rotate(isWatering ? -0.35 : -armSwing - 0.15);
       // Sleeve
-      ctx.fillStyle = isGirl ? "#db2777" : "#0284c7";
+      ctx.fillStyle = shirtMain;
       ctx.strokeStyle = "#1e293b";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -1862,7 +1876,7 @@
       ctx.fill();
       ctx.stroke();
       // Forearm & hand
-      ctx.fillStyle = "#f6b98b";
+      ctx.fillStyle = skinMid;
       ctx.beginPath();
       ctx.roundRect(-5, 13, 10, 18, 5);
       ctx.fill();
@@ -1912,15 +1926,8 @@
       ctx.save();
       ctx.translate(0, breathe * 0.5);
       const shirtGrad = ctx.createLinearGradient(-22, -22, 22, 30);
-      if (isGirl) {
-        shirtGrad.addColorStop(0, "#f472b6");
-        shirtGrad.addColorStop(0.6, "#ec4899");
-        shirtGrad.addColorStop(1, "#be185d");
-      } else {
-        shirtGrad.addColorStop(0, "#38bdf8");
-        shirtGrad.addColorStop(0.55, "#0ea5e9");
-        shirtGrad.addColorStop(1, "#0369a1");
-      }
+      shirtGrad.addColorStop(0, shirtMain);
+      shirtGrad.addColorStop(1, shirtMain);
       ctx.fillStyle = shirtGrad;
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 2.4;
@@ -1964,7 +1971,7 @@
       ctx.rotate(Math.sin(timeSec * 2.2) * 0.03);
 
       // Neck
-      ctx.fillStyle = "#e8a472";
+      ctx.fillStyle = skinDark;
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1974,7 +1981,7 @@
 
       // Back hair for girl (twin braids/ponytails)
       if (isGirl) {
-        ctx.fillStyle = "#1e1b4b";
+        ctx.fillStyle = hairCol;
         ctx.strokeStyle = "#0f172a";
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -1995,9 +2002,9 @@
 
       // Head with soft radial skin shading
       const skinGrad = ctx.createRadialGradient(4, -30, 4, 0, -24, 30);
-      skinGrad.addColorStop(0, "#ffe1c4");
-      skinGrad.addColorStop(0.7, "#f6b98b");
-      skinGrad.addColorStop(1, "#df9662");
+      skinGrad.addColorStop(0, skinLight);
+      skinGrad.addColorStop(0.7, skinMid);
+      skinGrad.addColorStop(1, skinDark);
       ctx.fillStyle = skinGrad;
       ctx.strokeStyle = "#1e293b";
       ctx.lineWidth = 2.3;
@@ -2007,14 +2014,14 @@
       ctx.stroke();
 
       // Left Ear
-      ctx.fillStyle = "#f2ae7e";
+      ctx.fillStyle = skinMid;
       ctx.beginPath();
       ctx.arc(-23, -23, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       // Styled Hair Cap + Front Bangs + Gloss Highlight
-      ctx.fillStyle = "#1e1b4b";
+      ctx.fillStyle = hairCol;
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -2134,6 +2141,46 @@
 
       // Expressive Mouth / Lip-Sync
       drawVisemeMouth(ctx, 8, -11, viseme, 0.85);
+
+      // Optional Modular Accessories (glasses / crown / cap)
+      if (accessory === "glasses") {
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(1, -25, 7.2, 0, Math.PI * 2);
+        ctx.arc(15, -25, 6.4, 0, Math.PI * 2);
+        ctx.moveTo(8.2, -25);
+        ctx.lineTo(8.8, -25);
+        ctx.stroke();
+      } else if (accessory === "crown") {
+        ctx.fillStyle = "#fbbf24";
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-16, -45);
+        ctx.lineTo(-18, -62);
+        ctx.lineTo(-7, -53);
+        ctx.lineTo(0, -66);
+        ctx.lineTo(7, -53);
+        ctx.lineTo(18, -62);
+        ctx.lineTo(16, -45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (accessory === "cap") {
+        ctx.fillStyle = "#dc2626";
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -34, 25, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(16, -34, 18, 5, 0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
 
       // --- 5. FRONT ARM (+ CONTEXTUAL WATERING CAN WHEN WATERING) ---
@@ -2144,7 +2191,7 @@
         : armSwing + 0.15;
       ctx.rotate(frontArmAngle);
       // Sleeve
-      ctx.fillStyle = isGirl ? "#ec4899" : "#0ea5e9";
+      ctx.fillStyle = shirtMain;
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -2152,7 +2199,7 @@
       ctx.fill();
       ctx.stroke();
       // Forearm & Hand
-      ctx.fillStyle = "#f6b98b";
+      ctx.fillStyle = skinMid;
       ctx.beginPath();
       ctx.roundRect(-5, 13, 10, 18, 5);
       ctx.fill();
@@ -2612,9 +2659,9 @@
         } else if (c.type === "king") {
           this.drawElder(charX, charY - 14, sc, walkCycle, viseme, elapsedSec, true);
         } else if (c.type === "boy") {
-          this.drawKid(charX, charY - 18, sc, walkCycle, viseme, elapsedSec, false, isWateringScene, charEmotion);
+          this.drawKid(charX, charY - 18, sc, walkCycle, viseme, elapsedSec, false, isWateringScene, charEmotion, c.style);
         } else if (c.type === "girl") {
-          this.drawKid(charX, charY - 18, sc, walkCycle, viseme, elapsedSec, true, isWateringScene, charEmotion);
+          this.drawKid(charX, charY - 18, sc, walkCycle, viseme, elapsedSec, true, isWateringScene, charEmotion, c.style);
         }
 
         // Selection ring in interactive editor mode

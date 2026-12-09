@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vmaker — Project Dashboard</title>
+<style>
+:root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f8fafc; --muted: #94a3b8; --accent: #f59e0b; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans Bengali", "Segoe UI", system-ui, sans-serif; }
+body { background: radial-gradient(circle at top, #1e293b 0%, #0b1120 65%); color: var(--text); min-height: 100vh; }
+.topbar { display:flex; align-items:center; justify-content:space-between; padding:16px 28px; border-bottom:1px solid var(--border); background:rgba(11,17,32,.85); backdrop-filter:blur(8px); }
+.logo { font-size:20px; font-weight:800; display:flex; align-items:center; gap:10px; }
+.badge { background:#2563eb; color:#fff; font-size:11px; padding:3px 9px; border-radius:999px; font-weight:700; }
+.nav { display:flex; gap:10px; flex-wrap:wrap; }
+.nav a { color:var(--muted); text-decoration:none; font-size:13px; padding:7px 13px; border:1px solid var(--border); border-radius:8px; }
+.nav a:hover { color:#fff; border-color:#475569; }
+.wrap { max-width:1120px; margin:28px auto; padding:0 20px 60px; }
+.create-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; margin-bottom:32px; }
+.create-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px; text-decoration:none; color:#fff; display:flex; flex-direction:column; gap:8px; transition:border-color .15s, transform .15s; }
+.create-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.create-card h3 { font-size:18px; }
+.create-card p { font-size:13px; color:var(--muted); line-height:1.5; }
+.toolbar { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+.search { background:#0f172a; border:1px solid #334155; color:#fff; padding:10px 16px; border-radius:10px; width:320px; max-width:100%; font-size:14px; outline:none; }
+.search:focus { border-color:var(--accent); }
+.proj-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:16px; }
+.proj-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px; }
+.proj-title { font-size:16px; font-weight:700; color:#f8fafc; }
+.proj-meta { font-size:12px; color:var(--muted); }
+.proj-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.btn { padding:7px 12px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:none; cursor:pointer; color:#fff; background:#1e293b; }
+.btn-green { background:#10b981; }
+.btn-blue { background:#2563eb; }
+.btn-red { background:#dc2626; }
+.empty { text-align:center; padding:48px 20px; color:var(--muted); border:1px dashed var(--border); border-radius:14px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span>🎬 vmaker</span><span class="badge">DASHBOARD</span></div>
+  <div class="nav">
+    <a href="/">🚀 Simple Mode</a>
+    <a href="/studio/">🎨 2D Pro Editor</a>
+    <a href="/studio-3d/">🧸 3D Studio</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="create-grid">
+    <a class="create-card" href="/">
+      <h3>🚀 1-Click Story to Video</h3>
+      <p>শুধু বাংলা গল্প পেস্ট করুন — অটোমেটিক দৃশ্য, ভয়েস, সাবটাইটেল, MP4, SRT ও YouTube থাম্বনেইল তৈরি হবে।</p>
+    </a>
+    <a class="create-card" href="/studio/">
+      <h3>🎨 2D Pro Cartoon Studio</h3>
+      <p>ক্যারেক্টার কাস্টমাইজার, মাইক্রোফোন ভয়েসওভার, Undo/Redo, লেয়ার কন্ট্রোল ও ৮টি ব্যাকগ্রাউন্ড।</p>
+    </a>
+    <a class="create-card" href="/studio-3d/">
+      <h3>🧸 3D Dance & Story Studio</h3>
+      <p>Three.js স্কেলেটাল 3D ক্যারেক্টার ও AI Pixar 3D মুভি রেন্ডার।</p>
+    </a>
+  </div>
+
+  <div class="toolbar">
+    <h2 style="font-size:20px;">📁 আপনার সংরক্ষিত প্রজেক্টসমূহ (<span id="projCount">0</span>)</h2>
+    <input type="text" id="searchInput" class="search" placeholder="🔍 প্রজেক্ট খুঁজুন (Search projects)...">
+  </div>
+
+  <div id="projectGrid" class="proj-grid"></div>
+</div>
+
+<script>
+let allProjects = [];
+
+function renderProjects(list) {
+  const grid = document.getElementById("projectGrid");
+  const countEl = document.getElementById("projCount");
+  countEl.textContent = String(list.length);
+  grid.textContent = "";
+
+  if (!list.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.style.gridColumn = "1 / -1";
+    empty.textContent = "কোনো প্রজেক্ট পাওয়া যায়নি। ওপরের যেকোনো স্টুডিও থেকে নতুন ভিডিও তৈরি করুন!";
+    grid.appendChild(empty);
+    return;
+  }
+
+  list.forEach((p) => {
+    const card = document.createElement("div");
+    card.className = "proj-card";
+
+    const title = document.createElement("div");
+    title.className = "proj-title";
+    title.textContent = p.title || "Untitled Project";
+
+    const meta = document.createElement("div");
+    meta.className = "proj-meta";
+    const dt = p.updated_at ? new Date(p.updated_at).toLocaleString() : "";
+    meta.textContent = `🎬 ${p.scene_count || 0} দৃশ্য • ${dt}`;
+
+    const actions = document.createElement("div");
+    actions.className = "proj-actions";
+
+    if (p.latest_video_url) {
+      const dl = document.createElement("a");
+      dl.className = "btn btn-green";
+      dl.href = p.latest_video_url;
+      dl.target = "_blank";
+      dl.textContent = "▶ Play / MP4";
+      actions.appendChild(dl);
+    }
+
+    const editBtn = document.createElement("a");
+    editBtn.className = "btn btn-blue";
+    editBtn.href = "/studio/";
+    editBtn.textContent = "✏️ Open Studio";
+    actions.appendChild(editBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn btn-red";
+    delBtn.textContent = "🗑️ Delete";
+    delBtn.onclick = async () => {
+      if (!confirm("প্রজেক্টটি ডিলিট করতে চান?")) return;
+      const r = await fetch(`/api/studio/projects/${p.id}/`, { method: "DELETE" });
+      if (r.ok) loadProjects();
+    };
+    actions.appendChild(delBtn);
+
+    card.appendChild(title);
+    card.appendChild(meta);
+    card.appendChild(actions);
+    grid.appendChild(card);
+  });
+}
+
+async function loadProjects() {
+  try {
+    const res = await fetch("/api/studio/projects/");
+    allProjects = await res.json();
+    if (!Array.isArray(allProjects)) allProjects = [];
+    renderProjects(allProjects);
+  } catch (e) {
+    allProjects = [];
+    renderProjects([]);
+  }
+}
+
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const filtered = q ? allProjects.filter(p => (p.title || "").toLowerCase().includes(q)) : allProjects;
+  renderProjects(filtered);
+});
+
+loadProjects();
+</script>
+</body>
+</html>

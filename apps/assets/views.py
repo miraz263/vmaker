@@ -1,3 +1,5 @@
+import re
+from django.core.files.base import ContentFile
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
@@ -9,6 +11,16 @@ from .serializers import Asset3DSerializer, AnimationClipSerializer, CartoonAsse
 
 
 ALLOWED_2D_EXTENSIONS = {".png", ".svg", ".jpg", ".jpeg", ".webp", ".json"}
+
+
+def _sanitize_svg_bytes(raw_bytes: bytes) -> bytes:
+    """Strip <script>, <foreignObject>, inline on*= event handlers, and javascript: URIs from SVGs."""
+    text = raw_bytes.decode("utf-8", errors="ignore")
+    text = re.sub(r"<\s*script[^>]*>.*?<\s*/\s*script\s*>", "", text, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"<\s*foreignObject[^>]*>.*?<\s*/\s*foreignObject\s*>", "", text, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"\s+on[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"javascript\s*:", "", text, flags=re.IGNORECASE)
+    return text.encode("utf-8")
 
 
 class CartoonAsset2DListCreateView(APIView):
@@ -46,6 +58,10 @@ class CartoonAsset2DListCreateView(APIView):
                 {"error": f"Unsupported file type '{ext}'. Allowed: PNG, SVG, JPG, WEBP, Lottie JSON."},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+        if ext == ".svg":
+            clean_svg = _sanitize_svg_bytes(image.read())
+            image = ContentFile(clean_svg, name=image.name)
 
         owner = request.user if request.user.is_authenticated else None
         asset = CartoonAsset2D.objects.create(
@@ -94,6 +110,11 @@ class Asset3DListView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
+        if not request.user.is_authenticated:
+            return Response(
+                {"error": "3D মডেল আপলোড করতে আগে লগইন করুন।"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
         name = (request.data.get("name") or "").strip()
         category = (request.data.get("category") or "character").strip()
         model_file = request.FILES.get("file")
@@ -109,6 +130,12 @@ class Asset3DListView(APIView):
             return Response(
                 {"error": f"Unsupported 3D format '{ext}'. Allowed: .glb, .gltf"},
                 status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if Asset3D.objects.filter(name=name).exists() and not request.user.is_staff:
+            return Response(
+                {"error": f"3D asset '{name}' already exists. Please choose a unique name."},
+                status=status.HTTP_409_CONFLICT
             )
 
         asset, _ = Asset3D.objects.update_or_create(

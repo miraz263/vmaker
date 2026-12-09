@@ -22,16 +22,16 @@ def healthz_view(request):
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
-    except Exception as e:
-        checks["database"] = f"error: {e}"
+    except Exception:
+        checks["database"] = "unavailable"
         status_code = 503
 
     try:
         import redis as redis_lib
         r = redis_lib.from_url(settings.CELERY_BROKER_URL, socket_connect_timeout=2)
         r.ping()
-    except Exception as e:
-        checks["redis"] = f"error: {e}"
+    except Exception:
+        checks["redis"] = "unavailable"
         status_code = 503
 
     return JsonResponse({"status": "ok" if status_code == 200 else "degraded", "checks": checks}, status=status_code)
@@ -39,6 +39,10 @@ def healthz_view(request):
 
 def simple_studio_view(request):
     return render(request, "simple_studio.html")
+
+
+def dashboard_view(request):
+    return render(request, "dashboard.html")
 
 
 def flow_studio_view(request):
@@ -55,6 +59,7 @@ def scene_editor_view(request):
 
 urlpatterns = [
     path("", simple_studio_view, name="simple_studio"),
+    path("dashboard/", dashboard_view, name="dashboard"),
     path("healthz/", healthz_view, name="healthz"),
     path("studio/", flow_studio_view, name="flow_studio_page"),
     path("studio-3d/", studio_3d_view, name="studio_3d_page"),

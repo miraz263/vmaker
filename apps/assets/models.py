@@ -102,6 +102,9 @@ class CartoonAsset2D(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["owner", "kind", "-created_at"], name="idx_asset2d_owner_kind"),
+        ]
 
     def __str__(self):
         return f"[{self.kind}] {self.name}"

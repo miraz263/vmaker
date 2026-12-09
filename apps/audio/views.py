@@ -17,7 +17,7 @@ from .services import (
 from .models import SceneAudio, AudioTrackAsset
 
 
-ALLOWED_AUDIO_EXTENSIONS = {".mp3", ".wav", ".ogg", ".m4a"}
+ALLOWED_AUDIO_EXTENSIONS = {".mp3", ".wav", ".ogg", ".m4a", ".webm"}
 
 
 class AudioLibraryListCreateView(APIView):

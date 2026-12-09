@@ -50,6 +50,9 @@ class RenderJob(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["project", "status", "-created_at"], name="idx_job_proj_status_dt"),
+        ]
 
     def __str__(self):
         return f"RenderJob {self.id} [{self.status} {self.progress}%] for {self.project.title}"
