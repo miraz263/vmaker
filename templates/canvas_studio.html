@@ -346,10 +346,23 @@
           <input id="pupOutfitColor" type="color" class="vm-input" style="height:28px; padding:2px;" value="#3b82f6">
         </div>
       </div>
-      <div style="display:flex; gap:5px; margin-top:4px;">
-        <button type="button" id="btnBuildPuppet" class="vm-btn vm-btn--sm vm-btn--primary" style="flex:1;">+ Build Puppet</button>
-        <button type="button" id="btnSavePuppetLib" class="vm-btn vm-btn--sm" title="Save SVG puppet to 2D Asset Library">💾 Save SVG</button>
+      <div class="insp-row">
+        <div>
+          <label class="insp-lbl" for="pupHairColor">Hair Color</label>
+          <input id="pupHairColor" type="color" class="vm-input" style="height:28px; padding:2px;" value="#1e293b">
+        </div>
+        <div>
+          <label class="insp-lbl" for="pupPantsColor">Pants Color</label>
+          <input id="pupPantsColor" type="color" class="vm-input" style="height:28px; padding:2px;" value="#1e3a8a">
+        </div>
       </div>
+      <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
+        <button type="button" id="btnBuildPuppet" class="vm-btn vm-btn--sm vm-btn--primary" style="flex:1;">+ Build Puppet</button>
+        <button type="button" id="btnRandomPuppet" class="vm-btn vm-btn--sm" title="Randomize Character">🎲</button>
+        <button type="button" id="btnSaveCustomPreset" class="vm-btn vm-btn--sm" title="Save Custom Cast Preset">⭐ Preset</button>
+        <button type="button" id="btnSavePuppetLib" class="vm-btn vm-btn--sm" title="Save SVG puppet to 2D Asset Library">💾 SVG</button>
+      </div>
+      <div id="customPresetsList" style="display:flex; gap:4px; flex-wrap:wrap;"></div>
     </div>
 
     <div id="connectorPanel" class="insp-section">
@@ -1627,11 +1640,67 @@
       name: document.getElementById("selPuppetPreset").selectedOptions[0]?.textContent || "Modular Puppet",
       skin: document.getElementById("pupSkin").value,
       hair: document.getElementById("pupHair").value,
+      hairColor: document.getElementById("pupHairColor").value,
       outfit: document.getElementById("pupOutfit").value,
       outfitColor: document.getElementById("pupOutfitColor").value,
+      pantsColor: document.getElementById("pupPantsColor").value,
       expression: document.getElementById("pupExpr").value,
       accessory: document.getElementById("pupAcc").value,
     });
+
+    const applyLivePuppetCustomize = () => {
+      const sel = scene.getSelectedNodes();
+      const target = (sel.length === 1 && sel[0].puppetRig) ? sel[0] : lastPuppetNode;
+      if (target && target.puppetRig && scene.findNodeById(target.id)) {
+        markAction("Customize Puppet");
+        window.CharacterPuppetEngine.updatePuppetInPlace(scene, target, readPuppetSpec());
+      }
+    };
+    ["pupSkin", "pupHair", "pupHairColor", "pupOutfit", "pupOutfitColor", "pupPantsColor", "pupExpr", "pupAcc"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.oninput = applyLivePuppetCustomize;
+    });
+
+    const btnRand = document.getElementById("btnRandomPuppet");
+    if (btnRand) btnRand.onclick = () => {
+      const r = window.CharacterPuppetEngine.randomizeSpec();
+      document.getElementById("pupSkin").value = r.skin;
+      document.getElementById("pupHair").value = r.hair;
+      document.getElementById("pupHairColor").value = r.hairColor;
+      document.getElementById("pupOutfit").value = r.outfit;
+      document.getElementById("pupOutfitColor").value = r.outfitColor;
+      document.getElementById("pupPantsColor").value = r.pantsColor;
+      document.getElementById("pupExpr").value = r.expression;
+      document.getElementById("pupAcc").value = r.accessory;
+      applyLivePuppetCustomize();
+    };
+
+    function renderCustomPresets() {
+      const box = document.getElementById("customPresetsList");
+      if (!box) return;
+      box.textContent = "";
+      window.CharacterPuppetEngine.loadCustomPresets().forEach(p => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "layer-icon-btn";
+        b.style.cssText = "border:1px solid var(--vm-border); padding:2px 6px; font-size:11px;";
+        b.textContent = `⭐ ${p.name}`;
+        b.onclick = () => {
+          markAction(`Load ${p.name}`);
+          lastPuppetNode = scene.addNode(window.CharacterPuppetEngine.buildVectorPuppet(420, 180, { ...p.spec, name: p.name }));
+        };
+        box.appendChild(b);
+      });
+    }
+    renderCustomPresets();
+
+    const btnSaveCust = document.getElementById("btnSaveCustomPreset");
+    if (btnSaveCust) btnSaveCust.onclick = () => {
+      const nm = prompt("Save custom character preset name:", "My Hero");
+      if (!nm || !nm.trim()) return;
+      window.CharacterPuppetEngine.saveCustomPreset(nm.trim(), readPuppetSpec());
+      renderCustomPresets();
+    };
 
     const btnPreset = document.getElementById("btnLoadPuppetPreset");
     if (btnPreset) btnPreset.onclick = () => {

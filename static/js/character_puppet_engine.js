@@ -202,6 +202,63 @@
     return data;
   }
 
+  const CUSTOM_PRESETS_KEY = "vmaker_custom_puppets_v1";
+
+  /**
+   * M26 — Non-destructively update an existing puppet node in place (preserving id, x, y, rotation, opacity).
+   */
+  function updatePuppetInPlace(scene, puppetNode, patch = {}) {
+    if (!puppetNode || !puppetNode.puppetRig) return null;
+    const mergedSpec = { ...(puppetNode.puppetRig.spec || {}), ...patch, name: patch.name || puppetNode.name };
+    const rebuilt = buildVectorPuppet(puppetNode.x, puppetNode.y, mergedSpec);
+    puppetNode.name = rebuilt.name;
+    puppetNode.children = rebuilt.children;
+    puppetNode.puppetRig = rebuilt.puppetRig;
+    scene._notify();
+    return puppetNode;
+  }
+
+  /**
+   * M26 — Generate a randomized character customization spec.
+   */
+  function randomizeSpec() {
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const hairPalette = ["#111827", "#1e293b", "#451a03", "#78350f", "#475569", "#0072B2"];
+    const outfitPalette = ["#3b82f6", "#10b981", "#ec4899", "#8b5cf6", "#f59e0b", "#ef4444", "#0f172a"];
+    const pantsPalette = ["#1e3a8a", "#0f172a", "#334155", "#312e81", "#3f3f46"];
+    return {
+      skin: pick(SKIN_TONES).id,
+      hair: pick(HAIR_STYLES).id,
+      hairColor: pick(hairPalette),
+      outfit: pick(OUTFIT_STYLES).id,
+      outfitColor: pick(outfitPalette),
+      pantsColor: pick(pantsPalette),
+      expression: pick(EXPRESSIONS).id,
+      accessory: pick(ACCESSORIES).id,
+    };
+  }
+
+  function loadCustomPresets() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_PRESETS_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCustomPreset(name, spec) {
+    const clean = String(name || "").trim() || `Character ${Date.now().toString(36).slice(-3)}`;
+    const list = loadCustomPresets().filter((p) => p.name !== clean);
+    list.unshift({ name: clean, spec: { ...spec }, savedAt: new Date().toISOString() });
+    const trimmed = list.slice(0, 20);
+    try {
+      localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(trimmed));
+    } catch {}
+    return trimmed;
+  }
+
   global.CharacterPuppetEngine = {
     SKIN_TONES,
     HAIR_STYLES,
@@ -210,6 +267,10 @@
     ACCESSORIES,
     PUPPET_PRESETS,
     buildVectorPuppet,
+    updatePuppetInPlace,
+    randomizeSpec,
+    loadCustomPresets,
+    saveCustomPreset,
     savePuppetToAssetLibrary,
   };
 })(window);

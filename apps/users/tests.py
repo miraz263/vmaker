@@ -1661,3 +1661,22 @@ class ProductionSaaSSecurityTests(TestCase):
         ch = next(s for s in studios if s["id"] == "character_animation")
         self.assertEqual(ch["status"], "active")
         self.assertEqual(ch["url"], "/characters/")
+
+    def test_m26_character_customization(self):
+        from django.conf import settings
+
+        # 1. /characters/ exposes M26 live customization controls (hair/pants colors, randomizer, custom cast presets)
+        html = self.anon.get("/characters/").content.decode("utf-8")
+        for marker in ("pupHairColor", "pupPantsColor", "btnRandomPuppet", "btnSaveCustomPreset", "customPresetsList"):
+            self.assertIn(marker, html)
+
+        # 2. CharacterPuppetEngine exports updatePuppetInPlace, randomizeSpec, saveCustomPreset & loadCustomPresets
+        cp_js = (Path(settings.BASE_DIR) / "static" / "js" / "character_puppet_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "updatePuppetInPlace",
+            "randomizeSpec",
+            "loadCustomPresets",
+            "saveCustomPreset",
+            "vmaker_custom_puppets_v1",
+        ):
+            self.assertIn(sym, cp_js)
