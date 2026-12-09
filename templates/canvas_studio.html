@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% if studio_mode == "scientific" %}Scientific Illustration Studio (M17) — vmaker{% else %}Graphic Design Studio (M07–M16) — vmaker{% endif %}</title>
+<title>{% if studio_mode == "scientific" %}Scientific Illustration Studio (M17–M21) — vmaker{% elif studio_mode == "diagram" %}Diagram Studio (M21) — vmaker{% else %}Graphic Design Studio (M07–M16) — vmaker{% endif %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -116,8 +116,12 @@
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     {% if studio_mode == "scientific" %}
       <strong style="font-size:14px;">🧬 Scientific Illustration Studio</strong>
-      <span class="vm-badge vm-badge--live">M20 Organ &amp; Anatomy</span>
+      <span class="vm-badge vm-badge--live">M21 Connectors</span>
       <a href="/canvas/" class="vm-btn vm-btn--sm" title="Switch to Graphic Design Studio">📐 Graphic</a>
+    {% elif studio_mode == "diagram" %}
+      <strong style="font-size:14px;">🔀 Diagram Studio</strong>
+      <span class="vm-badge vm-badge--live">M21 Smart Connectors</span>
+      <a href="/scientific/" class="vm-btn vm-btn--sm" title="Switch to Scientific Studio">🧬 Scientific</a>
     {% else %}
       <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
       <span class="vm-badge vm-badge--live">M16 Import &amp; Export</span>
@@ -271,6 +275,31 @@
           <button type="button" id="btnCheckColorConflicts" class="vm-btn vm-btn--sm" title="Detect CIE76 ΔE < 10 color conflicts">Check ΔE</button>
         </div>
       </div>
+    </div>
+
+    <div id="connectorPanel" class="insp-section">
+      <div class="insp-title">🔀 Smart Pathway Connectors (M21)</div>
+      <div class="insp-row">
+        <div>
+          <label class="insp-lbl" for="selConnKind">Pathway Type</label>
+          <select id="selConnKind" class="vm-input" style="height:28px; font-size:11.5px;">
+            <option value="activation">Activation (→)</option>
+            <option value="inhibition">Inhibition (⊣)</option>
+            <option value="binding">Binding (●—●)</option>
+            <option value="bidirectional">Reversible (↔)</option>
+            <option value="catalysis">Catalysis (─○)</option>
+          </select>
+        </div>
+        <div>
+          <label class="insp-lbl" for="selConnRoute">Routing</label>
+          <select id="selConnRoute" class="vm-input" style="height:28px; font-size:11.5px;">
+            <option value="elbow">Elbow (Orthogonal)</option>
+            <option value="straight">Straight</option>
+            <option value="curved">Curved Bezier</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" id="btnConnectSelected" class="vm-btn vm-btn--sm vm-btn--primary" title="Shift+Click 2 layers, then click to bind a live auto-routing connector">🔗 Connect 2 Selected Layers</button>
     </div>
 
     <div id="objInspector" class="insp-section" style="display:none;">
@@ -662,6 +691,7 @@
 <script src="/static/js/bio_asset_library.js"></script>
 <script src="/static/js/cell_molecular_engine.js"></script>
 <script src="/static/js/organ_anatomy_engine.js"></script>
+<script src="/static/js/diagram_connector_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -697,6 +727,9 @@
 
   const scene = new window.SceneGraphEngine(engine, {
     onChange() {
+      if (window.DiagramConnectorEngine) {
+        window.DiagramConnectorEngine.rerouteAll(scene);
+      }
       renderLayersPanel();
       syncObjectInspector();
       if (historyEngine) {
@@ -1371,6 +1404,28 @@
       btnAnat.onclick = () => {
         markAction(`Insert ${selAnat.value}`);
         window.OrganAnatomyEngine.insertAnatomy(scene, selAnat.value);
+      };
+    }
+  }
+
+  // M21 Smart Pathway Connector Binding
+  if (window.DiagramConnectorEngine) {
+    const btnConn = document.getElementById("btnConnectSelected");
+    if (btnConn) {
+      btnConn.onclick = () => {
+        const sel = scene.getSelectedNodes().filter(n => !n.connectorMeta);
+        const st = document.getElementById("saveStatus");
+        if (sel.length < 2) {
+          st.style.color = "#f87171";
+          st.textContent = "Shift+Click 2 layers first to bind a smart connector.";
+          return;
+        }
+        const kind = document.getElementById("selConnKind").value || "activation";
+        const routeMode = document.getElementById("selConnRoute").value || "elbow";
+        markAction(`Connect (${kind})`);
+        window.DiagramConnectorEngine.connectNodes(scene, sel[0].id, sel[1].id, { kind, routeMode });
+        st.style.color = "var(--vm-success)";
+        st.textContent = `✅ Connected "${sel[0].name}" → "${sel[1].name}" (${routeMode}). Move either node to auto-reroute!`;
       };
     }
   }

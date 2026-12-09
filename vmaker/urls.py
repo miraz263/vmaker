@@ -61,6 +61,10 @@ def scientific_studio_view(request):
     return render(request, "canvas_studio.html", {"studio_mode": "scientific"})
 
 
+def diagram_studio_view(request):
+    return render(request, "canvas_studio.html", {"studio_mode": "diagram"})
+
+
 def simple_studio_view(request):
     return render(request, "simple_studio.html")
 
@@ -92,6 +96,7 @@ urlpatterns = [
     path("design-system/", design_system_view, name="design_system"),
     path("canvas/", canvas_studio_view, name="canvas_studio"),
     path("scientific/", scientific_studio_view, name="scientific_studio"),
+    path("diagram/", diagram_studio_view, name="diagram_studio"),
     path("create/", simple_studio_view, name="simple_studio"),
     path("dashboard/", dashboard_view, name="dashboard"),
     path("admin-panel/", admin_panel_view, name="admin_panel"),

@@ -33,11 +33,11 @@ PLATFORM_STUDIOS = [
     {
         "id": "diagram_studio",
         "name": "Diagram Studio",
-        "description": "Flowcharts, architecture diagrams, mind maps, and smart connectors.",
+        "description": "Smart snapping pathway connectors (Activation, Inhibition, Binding), orthogonal elbow routing, flowcharts, and mind maps.",
         "icon": "🔀",
         "category": "Design",
-        "url": None,
-        "status": "coming_soon",
+        "url": "/diagram/",
+        "status": "active",
         "module": "M21",
     },
     {

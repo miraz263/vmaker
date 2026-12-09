@@ -1478,3 +1478,45 @@ class ProductionSaaSSecurityTests(TestCase):
             "OrganAnatomyEngine",
         ):
             self.assertIn(sym, oa_js)
+
+    def test_m21_scientific_diagram_connector_engine(self):
+        from django.conf import settings
+
+        # 1. /diagram/ route loads Diagram Studio with Smart Pathway Connector UI
+        resp = self.anon.get("/diagram/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        for marker in (
+            "Diagram Studio",
+            "diagram_connector_engine.js",
+            "connectorPanel",
+            "selConnKind",
+            "selConnRoute",
+            "btnConnectSelected",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. DiagramConnectorEngine exports BioAlpha-adapted routing, binding & pathway endpoints
+        dc_js = (Path(settings.BASE_DIR) / "static" / "js" / "diagram_connector_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "CONNECTOR_KINDS",
+            "activation",
+            "inhibition",
+            "binding",
+            "bidirectional",
+            "catalysis",
+            "sideToward",
+            "sidePoint",
+            "attachPoint",
+            "routeElbow",
+            "connectNodes",
+            "rerouteAll",
+            "DiagramConnectorEngine",
+        ):
+            self.assertIn(sym, dc_js)
+
+        # 3. /api/platform/shell/ activates diagram_studio -> /diagram/
+        studios = self.anon.get("/api/platform/shell/").json()["studios"]
+        diag = next(s for s in studios if s["id"] == "diagram_studio")
+        self.assertEqual(diag["status"], "active")
+        self.assertEqual(diag["url"], "/diagram/")
