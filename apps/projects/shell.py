@@ -252,10 +252,15 @@ class PlatformShellAPIView(APIView):
 
         activity.sort(key=lambda x: x["created_at"], reverse=True)
 
+        from vmaker.storage import compute_user_storage_bytes, is_s3_enabled
+        used_bytes = compute_user_storage_bytes(request.user)
         storage = {
             "project_count": proj_qs.count(),
             "shared_project_count": shared_count,
             "asset_count": asset_count,
+            "storage_used_bytes": used_bytes,
+            "storage_used_mb": round(used_bytes / (1024 * 1024), 2),
+            "storage_backend": "s3" if is_s3_enabled() else "local",
             "renders_used": user_payload["subscription"]["renders_used"] if user_payload["subscription"] else 0,
             "monthly_limit": user_payload["subscription"]["monthly_limit"] if user_payload["subscription"] else 3,
         }

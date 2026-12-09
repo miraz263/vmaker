@@ -464,7 +464,7 @@
     storCard.append(
       el("div", { style: "font-size:12.5px;" }, `Monthly Renders: ${storage.renders_used} / ${storage.monthly_limit}`),
       meter,
-      el("div", { class: "proj-meta" }, `Projects: ${storage.project_count} • Uploaded 2D Assets: ${storage.asset_count}`)
+      el("div", { class: "proj-meta" }, `Projects: ${storage.project_count} • 2D Assets: ${storage.asset_count} • Media: ${storage.storage_used_mb || 0} MB (${storage.storage_backend || "local"})`)
     );
     right.appendChild(storCard);
 

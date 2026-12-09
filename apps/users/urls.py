@@ -18,6 +18,7 @@ from .views import (
     WorkspaceMemberManageAPIView,
     BrandKitAPIView,
     AdminOverviewAPIView,
+    SystemStorageDiagnosticsAPIView,
 )
 
 urlpatterns = [
@@ -43,4 +44,5 @@ urlpatterns = [
     path("api/workspaces/<int:ws_id>/members/<str:username>/", WorkspaceMemberManageAPIView.as_view(), name="workspace-member-delete"),
     path("api/brand-kit/", BrandKitAPIView.as_view(), name="brand-kit"),
     path("api/admin/overview/", AdminOverviewAPIView.as_view(), name="admin-overview"),
+    path("api/system/storage/", SystemStorageDiagnosticsAPIView.as_view(), name="system-storage"),
 ]

@@ -702,3 +702,14 @@ class AdminOverviewAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class SystemStorageDiagnosticsAPIView(APIView):
+    """GET /api/system/storage/ -> Staff-only DB, Cache & Storage Backend diagnostics (M05)."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def get(self, request):
+        if not (request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser)):
+            return Response({"error": "Admin access required"}, status=status.HTTP_403_FORBIDDEN)
+        from vmaker.storage import get_storage_diagnostics
+        return Response(get_storage_diagnostics(), status=status.HTTP_200_OK)

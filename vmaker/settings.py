@@ -167,7 +167,8 @@ if USE_S3_STORAGE:
     AWS_S3_REGION_NAME = os.getenv('AWS_S3_REGION_NAME', 'auto')
     AWS_S3_CUSTOM_DOMAIN = os.getenv('AWS_S3_CUSTOM_DOMAIN', '') or None
     AWS_DEFAULT_ACL = None
-    AWS_QUERYSTRING_AUTH = False
+    AWS_QUERYSTRING_AUTH = os.getenv('AWS_PRESIGNED_URLS', 'True').lower() == 'true'
+    AWS_QUERYSTRING_EXPIRE = int(os.getenv('AWS_PRESIGNED_EXPIRE_SECONDS', '3600'))
     STORAGES = {
         'default': {
             'BACKEND': 'storages.backends.s3.S3Storage',

@@ -626,3 +626,65 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(self.client_a.delete(f"/api/workspaces/{ws_id}/").status_code, 204)
         proj_after = Project.objects.get(id=pid)
         self.assertIsNone(proj_after.workspace_id)
+
+    def test_m05_storage_abstraction_db_health_and_diagnostics(self):
+        from vmaker.storage import (
+            save_bytes,
+            read_bytes,
+            delete_file,
+            get_file_size,
+            get_file_url,
+            local_file_path,
+        )
+
+        # 1. Path traversal must raise ValueError
+        with self.assertRaises(ValueError):
+            save_bytes("../../etc/passwd", b"nope")
+
+        # 2. Save, read, size, URL, local_file_path (direct + remote S3 temp fallback), and delete
+        key = save_bytes("m05_tests/sample.txt", b"hello-vmaker-m05", overwrite=True)
+        try:
+            self.assertEqual(read_bytes(key), b"hello-vmaker-m05")
+            self.assertEqual(get_file_size(key), 16)
+            self.assertIn("sample", get_file_url(key))
+
+            # Direct local path
+            with local_file_path(key) as p_local:
+                self.assertTrue(p_local.exists())
+                self.assertEqual(p_local.read_bytes(), b"hello-vmaker-m05")
+
+            # Simulate remote S3/R2 where default_storage.path() raises NotImplementedError
+            import io as _io
+            with patch("vmaker.storage.default_storage.path", side_effect=NotImplementedError), \
+                 patch("vmaker.storage.default_storage.open", return_value=_io.BytesIO(b"hello-vmaker-m05")):
+                with local_file_path(key) as p_tmp:
+                    self.assertTrue(p_tmp.exists())
+                    self.assertEqual(p_tmp.read_bytes(), b"hello-vmaker-m05")
+                    saved_tmp = p_tmp
+                # Temp file must be cleaned up on context exit
+                self.assertFalse(saved_tmp.exists())
+        finally:
+            self.assertTrue(delete_file(key))
+            self.assertEqual(get_file_size(key), 0)
+
+        # 3. /api/system/storage/ requires staff; returns DB, Cache & Storage health
+        self.assertEqual(self.anon.get("/api/system/storage/").status_code, 403)
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m05_ops", "email": "m05@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        self.assertEqual(self.client_a.get("/api/system/storage/").status_code, 403)
+        User.objects.filter(username="m05_ops").update(is_staff=True)
+        diag = self.client_a.get("/api/system/storage/")
+        self.assertEqual(diag.status_code, 200)
+        d = diag.json()
+        self.assertTrue(d["database"]["ok"])
+        self.assertTrue(d["cache"]["ok"])
+        self.assertEqual(d["storage"]["backend"], "local")
+
+        # 4. /api/platform/shell/ includes real storage telemetry fields
+        sh = self.client_a.get("/api/platform/shell/").json()
+        self.assertIn("storage_used_bytes", sh["storage"])
+        self.assertIn("storage_used_mb", sh["storage"])
+        self.assertEqual(sh["storage"]["storage_backend"], "local")
