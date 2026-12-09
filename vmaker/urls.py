@@ -45,6 +45,10 @@ def app_shell_view(request):
     return render(request, "app_shell.html")
 
 
+def auth_page_view(request):
+    return render(request, "auth.html")
+
+
 def simple_studio_view(request):
     return render(request, "simple_studio.html")
 
@@ -72,6 +76,7 @@ def scene_editor_view(request):
 urlpatterns = [
     path("", landing_view, name="landing"),
     path("app/", app_shell_view, name="app_shell"),
+    path("auth/", auth_page_view, name="auth_page"),
     path("create/", simple_studio_view, name="simple_studio"),
     path("dashboard/", dashboard_view, name="dashboard"),
     path("admin-panel/", admin_panel_view, name="admin_panel"),

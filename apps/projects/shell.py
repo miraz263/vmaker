@@ -182,7 +182,15 @@ class PlatformShellAPIView(APIView):
 
     def get(self, request):
         studios = list(PLATFORM_STUDIOS)
-        user_payload = {"authenticated": False, "username": None, "email": "", "is_staff": False, "subscription": None}
+        user_payload = {
+            "authenticated": False,
+            "username": None,
+            "email": "",
+            "first_name": "",
+            "last_name": "",
+            "is_staff": False,
+            "subscription": None,
+        }
         workspaces = []
         activity = []
         notifications = []
@@ -194,6 +202,8 @@ class PlatformShellAPIView(APIView):
                 "authenticated": True,
                 "username": request.user.username,
                 "email": request.user.email,
+                "first_name": request.user.first_name,
+                "last_name": request.user.last_name,
                 "is_staff": is_admin,
                 "subscription": sub.to_dict(),
             }

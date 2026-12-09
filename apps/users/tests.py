@@ -1,5 +1,6 @@
 from pathlib import Path
 from unittest.mock import patch
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.auth.models import User
 from django.test import TestCase, Client
@@ -13,6 +14,7 @@ from apps.users.models import PaymentTransaction, UserSubscription
 
 class ProductionSaaSSecurityTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client_a = Client()
         self.client_b = Client()
         self.anon = Client()
@@ -436,3 +438,105 @@ class ProductionSaaSSecurityTests(TestCase):
         # Cross-user PATCH & duplicate must be forbidden (403)
         self.assertEqual(self.client_b.patch(f"/api/studio/projects/{pid}/", {"title": "Hack"}, content_type="application/json").status_code, 403)
         self.assertEqual(self.client_b.post(f"/api/studio/projects/{pid}/duplicate/").status_code, 403)
+
+    def test_m03_auth_page_csrf_profile_password_change_and_reset(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        # 1. Dedicated Auth UI page & CSRF bootstrap endpoint
+        auth_page = self.anon.get("/auth/")
+        self.assertEqual(auth_page.status_code, 200)
+        html = auth_page.content.decode("utf-8")
+        self.assertIn("formLogin", html)
+        self.assertIn("formRegister", html)
+        self.assertIn("formForgot", html)
+        self.assertIn("formResetConfirm", html)
+
+        csrf_resp = self.anon.get("/api/auth/csrf/")
+        self.assertEqual(csrf_resp.status_code, 200)
+        self.assertTrue(len(csrf_resp.json().get("csrfToken", "")) > 10)
+
+        # 2. Register two users for profile & duplicate-email tests
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m03_alice", "email": "m03_a@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        self.client_b.post(
+            "/api/auth/register/",
+            {"username": "m03_bob", "email": "m03_b@example.com", "password": "Vmaker!Pass2027"},
+            content_type="application/json",
+        )
+
+        # 3. Profile update validation & persistence
+        self.assertEqual(self.anon.patch("/api/auth/profile/", {"first_name": "Anon"}, content_type="application/json").status_code, 401)
+        self.assertEqual(self.client_a.patch("/api/auth/profile/", {"email": "not-an-email"}, content_type="application/json").status_code, 400)
+        self.assertEqual(self.client_a.patch("/api/auth/profile/", {"email": "m03_b@example.com"}, content_type="application/json").status_code, 400)
+
+        ok_prof = self.client_a.patch(
+            "/api/auth/profile/",
+            {"first_name": "Alice", "last_name": "Rahman", "email": "alice.new@example.com"},
+            content_type="application/json",
+        )
+        self.assertEqual(ok_prof.status_code, 200)
+        self.assertEqual(ok_prof.json()["user"]["first_name"], "Alice")
+        self.assertEqual(ok_prof.json()["user"]["last_name"], "Rahman")
+        self.assertEqual(ok_prof.json()["user"]["email"], "alice.new@example.com")
+
+        me_resp = self.client_a.get("/api/auth/me/").json()
+        self.assertEqual(me_resp["first_name"], "Alice")
+        self.assertEqual(me_resp["last_name"], "Rahman")
+
+        # 4. Change password validation & session preservation
+        self.assertEqual(self.anon.post("/api/auth/change-password/", {"current_password": "x", "new_password": "Vmaker!New2028"}, content_type="application/json").status_code, 401)
+        self.assertEqual(
+            self.client_a.post("/api/auth/change-password/", {"current_password": "WrongPassword!", "new_password": "Vmaker!New2028"}, content_type="application/json").status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client_a.post("/api/auth/change-password/", {"current_password": "Vmaker!Pass2026", "new_password": "123"}, content_type="application/json").status_code,
+            400,
+        )
+        ch_ok = self.client_a.post(
+            "/api/auth/change-password/",
+            {"current_password": "Vmaker!Pass2026", "new_password": "Vmaker!Strong2028"},
+            content_type="application/json",
+        )
+        self.assertEqual(ch_ok.status_code, 200)
+        # Session must remain authenticated after update_session_auth_hash
+        self.assertTrue(self.client_a.get("/api/auth/me/").json()["authenticated"])
+
+        # 5. Password reset request (anti-enumeration) & cryptographic token confirm (single-use)
+        self.assertEqual(self.anon.post("/api/auth/password-reset/request/", {}, content_type="application/json").status_code, 400)
+        self.assertEqual(self.anon.post("/api/auth/password-reset/request/", {"email": "nobody@example.com"}, content_type="application/json").status_code, 200)
+        self.assertEqual(self.anon.post("/api/auth/password-reset/request/", {"email": "alice.new@example.com"}, content_type="application/json").status_code, 200)
+
+        alice_user = User.objects.get(username="m03_alice")
+        uid = urlsafe_base64_encode(force_bytes(alice_user.pk))
+        token = default_token_generator.make_token(alice_user)
+
+        # Bad token rejected
+        self.assertEqual(
+            self.anon.post("/api/auth/password-reset/confirm/", {"uid": uid, "token": "bad-token", "new_password": "Vmaker!Reset2029"}, content_type="application/json").status_code,
+            400,
+        )
+        # Valid token succeeds
+        res_ok = self.anon.post(
+            "/api/auth/password-reset/confirm/",
+            {"uid": uid, "token": token, "new_password": "Vmaker!Reset2029"},
+            content_type="application/json",
+        )
+        self.assertEqual(res_ok.status_code, 200)
+
+        # Token reuse MUST be rejected (single-use cryptographic token)
+        res_reuse = self.anon.post(
+            "/api/auth/password-reset/confirm/",
+            {"uid": uid, "token": token, "new_password": "Vmaker!Reuse2030"},
+            content_type="application/json",
+        )
+        self.assertEqual(res_reuse.status_code, 400)
+
+        # Login succeeds with reset password and fails with old password
+        self.assertEqual(self.anon.post("/api/auth/login/", {"username": "m03_alice", "password": "Vmaker!Strong2028"}, content_type="application/json").status_code, 401)
+        self.assertEqual(self.anon.post("/api/auth/login/", {"username": "m03_alice", "password": "Vmaker!Reset2029"}, content_type="application/json").status_code, 200)

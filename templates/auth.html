@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — vmaker Unified Visual Creation Platform</title>
+<link rel="stylesheet" href="/static/css/app_shell.css">
+<style>
+  body.auth-body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg, #0d1117);
+    color: var(--text, #e6edf3);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface, #161b22);
+    border: 1px solid var(--border, #2a313c);
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  }
+  .auth-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .auth-brand a {
+    color: var(--text, #e6edf3);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--bg, #0d1117);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border, #2a313c);
+    margin-bottom: 18px;
+  }
+  .auth-tab {
+    background: transparent;
+    border: none;
+    color: var(--muted, #8b949e);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .auth-tab.active {
+    background: var(--surface-2, #1f2630);
+    color: var(--text, #e6edf3);
+  }
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .auth-field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted, #8b949e);
+  }
+  .auth-field input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border, #2a313c);
+    background: var(--bg, #0d1117);
+    color: var(--text, #e6edf3);
+    font-size: 13.5px;
+  }
+  .auth-field input:focus {
+    outline: none;
+    border-color: var(--primary, #3b82f6);
+  }
+  .auth-submit {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 7px;
+    border: none;
+    background: var(--primary, #3b82f6);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .auth-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .auth-msg {
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    display: none;
+    line-height: 1.45;
+  }
+  .auth-msg.err {
+    display: block;
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+  }
+  .auth-msg.ok {
+    display: block;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    color: #86efac;
+  }
+  .auth-links {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: var(--muted, #8b949e);
+  }
+  .auth-link-btn {
+    background: none;
+    border: none;
+    color: #93c5fd;
+    cursor: pointer;
+    padding: 0;
+    font-size: 12.5px;
+  }
+  .auth-link-btn:hover { text-decoration: underline; }
+  .auth-hint {
+    font-size: 11.5px;
+    color: var(--muted, #8b949e);
+    margin: 0;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body class="auth-body">
+
+<main class="auth-card" role="main">
+  <div class="auth-brand">
+    <a href="/app/">🎬 vmaker Studio</a>
+    <span class="pill live">M03 Auth</span>
+  </div>
+
+  <div id="authTabs" class="auth-tabs" role="tablist">
+    <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Sign In</button>
+    <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false">Create Account</button>
+  </div>
+
+  <div id="authMessage" class="auth-msg" role="alert"></div>
+
+  <!-- Sign In Form -->
+  <form id="formLogin" class="auth-form" novalidate>
+    <div class="auth-field">
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" name="username" type="text" autocomplete="username" required placeholder="Enter your username">
+    </div>
+    <div class="auth-field">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+    </div>
+    <button type="submit" class="auth-submit" id="btnLoginSubmit">Sign In</button>
+    <div class="auth-links">
+      <button type="button" class="auth-link-btn" id="btnGoForgot">Forgot password?</button>
+      <a href="/app/" style="color:var(--muted); text-decoration:none;">Continue as Guest →</a>
+    </div>
+  </form>
+
+  <!-- Create Account Form -->
+  <form id="formRegister" class="auth-form hidden" novalidate>
+    <div class="auth-field">
+      <label for="regUsername">Username *</label>
+      <input id="regUsername" name="username" type="text" autocomplete="username" required placeholder="e.g., studio_creator">
+    </div>
+    <div class="auth-field">
+      <label for="regEmail">Email</label>
+      <input id="regEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com">
+    </div>
+    <div class="auth-field">
+      <label for="regPassword">Password *</label>
+      <input id="regPassword" name="password" type="password" autocomplete="new-password" required placeholder="At least 8 characters">
+      <p class="auth-hint">Use at least 8 characters with letters and numbers.</p>
+    </div>
+    <button type="submit" class="auth-submit" id="btnRegSubmit">Create Account</button>
+    <div class="auth-links">
+      <span>Already have an account?</span>
+      <button type="button" class="auth-link-btn" id="btnRegToLogin">Sign In</button>
+    </div>
+  </form>
+
+  <!-- Forgot Password Request Form -->
+  <form id="formForgot" class="auth-form hidden" novalidate>
+    <h2 style="margin:0; font-size:16px;">Reset Password</h2>
+    <p class="auth-hint">Enter your account email and we will send a secure reset link.</p>
+    <div class="auth-field">
+      <label for="forgotEmail">Account Email *</label>
+      <input id="forgotEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+    </div>
+    <button type="submit" class="auth-submit" id="btnForgotSubmit">Send Reset Link</button>
+    <div class="auth-links">
+      <button type="button" class="auth-link-btn" id="btnForgotBack">← Back to Sign In</button>
+    </div>
+  </form>
+
+  <!-- Confirm Password Reset Form -->
+  <form id="formResetConfirm" class="auth-form hidden" novalidate>
+    <h2 style="margin:0; font-size:16px;">Choose a New Password</h2>
+    <p class="auth-hint">Enter a strong new password for your vmaker account.</p>
+    <div class="auth-field">
+      <label for="resetNewPassword">New Password *</label>
+      <input id="resetNewPassword" name="new_password" type="password" autocomplete="new-password" required placeholder="At least 8 characters">
+    </div>
+    <div class="auth-field">
+      <label for="resetConfirmPassword">Confirm New Password *</label>
+      <input id="resetConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Repeat new password">
+    </div>
+    <button type="submit" class="auth-submit" id="btnResetConfirmSubmit">Update Password</button>
+    <div class="auth-links">
+      <button type="button" class="auth-link-btn" id="btnResetBack">← Back to Sign In</button>
+    </div>
+  </form>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  let csrfToken = "";
+  const params = new URLSearchParams(window.location.search);
+  const nextRaw = params.get("next") || "/app/";
+  const safeNext = (nextRaw.startsWith("/") && !nextRaw.startsWith("//")) ? nextRaw : "/app/";
+  const resetUid = params.get("uid") || "";
+  const resetToken = params.get("token") || "";
+
+  const msgEl = document.getElementById("authMessage");
+  const tabsEl = document.getElementById("authTabs");
+  const tabLogin = document.getElementById("tabLogin");
+  const tabRegister = document.getElementById("tabRegister");
+  const forms = {
+    login: document.getElementById("formLogin"),
+    register: document.getElementById("formRegister"),
+    forgot: document.getElementById("formForgot"),
+    reset: document.getElementById("formResetConfirm"),
+  };
+
+  function showMessage(kind, text) {
+    msgEl.className = "auth-msg " + kind;
+    msgEl.textContent = text;
+  }
+
+  function clearMessage() {
+    msgEl.className = "auth-msg";
+    msgEl.textContent = "";
+  }
+
+  function setMode(mode) {
+    clearMessage();
+    Object.entries(forms).forEach(([k, f]) => f.classList.toggle("hidden", k !== mode));
+    const showTabs = (mode === "login" || mode === "register");
+    tabsEl.classList.toggle("hidden", !showTabs);
+    tabLogin.classList.toggle("active", mode === "login");
+    tabLogin.setAttribute("aria-selected", mode === "login" ? "true" : "false");
+    tabRegister.classList.toggle("active", mode === "register");
+    tabRegister.setAttribute("aria-selected", mode === "register" ? "true" : "false");
+  }
+
+  async function postJson(url, payload) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    let data = {};
+    try { data = await res.json(); } catch {}
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  tabLogin.onclick = () => setMode("login");
+  tabRegister.onclick = () => setMode("register");
+  document.getElementById("btnGoForgot").onclick = () => setMode("forgot");
+  document.getElementById("btnRegToLogin").onclick = () => setMode("login");
+  document.getElementById("btnForgotBack").onclick = () => setMode("login");
+  document.getElementById("btnResetBack").onclick = () => setMode("login");
+
+  forms.login.onsubmit = async (e) => {
+    e.preventDefault();
+    clearMessage();
+    const username = document.getElementById("loginUsername").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    if (!username || !password) {
+      showMessage("err", "Please enter both username and password.");
+      return;
+    }
+    const btn = document.getElementById("btnLoginSubmit");
+    btn.disabled = true;
+    btn.textContent = "Signing in...";
+    const r = await postJson("/api/auth/login/", { username, password });
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+    if (!r.ok) {
+      showMessage("err", r.data.error || "Sign in failed.");
+      return;
+    }
+    window.location.href = safeNext;
+  };
+
+  forms.register.onsubmit = async (e) => {
+    e.preventDefault();
+    clearMessage();
+    const username = document.getElementById("regUsername").value.trim();
+    const email = document.getElementById("regEmail").value.trim();
+    const password = document.getElementById("regPassword").value;
+    if (!username || password.length < 8) {
+      showMessage("err", "Username and a password of at least 8 characters are required.");
+      return;
+    }
+    const btn = document.getElementById("btnRegSubmit");
+    btn.disabled = true;
+    btn.textContent = "Creating account...";
+    const r = await postJson("/api/auth/register/", { username, email, password });
+    btn.disabled = false;
+    btn.textContent = "Create Account";
+    if (!r.ok) {
+      showMessage("err", r.data.error || "Registration failed.");
+      return;
+    }
+    window.location.href = safeNext;
+  };
+
+  forms.forgot.onsubmit = async (e) => {
+    e.preventDefault();
+    clearMessage();
+    const email = document.getElementById("forgotEmail").value.trim();
+    if (!email) {
+      showMessage("err", "Please enter your account email address.");
+      return;
+    }
+    const btn = document.getElementById("btnForgotSubmit");
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+    const r = await postJson("/api/auth/password-reset/request/", { email });
+    btn.disabled = false;
+    btn.textContent = "Send Reset Link";
+    if (!r.ok) {
+      showMessage("err", r.data.error || "Could not process reset request.");
+      return;
+    }
+    showMessage("ok", r.data.message || "If an account exists for that email, a reset link has been sent.");
+  };
+
+  forms.reset.onsubmit = async (e) => {
+    e.preventDefault();
+    clearMessage();
+    const new_password = document.getElementById("resetNewPassword").value;
+    const confirm_password = document.getElementById("resetConfirmPassword").value;
+    if (new_password.length < 8) {
+      showMessage("err", "New password must be at least 8 characters.");
+      return;
+    }
+    if (new_password !== confirm_password) {
+      showMessage("err", "Passwords do not match.");
+      return;
+    }
+    const btn = document.getElementById("btnResetConfirmSubmit");
+    btn.disabled = true;
+    btn.textContent = "Updating...";
+    const r = await postJson("/api/auth/password-reset/confirm/", {
+      uid: resetUid,
+      token: resetToken,
+      new_password,
+    });
+    btn.disabled = false;
+    btn.textContent = "Update Password";
+    if (!r.ok) {
+      showMessage("err", r.data.error || "Password reset failed.");
+      return;
+    }
+    showMessage("ok", r.data.message || "Password updated. You may now sign in.");
+    setTimeout(() => setMode("login"), 1800);
+  };
+
+  fetch("/api/auth/csrf/")
+    .then(r => r.ok ? r.json() : {})
+    .then(d => { csrfToken = d.csrfToken || ""; })
+    .catch(() => {});
+
+  const initialMode = params.get("mode");
+  if (initialMode === "reset" && resetUid && resetToken) {
+    setMode("reset");
+  } else if (initialMode === "register") {
+    setMode("register");
+  } else if (initialMode === "forgot") {
+    setMode("forgot");
+  } else {
+    setMode("login");
+  }
+})();
+</script>
+</body>
+</html>

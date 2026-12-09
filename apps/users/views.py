@@ -1,10 +1,17 @@
 import uuid
+from django.core.validators import validate_email
+from django.core.mail import send_mail
+from django.conf import settings
 from django.utils import timezone
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
 from django.shortcuts import redirect
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.models import User
+from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.middleware.csrf import get_token
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -119,11 +126,169 @@ class CurrentUserAPIView(APIView):
                 "id": request.user.id,
                 "username": request.user.username,
                 "email": request.user.email,
+                "first_name": request.user.first_name,
+                "last_name": request.user.last_name,
+                "is_staff": bool(request.user.is_staff or request.user.is_superuser),
                 "subscription": sub.to_dict(),
                 "plans": PLAN_CONFIG,
             },
             status=status.HTTP_200_OK
         )
+
+
+class CSRFTokenAPIView(APIView):
+    """GET /api/auth/csrf/ -> ensures csrftoken cookie is set and returns token."""
+    authentication_classes = []
+
+    def get(self, request):
+        token = get_token(request)
+        return Response({"csrfToken": token}, status=status.HTTP_200_OK)
+
+
+class ProfileUpdateAPIView(APIView):
+    """PATCH /api/auth/profile/ -> update authenticated user's name and email."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def patch(self, request):
+        if not request.user.is_authenticated:
+            return Response({"error": "Authentication required."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        user = request.user
+        changed = []
+        if "first_name" in request.data:
+            user.first_name = str(request.data.get("first_name") or "").strip()[:150]
+            changed.append("first_name")
+        if "last_name" in request.data:
+            user.last_name = str(request.data.get("last_name") or "").strip()[:150]
+            changed.append("last_name")
+        if "email" in request.data:
+            new_email = str(request.data.get("email") or "").strip().lower()
+            if new_email:
+                try:
+                    validate_email(new_email)
+                except DjangoValidationError:
+                    return Response({"error": "Please enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST)
+                if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+                    return Response({"error": "This email is already in use by another account."}, status=status.HTTP_400_BAD_REQUEST)
+            user.email = new_email
+            changed.append("email")
+
+        if changed:
+            user.save(update_fields=changed)
+            AuditLog.objects.create(actor=user, action="profile_updated", target=user.username, metadata={"fields": changed})
+
+        return Response(
+            {
+                "ok": True,
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                    "email": user.email,
+                    "first_name": user.first_name,
+                    "last_name": user.last_name,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChangePasswordAPIView(APIView):
+    """POST /api/auth/change-password/ -> verify current password & set validated new password."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return Response({"error": "Authentication required."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        current_pw = request.data.get("current_password") or ""
+        new_pw = request.data.get("new_password") or ""
+
+        if not request.user.check_password(current_pw):
+            return Response({"error": "Current password is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(new_pw) < 8:
+            return Response({"error": "New password must be at least 8 characters."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(new_pw, user=request.user)
+        except DjangoValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        request.user.set_password(new_pw)
+        request.user.save(update_fields=["password"])
+        update_session_auth_hash(request, request.user)
+        AuditLog.objects.create(actor=request.user, action="password_changed", target=request.user.username)
+        return Response({"ok": True, "message": "Password updated successfully."}, status=status.HTTP_200_OK)
+
+
+class PasswordResetRequestAPIView(APIView):
+    """
+    POST /api/auth/password-reset/request/
+    Generates a cryptographic Django reset token and dispatches via configured email backend.
+    Always returns 200 to prevent account enumeration.
+    """
+    authentication_classes = []
+    throttle_scope = "auth"
+
+    def post(self, request):
+        email = (request.data.get("email") or "").strip().lower()
+        if not email:
+            return Response({"error": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            base_url = getattr(settings, "PUBLIC_BASE_URL", "http://localhost").rstrip("/")
+            reset_link = f"{base_url}/auth/?mode=reset&uid={uid}&token={token}"
+            try:
+                send_mail(
+                    subject="vmaker Password Reset",
+                    message=f"Reset your vmaker password using this link: {reset_link}",
+                    from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@vmaker.studio"),
+                    recipient_list=[user.email],
+                    fail_silently=True,
+                )
+            except Exception:
+                pass
+            AuditLog.objects.create(actor=user, action="password_reset_requested", target=user.username)
+
+        return Response(
+            {"ok": True, "message": "If an account exists for that email, a password reset link has been sent."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetConfirmAPIView(APIView):
+    """POST /api/auth/password-reset/confirm/ -> validates uid + token and sets new password."""
+    authentication_classes = []
+    throttle_scope = "auth"
+
+    def post(self, request):
+        uid = (request.data.get("uid") or "").strip()
+        token = (request.data.get("token") or "").strip()
+        new_pw = request.data.get("new_password") or ""
+
+        if not uid or not token or len(new_pw) < 8:
+            return Response({"error": "Valid uid, token, and 8+ character new_password are required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            pk = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=pk)
+        except Exception:
+            return Response({"error": "Invalid reset link."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not default_token_generator.check_token(user, token):
+            return Response({"error": "Reset token is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            validate_password(new_pw, user=user)
+        except DjangoValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(new_pw)
+        user.save(update_fields=["password"])
+        AuditLog.objects.create(actor=user, action="password_reset_completed", target=user.username)
+        return Response({"ok": True, "message": "Password has been reset. You can now sign in."}, status=status.HTTP_200_OK)
 
 
 class UpgradePlanAPIView(APIView):

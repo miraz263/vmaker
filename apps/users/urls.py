@@ -4,6 +4,11 @@ from .views import (
     LoginAPIView,
     LogoutAPIView,
     CurrentUserAPIView,
+    CSRFTokenAPIView,
+    ProfileUpdateAPIView,
+    ChangePasswordAPIView,
+    PasswordResetRequestAPIView,
+    PasswordResetConfirmAPIView,
     UpgradePlanAPIView,
     StartCheckoutAPIView,
     SSLCommerzCallbackAPIView,
@@ -15,10 +20,15 @@ from .views import (
 )
 
 urlpatterns = [
+    path("api/auth/csrf/", CSRFTokenAPIView.as_view(), name="auth-csrf"),
     path("api/auth/register/", RegisterAPIView.as_view(), name="auth-register"),
     path("api/auth/login/", LoginAPIView.as_view(), name="auth-login"),
     path("api/auth/logout/", LogoutAPIView.as_view(), name="auth-logout"),
     path("api/auth/me/", CurrentUserAPIView.as_view(), name="auth-me"),
+    path("api/auth/profile/", ProfileUpdateAPIView.as_view(), name="auth-profile"),
+    path("api/auth/change-password/", ChangePasswordAPIView.as_view(), name="auth-change-password"),
+    path("api/auth/password-reset/request/", PasswordResetRequestAPIView.as_view(), name="auth-reset-request"),
+    path("api/auth/password-reset/confirm/", PasswordResetConfirmAPIView.as_view(), name="auth-reset-confirm"),
     path("api/billing/upgrade/", UpgradePlanAPIView.as_view(), name="billing-upgrade"),
     path("api/billing/checkout/", StartCheckoutAPIView.as_view(), name="billing-checkout"),
     path("api/billing/history/", BillingHistoryAPIView.as_view(), name="billing-history"),

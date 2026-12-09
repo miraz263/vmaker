@@ -59,6 +59,7 @@
     // Header user label & profile popover
     const uLabel = document.getElementById("headerUserLabel");
     const profSum = document.getElementById("profileSummary");
+    const signInLink = document.getElementById("profileSignInLink");
     const adminLink = document.getElementById("profileAdminLink");
     const logoutBtn = document.getElementById("btnLogoutAction");
     profSum.textContent = "";
@@ -70,14 +71,16 @@
         el("div", { style: "font-weight:700;" }, user.username),
         el("div", { style: "font-size:12px; color:var(--muted);" }, `${user.email || "Member"} • ${plan.toUpperCase()}`)
       );
+      if (signInLink) signInLink.style.display = "none";
       adminLink.style.display = user.is_staff ? "flex" : "none";
       logoutBtn.style.display = "flex";
     } else {
       uLabel.textContent = "Guest";
       profSum.append(
         el("div", { style: "font-weight:700;" }, "Guest Session"),
-        el("div", { style: "font-size:12px; color:var(--muted);" }, "Sign in via 2D Studio to save private workspaces.")
+        el("div", { style: "font-size:12px; color:var(--muted);" }, "Sign in to manage private workspaces and settings.")
       );
+      if (signInLink) signInLink.style.display = "flex";
       adminLink.style.display = "none";
       logoutBtn.style.display = "none";
     }
@@ -420,6 +423,143 @@
     root.appendChild(grid);
   }
 
+  function renderAccountSettings(root) {
+    const user = state.shell && state.shell.user;
+    root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Account & Security Settings"));
+
+    if (!user || !user.authenticated) {
+      const guestCard = el("div", { class: "section-card" });
+      guestCard.append(
+        el("h2", { style: "margin:0 0 8px 0; font-size:15px;" }, "Sign In Required"),
+        el("p", { style: "color:var(--muted); font-size:13px; margin:0 0 14px 0;" }, "Sign in or create an account to update your profile, change your password, and manage private workspaces."),
+        el("a", { href: "/auth/?next=/app/", class: "btn-primary", style: "width:fit-content; text-decoration:none;" }, "🔑 Sign In / Create Account")
+      );
+      root.appendChild(guestCard);
+      return;
+    }
+
+    const grid = el("div", { class: "dash-split" });
+
+    // 1. Profile Update Card
+    const profCard = el("div", { class: "section-card" });
+    profCard.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Profile Information"));
+    const pForm = el("form", { style: "display:flex; flex-direction:column; gap:12px;" });
+    const fFirst = el("input", { class: "shell-input", type: "text", value: user.first_name || "", placeholder: "First name", maxlength: "150" });
+    const fLast = el("input", { class: "shell-input", type: "text", value: user.last_name || "", placeholder: "Last name", maxlength: "150" });
+    const fEmail = el("input", { class: "shell-input", type: "email", value: user.email || "", placeholder: "you@example.com" });
+    const pStatus = el("div", { style: "font-size:12.5px; min-height:18px;" });
+    const pBtn = el("button", { type: "submit", class: "btn-primary", style: "width:fit-content;" }, "Save Profile");
+
+    const fg1 = el("div", { class: "field-group" }); fg1.append(el("label", null, "Username (read-only)"), el("input", { class: "shell-input", value: user.username, disabled: "true" }));
+    const fg2 = el("div", { class: "field-group" }); fg2.append(el("label", null, "First Name"), fFirst);
+    const fg3 = el("div", { class: "field-group" }); fg3.append(el("label", null, "Last Name"), fLast);
+    const fg4 = el("div", { class: "field-group" }); fg4.append(el("label", null, "Email Address"), fEmail);
+    pForm.append(fg1, fg2, fg3, fg4, pStatus, pBtn);
+
+    pForm.onsubmit = async (e) => {
+      e.preventDefault();
+      pBtn.disabled = true;
+      pBtn.textContent = "Saving...";
+      pStatus.textContent = "";
+      try {
+        const res = await fetch("/api/auth/profile/", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            first_name: fFirst.value.trim(),
+            last_name: fLast.value.trim(),
+            email: fEmail.value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          pStatus.style.color = "#fca5a5";
+          pStatus.textContent = data.error || "Failed to update profile.";
+        } else {
+          pStatus.style.color = "#86efac";
+          pStatus.textContent = "✅ Profile updated successfully.";
+          await loadAllData();
+        }
+      } catch (err) {
+        pStatus.style.color = "#fca5a5";
+        pStatus.textContent = "Network error: " + err.message;
+      } finally {
+        pBtn.disabled = false;
+        pBtn.textContent = "Save Profile";
+      }
+    };
+    profCard.appendChild(pForm);
+
+    // 2. Change Password Card
+    const pwCard = el("div", { class: "section-card" });
+    pwCard.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Change Password"));
+    const pwForm = el("form", { style: "display:flex; flex-direction:column; gap:12px;" });
+    const fCurr = el("input", { class: "shell-input", type: "password", autocomplete: "current-password", placeholder: "Current password" });
+    const fNew = el("input", { class: "shell-input", type: "password", autocomplete: "new-password", placeholder: "New password (min 8 chars)" });
+    const fConf = el("input", { class: "shell-input", type: "password", autocomplete: "new-password", placeholder: "Confirm new password" });
+    const pwStatus = el("div", { style: "font-size:12.5px; min-height:18px;" });
+    const pwBtn = el("button", { type: "submit", class: "btn-primary", style: "width:fit-content;" }, "Update Password");
+
+    const pg1 = el("div", { class: "field-group" }); pg1.append(el("label", null, "Current Password *"), fCurr);
+    const pg2 = el("div", { class: "field-group" }); pg2.append(el("label", null, "New Password *"), fNew);
+    const pg3 = el("div", { class: "field-group" }); pg3.append(el("label", null, "Confirm New Password *"), fConf);
+    pwForm.append(pg1, pg2, pg3, pwStatus, pwBtn);
+
+    pwForm.onsubmit = async (e) => {
+      e.preventDefault();
+      pwStatus.textContent = "";
+      if (!fCurr.value || fNew.value.length < 8) {
+        pwStatus.style.color = "#fca5a5";
+        pwStatus.textContent = "Enter your current password and a new password of at least 8 characters.";
+        return;
+      }
+      if (fNew.value !== fConf.value) {
+        pwStatus.style.color = "#fca5a5";
+        pwStatus.textContent = "New passwords do not match.";
+        return;
+      }
+      pwBtn.disabled = true;
+      pwBtn.textContent = "Updating...";
+      try {
+        const res = await fetch("/api/auth/change-password/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ current_password: fCurr.value, new_password: fNew.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          pwStatus.style.color = "#fca5a5";
+          pwStatus.textContent = data.error || "Password update failed.";
+        } else {
+          pwStatus.style.color = "#86efac";
+          pwStatus.textContent = "✅ " + (data.message || "Password updated.");
+          fCurr.value = ""; fNew.value = ""; fConf.value = "";
+        }
+      } catch (err) {
+        pwStatus.style.color = "#fca5a5";
+        pwStatus.textContent = "Network error: " + err.message;
+      } finally {
+        pwBtn.disabled = false;
+        pwBtn.textContent = "Update Password";
+      }
+    };
+    pwCard.appendChild(pwForm);
+
+    grid.append(profCard, pwCard);
+    root.appendChild(grid);
+
+    // Quick links for Brand Kit / Billing / Admin
+    const extras = el("div", { class: "section-card", style: "margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;" });
+    extras.append(
+      el("span", { style: "font-size:13px; color:var(--muted);" }, "Related Settings:"),
+      el("a", { href: "/studio/", class: "mini-btn" }, "🎨 Brand Kit & Subscription Billing")
+    );
+    if (user.is_staff) {
+      extras.append(el("a", { href: "/admin-panel/", class: "mini-btn" }, "🛡️ SaaS Admin Console"));
+    }
+    root.appendChild(extras);
+  }
+
   function renderActiveView() {
     const root = document.getElementById("shellMain");
     root.textContent = "";
@@ -492,13 +632,7 @@
         root.appendChild(g);
       }
     } else if (state.activeView === "settings") {
-      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Account & Brand Settings"));
-      const sec = el("div", { class: "section-card" });
-      sec.append(
-        el("div", { style: "margin-bottom:10px;" }, "Manage your Brand Kit (/api/brand-kit/), Subscription Billing (/studio/), or Admin Console (/admin-panel/)."),
-        el("a", { href: "/studio/", class: "btn-primary", style: "width:fit-content;" }, "Open Billing & Account Modal in Studio")
-      );
-      root.appendChild(sec);
+      renderAccountSettings(root);
     } else if (state.activeView === "help") {
       root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Help & Documentation"));
       const sec = el("div", { class: "section-card" });
