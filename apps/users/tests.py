@@ -1616,3 +1616,48 @@ class ProductionSaaSSecurityTests(TestCase):
             "PublicationExportEngine",
         ):
             self.assertIn(sym, pub_js)
+
+    def test_m25_character_creation_engine(self):
+        from django.conf import settings
+
+        # 1. /characters/ route loads Character Creation Studio with Modular Puppet Builder UI
+        resp = self.anon.get("/characters/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        for marker in (
+            "Character Creation Studio",
+            "M25 Puppet Builder",
+            "character_puppet_engine.js",
+            "characterPanel",
+            "selPuppetPreset",
+            "pupSkin",
+            "pupHair",
+            "pupOutfit",
+            "pupExpr",
+            "pupAcc",
+            "btnBuildPuppet",
+            "btnSavePuppetLib",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. CharacterPuppetEngine exports modular puppet builder, rig pivots, presets & Asset Library save
+        cp_js = (Path(settings.BASE_DIR) / "static" / "js" / "character_puppet_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "SKIN_TONES",
+            "HAIR_STYLES",
+            "OUTFIT_STYLES",
+            "EXPRESSIONS",
+            "ACCESSORIES",
+            "PUPPET_PRESETS",
+            "vmaker-puppet-v1",
+            "buildVectorPuppet",
+            "savePuppetToAssetLibrary",
+            "CharacterPuppetEngine",
+        ):
+            self.assertIn(sym, cp_js)
+
+        # 3. /api/platform/shell/ links character_animation -> /characters/
+        studios = self.anon.get("/api/platform/shell/").json()["studios"]
+        ch = next(s for s in studios if s["id"] == "character_animation")
+        self.assertEqual(ch["status"], "active")
+        self.assertEqual(ch["url"], "/characters/")

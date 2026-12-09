@@ -43,10 +43,10 @@ PLATFORM_STUDIOS = [
     {
         "id": "character_animation",
         "name": "Character Animation Studio",
-        "description": "Modular character customization, facial emotions, and lip-synced performances.",
+        "description": "Modular vector puppet builder with rig pivots, outfits, expressions, accessories, and direct SVG export to 2D Animation Studio.",
         "icon": "🧑",
         "category": "Animation",
-        "url": "/studio/",
+        "url": "/characters/",
         "status": "active",
         "module": "M25",
     },

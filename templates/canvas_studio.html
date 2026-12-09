@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% if studio_mode == "scientific" %}Scientific Illustration Studio (M17–M21) — vmaker{% elif studio_mode == "diagram" %}Diagram Studio (M21) — vmaker{% else %}Graphic Design Studio (M07–M16) — vmaker{% endif %}</title>
+<title>{% if studio_mode == "scientific" %}Scientific Illustration Studio (M17–M24) — vmaker{% elif studio_mode == "diagram" %}Diagram Studio (M21) — vmaker{% elif studio_mode == "character" %}Character Creation Studio (M25) — vmaker{% else %}Graphic Design Studio (M07–M16) — vmaker{% endif %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -122,6 +122,10 @@
       <strong style="font-size:14px;">🔀 Diagram Studio</strong>
       <span class="vm-badge vm-badge--live">M21 Smart Connectors</span>
       <a href="/scientific/" class="vm-btn vm-btn--sm" title="Switch to Scientific Studio">🧬 Scientific</a>
+    {% elif studio_mode == "character" %}
+      <strong style="font-size:14px;">🧑 Character Creation Studio</strong>
+      <span class="vm-badge vm-badge--live">M25 Puppet Builder</span>
+      <a href="/studio/" class="vm-btn vm-btn--sm" title="Open 2D Animation Studio">🎨 2D Animate</a>
     {% else %}
       <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
       <span class="vm-badge vm-badge--live">M16 Import &amp; Export</span>
@@ -297,6 +301,54 @@
           </select>
           <button type="button" id="btnCheckColorConflicts" class="vm-btn vm-btn--sm" title="Detect CIE76 ΔE < 10 color conflicts">Check ΔE</button>
         </div>
+      </div>
+    </div>
+
+    <div id="characterPanel" class="insp-section" style="display:{% if studio_mode == 'character' %}flex{% else %}none{% endif %};">
+      <div class="insp-title">🧑 Modular Vector Puppet Builder (M25)</div>
+      <div style="display:flex; gap:4px;">
+        <select id="selPuppetPreset" class="vm-input" style="height:28px; flex:1; font-size:11.5px;">
+          <option value="raju_student">👦 Raju (Student)</option>
+          <option value="meena_hero">👧 Meena (Story Hero)</option>
+          <option value="dr_ayesha">👩‍🔬 Dr. Ayesha (Scientist)</option>
+          <option value="prof_karim">👨‍🏫 Prof. Karim (Educator)</option>
+          <option value="titu_kid">🧒 Titu (Cartoon Kid)</option>
+        </select>
+        <button type="button" id="btnLoadPuppetPreset" class="vm-btn vm-btn--sm">Preset</button>
+      </div>
+      <div class="insp-row">
+        <div>
+          <label class="insp-lbl" for="pupSkin">Skin Tone</label>
+          <select id="pupSkin" class="vm-input" style="height:28px; font-size:11.5px;"></select>
+        </div>
+        <div>
+          <label class="insp-lbl" for="pupHair">Hair Style</label>
+          <select id="pupHair" class="vm-input" style="height:28px; font-size:11.5px;"></select>
+        </div>
+      </div>
+      <div class="insp-row">
+        <div>
+          <label class="insp-lbl" for="pupOutfit">Outfit</label>
+          <select id="pupOutfit" class="vm-input" style="height:28px; font-size:11.5px;"></select>
+        </div>
+        <div>
+          <label class="insp-lbl" for="pupExpr">Expression</label>
+          <select id="pupExpr" class="vm-input" style="height:28px; font-size:11.5px;"></select>
+        </div>
+      </div>
+      <div class="insp-row">
+        <div>
+          <label class="insp-lbl" for="pupAcc">Accessory</label>
+          <select id="pupAcc" class="vm-input" style="height:28px; font-size:11.5px;"></select>
+        </div>
+        <div>
+          <label class="insp-lbl" for="pupOutfitColor">Outfit Color</label>
+          <input id="pupOutfitColor" type="color" class="vm-input" style="height:28px; padding:2px;" value="#3b82f6">
+        </div>
+      </div>
+      <div style="display:flex; gap:5px; margin-top:4px;">
+        <button type="button" id="btnBuildPuppet" class="vm-btn vm-btn--sm vm-btn--primary" style="flex:1;">+ Build Puppet</button>
+        <button type="button" id="btnSavePuppetLib" class="vm-btn vm-btn--sm" title="Save SVG puppet to 2D Asset Library">💾 Save SVG</button>
       </div>
     </div>
 
@@ -741,6 +793,7 @@
 <script src="/static/js/scientific_annotations.js"></script>
 <script src="/static/js/scientific_templates.js"></script>
 <script src="/static/js/publication_export_engine.js"></script>
+<script src="/static/js/character_puppet_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1549,6 +1602,71 @@
         await loadTemplateById(selTpl.value);
       };
     }
+  }
+
+  // M25 Modular Vector Puppet Builder
+  if (window.CharacterPuppetEngine) {
+    const fillSel = (id, list) => {
+      const s = document.getElementById(id);
+      if (!s) return;
+      list.forEach(item => {
+        const o = document.createElement("option");
+        o.value = item.id;
+        o.textContent = item.label;
+        s.appendChild(o);
+      });
+    };
+    fillSel("pupSkin", window.CharacterPuppetEngine.SKIN_TONES);
+    fillSel("pupHair", window.CharacterPuppetEngine.HAIR_STYLES);
+    fillSel("pupOutfit", window.CharacterPuppetEngine.OUTFIT_STYLES);
+    fillSel("pupExpr", window.CharacterPuppetEngine.EXPRESSIONS);
+    fillSel("pupAcc", window.CharacterPuppetEngine.ACCESSORIES);
+
+    let lastPuppetNode = null;
+    const readPuppetSpec = () => ({
+      name: document.getElementById("selPuppetPreset").selectedOptions[0]?.textContent || "Modular Puppet",
+      skin: document.getElementById("pupSkin").value,
+      hair: document.getElementById("pupHair").value,
+      outfit: document.getElementById("pupOutfit").value,
+      outfitColor: document.getElementById("pupOutfitColor").value,
+      expression: document.getElementById("pupExpr").value,
+      accessory: document.getElementById("pupAcc").value,
+    });
+
+    const btnPreset = document.getElementById("btnLoadPuppetPreset");
+    if (btnPreset) btnPreset.onclick = () => {
+      const p = window.CharacterPuppetEngine.PUPPET_PRESETS[document.getElementById("selPuppetPreset").value];
+      if (!p) return;
+      document.getElementById("pupSkin").value = p.skin;
+      document.getElementById("pupHair").value = p.hair;
+      document.getElementById("pupOutfit").value = p.outfit;
+      document.getElementById("pupOutfitColor").value = p.outfitColor;
+      document.getElementById("pupExpr").value = p.expression;
+      document.getElementById("pupAcc").value = p.accessory;
+      markAction(`Build ${p.name}`);
+      lastPuppetNode = scene.addNode(window.CharacterPuppetEngine.buildVectorPuppet(420, 180, p));
+    };
+
+    const btnBuild = document.getElementById("btnBuildPuppet");
+    if (btnBuild) btnBuild.onclick = () => {
+      const spec = readPuppetSpec();
+      markAction(`Build Puppet`);
+      const ab = engine.artboard;
+      lastPuppetNode = scene.addNode(window.CharacterPuppetEngine.buildVectorPuppet(Math.round(ab.width / 2 - 110), Math.round(ab.height / 2 - 180), spec));
+    };
+
+    const btnSaveLib = document.getElementById("btnSavePuppetLib");
+    if (btnSaveLib) btnSaveLib.onclick = async () => {
+      const st = document.getElementById("saveStatus");
+      try {
+        const saved = await window.CharacterPuppetEngine.savePuppetToAssetLibrary(scene, lastPuppetNode);
+        st.style.color = "var(--vm-success)";
+        st.textContent = `✅ Saved "${saved.name}" to 2D Asset Library!`;
+      } catch (err) {
+        st.style.color = "#f87171";
+        st.textContent = "Save failed: " + err.message;
+      }
+    };
   }
 
   // M16 Import & Export Modal
