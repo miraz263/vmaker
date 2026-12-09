@@ -207,12 +207,21 @@ class PlatformShellAPIView(APIView):
                 "is_staff": is_admin,
                 "subscription": sub.to_dict(),
             }
-            memberships = WorkspaceMember.objects.select_related("workspace").filter(user=request.user)
+            memberships = list(WorkspaceMember.objects.select_related("workspace").filter(user=request.user))
+            ws_ids = [m.workspace_id for m in memberships]
             workspaces = [
-                {"id": m.workspace.id, "name": m.workspace.name, "role": m.role}
+                {
+                    "id": m.workspace.id,
+                    "name": m.workspace.name,
+                    "role": m.role,
+                    "member_count": m.workspace.members.count(),
+                    "project_count": m.workspace.projects.count(),
+                    "can_edit": m.has_at_least("editor"),
+                }
                 for m in memberships
             ]
             proj_qs = Project.objects.filter(owner=request.user)
+            shared_count = Project.objects.filter(workspace_id__in=ws_ids).exclude(owner=request.user).count() if ws_ids else 0
             asset_count = CartoonAsset2D.objects.filter(owner=request.user).count()
             recent_jobs = RenderJob.objects.select_related("project").filter(project__owner=request.user)[:8]
             for log in AuditLog.objects.filter(actor=request.user)[:6]:
@@ -222,7 +231,8 @@ class PlatformShellAPIView(APIView):
                     "created_at": log.created_at.isoformat(),
                 })
         else:
-            proj_qs = Project.objects.filter(owner__isnull=True)
+            proj_qs = Project.objects.filter(owner__isnull=True, workspace__isnull=True)
+            shared_count = 0
             asset_count = CartoonAsset2D.objects.filter(owner__isnull=True).count()
             recent_jobs = RenderJob.objects.select_related("project").filter(project__owner__isnull=True)[:6]
 
@@ -244,6 +254,7 @@ class PlatformShellAPIView(APIView):
 
         storage = {
             "project_count": proj_qs.count(),
+            "shared_project_count": shared_count,
             "asset_count": asset_count,
             "renders_used": user_payload["subscription"]["renders_used"] if user_payload["subscription"] else 0,
             "monthly_limit": user_payload["subscription"]["monthly_limit"] if user_payload["subscription"] else 3,

@@ -4,6 +4,13 @@ from django.contrib.auth.models import User
 
 class Project(models.Model):
     owner = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="projects")
+    workspace = models.ForeignKey(
+        "users.Workspace",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="projects",
+    )
     title = models.CharField(max_length=255)
     style = models.CharField(max_length=50, default='2d_cute')
     language = models.CharField(max_length=10, default='bn')
@@ -16,6 +23,7 @@ class Project(models.Model):
         ordering = ["-updated_at", "-created_at"]
         indexes = [
             models.Index(fields=["owner", "-updated_at"], name="idx_proj_owner_updated"),
+            models.Index(fields=["workspace", "-updated_at"], name="idx_proj_ws_updated"),
         ]
 
     def __str__(self):

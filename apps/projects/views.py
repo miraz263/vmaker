@@ -1,6 +1,6 @@
 import re
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -9,9 +9,49 @@ from rest_framework import status
 
 from apps.scenes.models import Scene
 from apps.renderer.models import RenderJob
+from apps.users.models import Workspace, WorkspaceMember
 from apps.users.views import CsrfExemptSessionAuthentication
 from .models import Project, ProjectVersion
 from .serializers import ProjectSerializer
+
+
+def _can_access_project(user, project: Project, min_role: str = "viewer") -> bool:
+    """
+    M04 Unified Project + Workspace RBAC check:
+    - Guest projects (owner is None and workspace is None) are publicly accessible.
+    - Project owner always has full access.
+    - If project belongs to a Workspace, check WorkspaceMember.has_at_least(min_role).
+    """
+    if project.owner_id is None and project.workspace_id is None:
+        return True
+    if not user or not user.is_authenticated:
+        return False
+    if project.owner_id == user.id:
+        return True
+    if project.workspace_id:
+        mem = WorkspaceMember.objects.filter(workspace_id=project.workspace_id, user=user).first()
+        if mem and mem.has_at_least(min_role):
+            return True
+    return False
+
+
+def _resolve_target_workspace(user, raw_ws_id, min_role: str = "editor"):
+    """
+    Validate optional workspace_id from request payload.
+    Returns (Workspace | None, error_response | None).
+    """
+    if raw_ws_id in (None, "", "personal"):
+        return None, None
+    if not user or not user.is_authenticated:
+        return None, Response({"error": "Authentication required for team workspaces."}, status=status.HTTP_401_UNAUTHORIZED)
+    try:
+        ws_id = int(raw_ws_id)
+    except (TypeError, ValueError):
+        return None, Response({"error": "Invalid workspace_id."}, status=status.HTTP_400_BAD_REQUEST)
+    mem = WorkspaceMember.objects.select_related("workspace").filter(workspace_id=ws_id, user=user).first()
+    if not mem or not mem.has_at_least(min_role):
+        return None, Response({"error": f"RBAC Forbidden: Workspace {min_role}+ role required."}, status=status.HTTP_403_FORBIDDEN)
+    return mem.workspace, None
 
 
 class ProjectViewSet(ModelViewSet):
@@ -347,23 +387,57 @@ class StudioAIScriptAPIView(APIView):
 
 class StudioProjectListSaveAPIView(APIView):
     """
-    GET /api/studio/projects/ -> list saved studio projects scoped strictly to owner
+    GET /api/studio/projects/?workspace=<all|personal|shared|id> -> list projects scoped to user/workspace RBAC
     POST /api/studio/projects/ -> create or update a studio project & all its scenes
     """
     authentication_classes = [CsrfExemptSessionAuthentication]
 
     def get(self, request):
+        ws_filter = (request.query_params.get("workspace") or "all").strip().lower()
+        user_roles = {}
+
         if request.user.is_authenticated:
-            projects = Project.objects.filter(owner=request.user).annotate(scene_count_val=Count("scenes"))[:30]
+            memberships = list(WorkspaceMember.objects.filter(user=request.user).values("workspace_id", "role"))
+            user_roles = {m["workspace_id"]: m["role"] for m in memberships}
+            ws_ids = list(user_roles.keys())
+
+            if ws_filter == "personal":
+                qs = Project.objects.filter(owner=request.user, workspace__isnull=True)
+            elif ws_filter == "shared":
+                qs = Project.objects.filter(workspace_id__in=ws_ids).exclude(owner=request.user)
+            elif ws_filter not in ("", "all"):
+                try:
+                    ws_id = int(ws_filter)
+                except ValueError:
+                    return Response({"error": "Invalid workspace filter."}, status=status.HTTP_400_BAD_REQUEST)
+                if ws_id not in user_roles:
+                    return Response({"error": "Forbidden: You are not a member of this workspace."}, status=status.HTTP_403_FORBIDDEN)
+                qs = Project.objects.filter(workspace_id=ws_id)
+            else:
+                qs = Project.objects.filter(Q(owner=request.user) | Q(workspace_id__in=ws_ids))
         else:
-            projects = Project.objects.filter(owner__isnull=True).annotate(scene_count_val=Count("scenes"))[:30]
+            if ws_filter not in ("", "all", "personal"):
+                return Response([], status=status.HTTP_200_OK)
+            qs = Project.objects.filter(owner__isnull=True, workspace__isnull=True)
+
+        projects = list(
+            qs.select_related("owner", "workspace")
+            .annotate(scene_count_val=Count("scenes"))
+            .distinct()[:50]
+        )
         project_ids = [p.id for p in projects]
         latest_urls = {}
         for job in RenderJob.objects.filter(project_id__in=project_ids, status="COMPLETED").order_by("project_id", "-created_at"):
             if job.project_id not in latest_urls:
                 latest_urls[job.project_id] = job.video_url
+
+        role_rank = WorkspaceMember.ROLE_RANK
         items = []
         for p in projects:
+            is_owner = bool(request.user.is_authenticated and p.owner_id == request.user.id)
+            ws_role = user_roles.get(p.workspace_id) if p.workspace_id else None
+            can_edit = is_owner or (p.owner_id is None and p.workspace_id is None) or (role_rank.get(ws_role, 0) >= role_rank["editor"])
+            can_delete = is_owner or (p.owner_id is None and p.workspace_id is None) or (role_rank.get(ws_role, 0) >= role_rank["admin"])
             items.append({
                 "id": p.id,
                 "title": p.title,
@@ -372,6 +446,12 @@ class StudioProjectListSaveAPIView(APIView):
                 "settings": p.settings_json or {},
                 "favorite": bool((p.settings_json or {}).get("favorite", False)),
                 "folder": (p.settings_json or {}).get("folder") or "General",
+                "workspace_id": p.workspace_id,
+                "workspace_name": p.workspace.name if p.workspace_id else "Personal",
+                "owner_username": p.owner.username if p.owner_id else "Guest",
+                "is_shared": bool(p.workspace_id and request.user.is_authenticated and p.owner_id != request.user.id),
+                "can_edit": can_edit,
+                "can_delete": can_delete,
                 "latest_video_url": latest_urls.get(p.id, ""),
                 "updated_at": p.updated_at.isoformat() if p.updated_at else p.created_at.isoformat(),
             })
@@ -383,6 +463,13 @@ class StudioProjectListSaveAPIView(APIView):
         title = (request.data.get("title") or "নতুন বাংলা কার্টুন").strip()
         scenes_payload = request.data.get("scenes") or []
         owner = request.user if request.user.is_authenticated else None
+
+        target_ws = None
+        if "workspace_id" in request.data:
+            target_ws, ws_err = _resolve_target_workspace(request.user, request.data.get("workspace_id"), min_role="editor")
+            if ws_err:
+                return ws_err
+
         settings_payload = {
             "subtitle": request.data.get("subtitle") or "ছোটদের মজার ও শিক্ষণীয় কার্টুন গল্প",
             "moral": request.data.get("moral") or "ধৈর্য, অধ্যবসায় ও পরিশ্রমই প্রকৃত সাফল্যের চাবিকাঠি।",
@@ -397,17 +484,19 @@ class StudioProjectListSaveAPIView(APIView):
         if project_id:
             try:
                 project = Project.objects.get(id=project_id)
-                if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
-                    return Response({"error": "Forbidden: You do not own this project."}, status=status.HTTP_403_FORBIDDEN)
+                if not _can_access_project(request.user, project, min_role="editor"):
+                    return Response({"error": "Forbidden: Editor access required."}, status=status.HTTP_403_FORBIDDEN)
                 project.title = title
                 project.settings_json = settings_payload
                 if owner and not project.owner_id:
                     project.owner = owner
-                project.save(update_fields=["title", "settings_json", "owner", "updated_at"])
+                if "workspace_id" in request.data:
+                    project.workspace = target_ws
+                project.save(update_fields=["title", "settings_json", "owner", "workspace", "updated_at"])
             except Project.DoesNotExist:
-                project = Project.objects.create(title=title, owner=owner, settings_json=settings_payload)
+                project = Project.objects.create(title=title, owner=owner, workspace=target_ws, settings_json=settings_payload)
         else:
-            project = Project.objects.create(title=title, owner=owner, settings_json=settings_payload)
+            project = Project.objects.create(title=title, owner=owner, workspace=target_ws, settings_json=settings_payload)
 
         # Replace scenes with latest ordered list
         project.scenes.all().delete()
@@ -436,6 +525,7 @@ class StudioProjectListSaveAPIView(APIView):
             {
                 "id": project.id,
                 "title": project.title,
+                "workspace_id": project.workspace_id,
                 "scene_count": len(scenes_payload),
                 "settings": project.settings_json,
             },
@@ -445,22 +535,23 @@ class StudioProjectListSaveAPIView(APIView):
 
 class StudioProjectDetailAPIView(APIView):
     """
-    GET /api/studio/projects/<project_id>/ -> load project, scenes & render history
-    DELETE /api/studio/projects/<project_id>/ -> delete project
+    GET /api/studio/projects/<project_id>/ -> load project, scenes & render history (viewer+)
+    PATCH /api/studio/projects/<project_id>/ -> rename, favorite, folder, move workspace (editor+)
+    DELETE /api/studio/projects/<project_id>/ -> delete project (owner or workspace admin+)
     """
     authentication_classes = [CsrfExemptSessionAuthentication]
 
-    def _get_authorized_project(self, request, project_id):
+    def _get_authorized_project(self, request, project_id, min_role="viewer"):
         try:
-            project = Project.objects.get(id=project_id)
+            project = Project.objects.select_related("workspace", "owner").get(id=project_id)
         except Project.DoesNotExist:
             return None, Response({"error": "Project not found"}, status=status.HTTP_404_NOT_FOUND)
-        if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
-            return None, Response({"error": "Forbidden: You do not own this project."}, status=status.HTTP_403_FORBIDDEN)
+        if not _can_access_project(request.user, project, min_role=min_role):
+            return None, Response({"error": f"Forbidden: {min_role} access required."}, status=status.HTTP_403_FORBIDDEN)
         return project, None
 
     def get(self, request, project_id):
-        project, err = self._get_authorized_project(request, project_id)
+        project, err = self._get_authorized_project(request, project_id, min_role="viewer")
         if err:
             return err
 
@@ -496,6 +587,8 @@ class StudioProjectDetailAPIView(APIView):
             {
                 "id": project.id,
                 "title": project.title,
+                "workspace_id": project.workspace_id,
+                "workspace_name": project.workspace.name if project.workspace_id else "Personal",
                 "settings": project.settings_json or {},
                 "scenes": scenes,
                 "renders": renders,
@@ -504,8 +597,8 @@ class StudioProjectDetailAPIView(APIView):
         )
 
     def patch(self, request, project_id):
-        """PATCH /api/studio/projects/<project_id>/ -> rename, toggle favorite, or move to folder."""
-        project, err = self._get_authorized_project(request, project_id)
+        """PATCH /api/studio/projects/<project_id>/ -> rename, toggle favorite, move folder or workspace."""
+        project, err = self._get_authorized_project(request, project_id, min_role="editor")
         if err:
             return err
 
@@ -516,6 +609,13 @@ class StudioProjectDetailAPIView(APIView):
                 return Response({"error": "Project title cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
             project.title = new_title[:255]
             changed_fields.append("title")
+
+        if "workspace_id" in request.data:
+            target_ws, ws_err = _resolve_target_workspace(request.user, request.data.get("workspace_id"), min_role="editor")
+            if ws_err:
+                return ws_err
+            project.workspace = target_ws
+            changed_fields.append("workspace")
 
         settings_json = dict(project.settings_json or {})
         settings_changed = False
@@ -534,6 +634,8 @@ class StudioProjectDetailAPIView(APIView):
             {
                 "id": project.id,
                 "title": project.title,
+                "workspace_id": project.workspace_id,
+                "workspace_name": project.workspace.name if project.workspace_id else "Personal",
                 "favorite": bool(settings_json.get("favorite", False)),
                 "folder": settings_json.get("folder") or "General",
                 "updated_at": project.updated_at.isoformat(),
@@ -542,7 +644,7 @@ class StudioProjectDetailAPIView(APIView):
         )
 
     def delete(self, request, project_id):
-        project, err = self._get_authorized_project(request, project_id)
+        project, err = self._get_authorized_project(request, project_id, min_role="admin")
         if err:
             return err
         project.delete()
@@ -559,11 +661,12 @@ class StudioProjectDuplicateAPIView(APIView):
             src = Project.objects.get(id=project_id)
         except Project.DoesNotExist:
             return Response({"error": "Project not found"}, status=status.HTTP_404_NOT_FOUND)
-        if src.owner_id and (not request.user.is_authenticated or src.owner_id != request.user.id):
+        if not _can_access_project(request.user, src, min_role="editor"):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         dup = Project.objects.create(
             owner=request.user if request.user.is_authenticated else src.owner,
+            workspace=src.workspace,
             title=f"{src.title} (Copy)"[:255],
             style=src.style,
             language=src.language,
@@ -574,26 +677,26 @@ class StudioProjectDuplicateAPIView(APIView):
             Scene.objects.create(project=dup, order=sc.order, data=dict(sc.data or {}))
 
         return Response(
-            {"id": dup.id, "title": dup.title, "scene_count": dup.scenes.count()},
+            {"id": dup.id, "title": dup.title, "workspace_id": dup.workspace_id, "scene_count": dup.scenes.count()},
             status=status.HTTP_201_CREATED,
         )
 
 
 class ProjectVersionListCreateAPIView(APIView):
-    """GET/POST /api/studio/projects/<project_id>/versions/ -> list or save snapshot versions."""
+    """GET/POST /api/studio/projects/<project_id>/versions/ -> list (viewer+) or save snapshot versions (editor+)."""
     authentication_classes = [CsrfExemptSessionAuthentication]
 
-    def _get_project(self, request, project_id):
+    def _get_project(self, request, project_id, min_role="viewer"):
         try:
             project = Project.objects.get(id=project_id)
         except Project.DoesNotExist:
             return None, Response({"error": "Project not found"}, status=status.HTTP_404_NOT_FOUND)
-        if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
+        if not _can_access_project(request.user, project, min_role=min_role):
             return None, Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         return project, None
 
     def get(self, request, project_id):
-        project, err = self._get_project(request, project_id)
+        project, err = self._get_project(request, project_id, min_role="viewer")
         if err:
             return err
         return Response(
@@ -602,15 +705,16 @@ class ProjectVersionListCreateAPIView(APIView):
                     "id": v.id,
                     "version_number": v.version_number,
                     "label": v.label,
+                    "created_by": v.created_by.username if v.created_by_id else "Guest",
                     "created_at": v.created_at.isoformat(),
                 }
-                for v in project.versions.all()[:20]
+                for v in project.versions.select_related("created_by").all()[:20]
             ],
             status=status.HTTP_200_OK,
         )
 
     def post(self, request, project_id):
-        project, err = self._get_project(request, project_id)
+        project, err = self._get_project(request, project_id, min_role="editor")
         if err:
             return err
         last = project.versions.first()
@@ -635,7 +739,7 @@ class ProjectVersionListCreateAPIView(APIView):
 
 
 class ProjectVersionRestoreAPIView(APIView):
-    """POST /api/studio/projects/<project_id>/versions/<version_id>/restore/"""
+    """POST /api/studio/projects/<project_id>/versions/<version_id>/restore/ (editor+)"""
     authentication_classes = [CsrfExemptSessionAuthentication]
 
     @transaction.atomic
@@ -645,7 +749,7 @@ class ProjectVersionRestoreAPIView(APIView):
             ver = ProjectVersion.objects.get(id=version_id, project=project)
         except (Project.DoesNotExist, ProjectVersion.DoesNotExist):
             return Response({"error": "Project or version not found"}, status=status.HTTP_404_NOT_FOUND)
-        if project.owner_id and (not request.user.is_authenticated or project.owner_id != request.user.id):
+        if not _can_access_project(request.user, project, min_role="editor"):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         snap = ver.snapshot_json or {}

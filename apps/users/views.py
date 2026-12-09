@@ -492,6 +492,7 @@ class WorkspaceListCreateAPIView(APIView):
                     "name": m.workspace.name,
                     "role": m.role,
                     "member_count": m.workspace.members.count(),
+                    "project_count": m.workspace.projects.count(),
                     "created_at": m.workspace.created_at.isoformat(),
                 }
                 for m in memberships
@@ -502,19 +503,69 @@ class WorkspaceListCreateAPIView(APIView):
     def post(self, request):
         if not request.user.is_authenticated:
             return Response({"error": "Authentication required"}, status=status.HTTP_401_UNAUTHORIZED)
-        name = (request.data.get("name") or "").strip()
+        name = (request.data.get("name") or "").strip()[:120]
         if not name:
             return Response({"error": "Workspace name is required"}, status=status.HTTP_400_BAD_REQUEST)
         ws = Workspace.objects.create(name=name, owner=request.user)
         WorkspaceMember.objects.create(workspace=ws, user=request.user, role="owner")
         AuditLog.objects.create(actor=request.user, action="workspace_created", target=ws.name)
-        return Response({"id": ws.id, "name": ws.name, "role": "owner"}, status=status.HTTP_201_CREATED)
+        return Response(
+            {"id": ws.id, "name": ws.name, "role": "owner", "member_count": 1, "project_count": 0},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class WorkspaceDetailAPIView(APIView):
+    """
+    PATCH /api/workspaces/<ws_id>/ -> rename workspace (Owner only)
+    DELETE /api/workspaces/<ws_id>/ -> delete workspace (Owner only; projects become personal via SET_NULL)
+    """
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def _get_owned_workspace(self, request, ws_id):
+        if not request.user.is_authenticated:
+            return None, Response({"error": "Authentication required"}, status=status.HTTP_401_UNAUTHORIZED)
+        ws = Workspace.objects.filter(id=ws_id).first()
+        if not ws:
+            return None, Response({"error": "Workspace not found"}, status=status.HTTP_404_NOT_FOUND)
+        me = WorkspaceMember.objects.filter(workspace=ws, user=request.user).first()
+        if not me or me.role != "owner":
+            return None, Response({"error": "RBAC Forbidden: Workspace Owner required."}, status=status.HTTP_403_FORBIDDEN)
+        return ws, None
+
+    def patch(self, request, ws_id):
+        ws, err = self._get_owned_workspace(request, ws_id)
+        if err:
+            return err
+        new_name = (request.data.get("name") or "").strip()[:120]
+        if not new_name:
+            return Response({"error": "Workspace name cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
+        old_name = ws.name
+        ws.name = new_name
+        ws.save(update_fields=["name"])
+        AuditLog.objects.create(
+            actor=request.user,
+            action="workspace_renamed",
+            target=f"ws:{ws.id}:{new_name}",
+            metadata={"old_name": old_name},
+        )
+        return Response({"id": ws.id, "name": ws.name}, status=status.HTTP_200_OK)
+
+    def delete(self, request, ws_id):
+        ws, err = self._get_owned_workspace(request, ws_id)
+        if err:
+            return err
+        ws_name = ws.name
+        ws.delete()
+        AuditLog.objects.create(actor=request.user, action="workspace_deleted", target=ws_name)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class WorkspaceMemberManageAPIView(APIView):
     """
     GET /api/workspaces/<ws_id>/members/ -> list members (requires viewer+)
     POST /api/workspaces/<ws_id>/members/ -> add/update member role (requires admin/owner RBAC!)
+    DELETE /api/workspaces/<ws_id>/members/<username>/ -> remove member (requires admin/owner; cannot remove owner)
     """
     authentication_classes = [CsrfExemptSessionAuthentication]
 
@@ -544,6 +595,9 @@ class WorkspaceMemberManageAPIView(APIView):
         target_user = User.objects.filter(username=username).first()
         if not target_user:
             return Response({"error": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+        existing = WorkspaceMember.objects.filter(workspace_id=ws_id, user=target_user).first()
+        if existing and existing.role == "owner":
+            return Response({"error": "Cannot modify workspace owner's role."}, status=status.HTTP_400_BAD_REQUEST)
         member, _ = WorkspaceMember.objects.update_or_create(
             workspace_id=ws_id, user=target_user, defaults={"role": role}
         )
@@ -553,6 +607,26 @@ class WorkspaceMemberManageAPIView(APIView):
             target=f"ws:{ws_id}:{target_user.username}:{role}",
         )
         return Response({"username": target_user.username, "role": member.role}, status=status.HTTP_200_OK)
+
+    def delete(self, request, ws_id, username=None):
+        me = self._get_membership(request.user, ws_id)
+        if not me or not me.has_at_least("admin"):
+            return Response({"error": "RBAC Forbidden: Admin or Owner role required."}, status=status.HTTP_403_FORBIDDEN)
+        target_name = (username or "").strip()
+        target_member = WorkspaceMember.objects.select_related("user").filter(
+            workspace_id=ws_id, user__username=target_name
+        ).first()
+        if not target_member:
+            return Response({"error": "Member not found in workspace."}, status=status.HTTP_404_NOT_FOUND)
+        if target_member.role == "owner":
+            return Response({"error": "Cannot remove workspace owner."}, status=status.HTTP_400_BAD_REQUEST)
+        target_member.delete()
+        AuditLog.objects.create(
+            actor=request.user,
+            action="rbac_member_removed",
+            target=f"ws:{ws_id}:{target_name}",
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class BrandKitAPIView(APIView):

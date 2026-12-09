@@ -89,6 +89,12 @@
       <input type="text" id="npName" class="shell-input" placeholder="e.g., Bangla Moral Story Episode 1" maxlength="120">
     </div>
     <div class="field-group">
+      <label for="npWorkspace">Workspace</label>
+      <select id="npWorkspace" class="shell-select">
+        <option value="personal">🏠 Personal Workspace</option>
+      </select>
+    </div>
+    <div class="field-group">
       <label for="npStudio">Target Studio (Implemented Studios Only)</label>
       <select id="npStudio" class="shell-select"></select>
     </div>
@@ -122,6 +128,22 @@
       <button type="button" class="icon-btn" id="btnCancelDelete">Cancel</button>
       <button type="button" class="btn-danger" id="btnConfirmDelete">Delete Permanently</button>
     </div>
+  </div>
+</div>
+
+<!-- ProjectVersionHistoryModal (M04) -->
+<div id="versionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="verModalHeading">
+  <div class="modal-card" style="max-width:520px;">
+    <div class="section-head" style="margin-bottom:8px;">
+      <h2 id="verModalHeading">Version History</h2>
+      <button type="button" class="mini-btn" id="btnCloseVersionModal">✕</button>
+    </div>
+    <div id="verCreateRow" style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="verLabelInput" class="shell-input" placeholder="Snapshot label (e.g., Draft 2)" maxlength="120" style="flex:1;">
+      <button type="button" class="btn-primary" id="btnSaveSnapshot">Save Snapshot</button>
+    </div>
+    <div id="verModalStatus" style="font-size:12.5px; margin-bottom:8px;"></div>
+    <div id="versionList" class="activity-list" style="max-height:280px; overflow-y:auto;"></div>
   </div>
 </div>
 

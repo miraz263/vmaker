@@ -540,3 +540,89 @@ class ProductionSaaSSecurityTests(TestCase):
         # Login succeeds with reset password and fails with old password
         self.assertEqual(self.anon.post("/api/auth/login/", {"username": "m03_alice", "password": "Vmaker!Strong2028"}, content_type="application/json").status_code, 401)
         self.assertEqual(self.anon.post("/api/auth/login/", {"username": "m03_alice", "password": "Vmaker!Reset2029"}, content_type="application/json").status_code, 200)
+
+    def test_m04_workspace_project_scoping_rbac_and_lifecycle(self):
+        client_viewer = Client()
+        client_outsider = Client()
+
+        # Register 4 users: owner (client_a), editor (client_b), viewer, outsider
+        for cli, uname in [
+            (self.client_a, "m04_owner"),
+            (self.client_b, "m04_editor"),
+            (client_viewer, "m04_viewer"),
+            (client_outsider, "m04_outsider"),
+        ]:
+            r = cli.post(
+                "/api/auth/register/",
+                {"username": uname, "email": f"{uname}@example.com", "password": "Vmaker!Pass2026"},
+                content_type="application/json",
+            )
+            self.assertEqual(r.status_code, 201)
+
+        # 1. Owner creates a workspace and adds editor + viewer
+        ws_res = self.client_a.post("/api/workspaces/", {"name": "M04 Studio Team"}, content_type="application/json")
+        self.assertEqual(ws_res.status_code, 201)
+        ws_id = ws_res.json()["id"]
+
+        self.assertEqual(
+            self.client_a.post(f"/api/workspaces/{ws_id}/members/", {"username": "m04_editor", "role": "editor"}, content_type="application/json").status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client_a.post(f"/api/workspaces/{ws_id}/members/", {"username": "m04_viewer", "role": "viewer"}, content_type="application/json").status_code,
+            200,
+        )
+
+        # 2. Only owner can rename workspace; editor gets 403
+        self.assertEqual(self.client_b.patch(f"/api/workspaces/{ws_id}/", {"name": "Hack"}, content_type="application/json").status_code, 403)
+        ren_ws = self.client_a.patch(f"/api/workspaces/{ws_id}/", {"name": "M04 Renamed Studio"}, content_type="application/json")
+        self.assertEqual(ren_ws.status_code, 200)
+        self.assertEqual(ren_ws.json()["name"], "M04 Renamed Studio")
+
+        # 3. Owner creates a workspace-scoped project
+        p_res = self.client_a.post(
+            "/api/studio/projects/",
+            {
+                "title": "Shared Team Cartoon",
+                "workspace_id": ws_id,
+                "scenes": [{"title": "S1", "dialogue": "টিম প্রজেক্ট।"}],
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(p_res.status_code, 201)
+        pid = p_res.json()["id"]
+        self.assertEqual(p_res.json()["workspace_id"], ws_id)
+
+        # 4. Outsider cannot query workspace or access project
+        self.assertEqual(client_outsider.get(f"/api/studio/projects/?workspace={ws_id}").status_code, 403)
+        self.assertEqual(client_outsider.get(f"/api/studio/projects/{pid}/").status_code, 403)
+
+        # 5. Viewer can read & see in ?workspace=shared & shell shared_project_count, but CANNOT edit/duplicate/version/delete
+        shared_list = client_viewer.get("/api/studio/projects/?workspace=shared").json()
+        self.assertEqual(len(shared_list), 1)
+        self.assertEqual(shared_list[0]["id"], pid)
+        self.assertFalse(shared_list[0]["can_edit"])
+        self.assertFalse(shared_list[0]["can_delete"])
+        self.assertEqual(client_viewer.get("/api/platform/shell/").json()["storage"]["shared_project_count"], 1)
+        self.assertEqual(client_viewer.get(f"/api/studio/projects/{pid}/").status_code, 200)
+        self.assertEqual(client_viewer.get(f"/api/studio/projects/{pid}/versions/").status_code, 200)
+        self.assertEqual(client_viewer.patch(f"/api/studio/projects/{pid}/", {"title": "Viewer Edit"}, content_type="application/json").status_code, 403)
+        self.assertEqual(client_viewer.post(f"/api/studio/projects/{pid}/duplicate/").status_code, 403)
+        self.assertEqual(client_viewer.post(f"/api/studio/projects/{pid}/versions/", {"label": "Nope"}, content_type="application/json").status_code, 403)
+        self.assertEqual(client_viewer.delete(f"/api/studio/projects/{pid}/").status_code, 403)
+
+        # 6. Editor can rename, save snapshot, and duplicate, but CANNOT delete owner's workspace project
+        self.assertEqual(self.client_b.patch(f"/api/studio/projects/{pid}/", {"title": "Editor Updated Title"}, content_type="application/json").status_code, 200)
+        self.assertEqual(self.client_b.post(f"/api/studio/projects/{pid}/versions/", {"label": "Editor Cut"}, content_type="application/json").status_code, 201)
+        self.assertEqual(self.client_b.post(f"/api/studio/projects/{pid}/duplicate/").status_code, 201)
+        self.assertEqual(self.client_b.delete(f"/api/studio/projects/{pid}/").status_code, 403)
+
+        # 7. Member removal & owner protection
+        self.assertEqual(self.client_a.delete(f"/api/workspaces/{ws_id}/members/m04_owner/").status_code, 400)
+        self.assertEqual(self.client_a.delete(f"/api/workspaces/{ws_id}/members/m04_viewer/").status_code, 204)
+        self.assertEqual(client_viewer.get(f"/api/studio/projects/{pid}/").status_code, 403)
+
+        # 8. Workspace delete preserves projects as personal (SET_NULL)
+        self.assertEqual(self.client_a.delete(f"/api/workspaces/{ws_id}/").status_code, 204)
+        proj_after = Project.objects.get(id=pid)
+        self.assertIsNone(proj_after.workspace_id)

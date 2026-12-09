@@ -4,6 +4,7 @@
   const state = {
     activeView: "dashboard",
     viewMode: localStorage.getItem("vmaker_proj_view") || "grid",
+    activeWorkspace: localStorage.getItem("vmaker_active_workspace") || "all",
     searchQuery: "",
     filterFolder: "all",
     filterFavOnly: false,
@@ -11,8 +12,10 @@
     studioCategory: "All",
     shell: null,
     projects: [],
+    sharedProjects: [],
     assets: [],
     pendingDeleteId: null,
+    versionProject: null,
   };
 
   function el(tag, attrs, text) {
@@ -36,16 +39,22 @@
   }
 
   async function loadAllData() {
-    const [shellRes, projRes, assetRes] = await Promise.all([
+    const wsQuery = state.activeWorkspace && state.activeWorkspace !== "all"
+      ? `?workspace=${encodeURIComponent(state.activeWorkspace)}`
+      : "";
+    const [shellRes, projRes, sharedRes, assetRes] = await Promise.all([
       fetch("/api/platform/shell/"),
-      fetch("/api/studio/projects/"),
+      fetch("/api/studio/projects/" + wsQuery),
+      fetch("/api/studio/projects/?workspace=shared"),
       fetch("/api/assets/2d/"),
     ]);
     if (!shellRes.ok) throw new Error("Shell bootstrap failed (" + shellRes.status + ")");
     state.shell = await shellRes.json();
     state.projects = projRes.ok ? await projRes.json() : [];
+    state.sharedProjects = sharedRes.ok ? await sharedRes.json() : [];
     state.assets = assetRes.ok ? await assetRes.json() : [];
     if (!Array.isArray(state.projects)) state.projects = [];
+    if (!Array.isArray(state.sharedProjects)) state.sharedProjects = [];
     if (!Array.isArray(state.assets)) state.assets = [];
     hydrateHeader();
     renderActiveView();
@@ -88,16 +97,32 @@
     // Workspace Switcher
     const wsSel = document.getElementById("workspaceSwitcher");
     wsSel.textContent = "";
+    wsSel.appendChild(el("option", { value: "all" }, "🌐 All Accessible Projects"));
     wsSel.appendChild(el("option", { value: "personal" }, "🏠 Personal Workspace"));
     (workspaces || []).forEach((w) => {
       wsSel.appendChild(el("option", { value: String(w.id) }, `🏢 ${w.name} (${w.role})`));
     });
-    const savedWs = localStorage.getItem("vmaker_active_workspace") || "personal";
-    wsSel.value = Array.from(wsSel.options).some(o => o.value === savedWs) ? savedWs : "personal";
-    wsSel.onchange = () => {
-      localStorage.setItem("vmaker_active_workspace", wsSel.value);
-      renderActiveView();
+    const savedWs = state.activeWorkspace || "all";
+    wsSel.value = Array.from(wsSel.options).some(o => o.value === savedWs) ? savedWs : "all";
+    state.activeWorkspace = wsSel.value;
+    wsSel.onchange = async () => {
+      state.activeWorkspace = wsSel.value;
+      localStorage.setItem("vmaker_active_workspace", state.activeWorkspace);
+      await loadAllData();
     };
+
+    // Populate NewProjectDialog Workspace selector (Personal + editor+ workspaces)
+    const npWs = document.getElementById("npWorkspace");
+    if (npWs) {
+      npWs.textContent = "";
+      npWs.appendChild(el("option", { value: "personal" }, "🏠 Personal Workspace"));
+      (workspaces || []).filter(w => w.can_edit !== false).forEach((w) => {
+        npWs.appendChild(el("option", { value: String(w.id) }, `🏢 ${w.name} (${w.role})`));
+      });
+      if (Array.from(npWs.options).some(o => o.value === state.activeWorkspace)) {
+        npWs.value = state.activeWorkspace;
+      }
+    }
 
     // Notifications list
     const nList = document.getElementById("notificationList");
@@ -273,9 +298,10 @@
       thumb.appendChild(favBtn);
 
       const body = el("div", { class: "proj-body" });
+      const wsTag = p.workspace_id ? `🏢 ${p.workspace_name}` : "🏠 Personal";
       body.append(
         el("div", { class: "proj-name", title: p.title }, p.title),
-        el("div", { class: "proj-meta" }, `📂 ${p.folder || "General"} • ${p.scene_count || 0} scenes • ${formatDate(p.updated_at)}`),
+        el("div", { class: "proj-meta" }, `${wsTag} • 📂 ${p.folder || "General"} • ${p.scene_count || 0} scenes • ${formatDate(p.updated_at)}`),
         buildProjectActions(p)
       );
       card.append(thumb, body);
@@ -287,22 +313,87 @@
   function buildProjectActions(p) {
     const wrap = el("div", { class: "proj-actions" });
     const open = el("a", { class: "mini-btn", href: "/studio/" }, "Open");
-    const ren = el("button", { class: "mini-btn" }, "Rename");
-    ren.onclick = () => {
-      const next = prompt("Rename project:", p.title);
-      if (next && next.trim() && next.trim() !== p.title) patchProject(p.id, { title: next.trim() });
-    };
-    const dup = el("button", { class: "mini-btn" }, "Duplicate");
-    dup.onclick = () => duplicateProject(p.id);
-    const fld = el("button", { class: "mini-btn" }, "Folder");
-    fld.onclick = () => {
-      const f = prompt("Move to folder:", p.folder || "General");
-      if (f && f.trim()) patchProject(p.id, { folder: f.trim() });
-    };
-    const del = el("button", { class: "mini-btn danger" }, "Delete");
-    del.onclick = () => openDeleteModal(p);
-    wrap.append(open, ren, dup, fld, del);
+    wrap.appendChild(open);
+    const hist = el("button", { class: "mini-btn" }, "🕒 History");
+    hist.onclick = () => openVersionModal(p);
+    wrap.appendChild(hist);
+    if (p.can_edit !== false) {
+      const ren = el("button", { class: "mini-btn" }, "Rename");
+      ren.onclick = () => {
+        const next = prompt("Rename project:", p.title);
+        if (next && next.trim() && next.trim() !== p.title) patchProject(p.id, { title: next.trim() });
+      };
+      const dup = el("button", { class: "mini-btn" }, "Duplicate");
+      dup.onclick = () => duplicateProject(p.id);
+      const fld = el("button", { class: "mini-btn" }, "Folder");
+      fld.onclick = () => {
+        const f = prompt("Move to folder:", p.folder || "General");
+        if (f && f.trim()) patchProject(p.id, { folder: f.trim() });
+      };
+      wrap.append(ren, dup, fld);
+    }
+    if (p.can_delete !== false) {
+      const del = el("button", { class: "mini-btn danger" }, "Delete");
+      del.onclick = () => openDeleteModal(p);
+      wrap.appendChild(del);
+    }
     return wrap;
+  }
+
+  async function openVersionModal(p) {
+    state.versionProject = p;
+    document.getElementById("verModalHeading").textContent = `Version History — ${p.title}`;
+    document.getElementById("verLabelInput").value = "";
+    document.getElementById("verModalStatus").textContent = "";
+    document.getElementById("verCreateRow").style.display = p.can_edit !== false ? "flex" : "none";
+    document.getElementById("versionModal").classList.add("open");
+    await refreshVersionList();
+  }
+
+  async function refreshVersionList() {
+    const p = state.versionProject;
+    if (!p) return;
+    const listEl = document.getElementById("versionList");
+    listEl.textContent = "Loading versions...";
+    const res = await fetch(`/api/studio/projects/${p.id}/versions/`);
+    listEl.textContent = "";
+    if (!res.ok) {
+      listEl.appendChild(el("div", { class: "empty-box", style: "padding:14px;" }, "Could not load version history."));
+      return;
+    }
+    const versions = await res.json();
+    if (!versions.length) {
+      listEl.appendChild(el("div", { class: "empty-box", style: "padding:14px;" }, "No snapshots saved yet. Save a snapshot to enable 1-click restore."));
+      return;
+    }
+    versions.forEach(v => {
+      const row = el("div", { class: "activity-item", style: "display:flex; justify-content:space-between; align-items:center; gap:8px;" });
+      const left = el("div");
+      left.append(
+        el("div", { style: "font-weight:600; font-size:13px;" }, `v${v.version_number} — ${v.label}`),
+        el("div", { class: "activity-time" }, `By ${v.created_by || "Member"} • ${formatDate(v.created_at)}`)
+      );
+      row.appendChild(left);
+      if (p.can_edit !== false) {
+        const rb = el("button", { class: "mini-btn" }, "Restore");
+        rb.onclick = async () => {
+          const st = document.getElementById("verModalStatus");
+          st.style.color = "var(--muted)";
+          st.textContent = "Restoring...";
+          const r = await fetch(`/api/studio/projects/${p.id}/versions/${v.id}/restore/`, { method: "POST" });
+          if (r.ok) {
+            st.style.color = "#86efac";
+            st.textContent = `✅ Restored to v${v.version_number}.`;
+            await loadAllData();
+          } else {
+            st.style.color = "#fca5a5";
+            st.textContent = "Restore failed.";
+          }
+        };
+        row.appendChild(rb);
+      }
+      listEl.appendChild(row);
+    });
   }
 
   function renderDashboard(root) {
@@ -381,7 +472,7 @@
     wsCard.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Workspace Information"));
     wsCard.append(
       el("div", { style: "font-size:12.5px; margin-bottom:6px;" }, `Workspaces Joined: ${(workspaces || []).length}`),
-      el("div", { class: "proj-meta" }, "Shared Projects: 0 (Team project sharing arrives in M04/M63).")
+      el("div", { class: "proj-meta" }, `Shared Team Projects: ${storage.shared_project_count || 0}`)
     );
     right.appendChild(wsCard);
 
@@ -421,6 +512,175 @@
     const grid = el("div", { class: "studio-grid" });
     studios.filter(s => state.studioCategory === "All" || s.category === state.studioCategory).forEach(s => grid.appendChild(buildStudioCard(s)));
     root.appendChild(grid);
+  }
+
+  function renderTeamWorkspaces(root) {
+    const user = state.shell && state.shell.user;
+    root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Team Workspaces & RBAC"));
+
+    if (!user || !user.authenticated) {
+      const card = el("div", { class: "section-card" });
+      card.append(
+        el("h2", { style: "margin:0 0 8px 0; font-size:15px;" }, "Sign In to Manage Workspaces"),
+        el("p", { style: "color:var(--muted); font-size:13px; margin:0 0 14px 0;" }, "Create team workspaces, invite editors/viewers, and collaborate on shared projects."),
+        el("a", { href: "/auth/?next=/app/", class: "btn-primary", style: "width:fit-content; text-decoration:none;" }, "🔑 Sign In / Register")
+      );
+      root.appendChild(card);
+      return;
+    }
+
+    // Create Workspace Card
+    const createSec = el("div", { class: "section-card" });
+    createSec.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "Create New Team Workspace"));
+    const cRow = el("form", { style: "display:flex; gap:8px; flex-wrap:wrap; align-items:center;" });
+    const nameIn = el("input", { class: "shell-input", placeholder: "e.g., Dhaka Animation Studio", maxlength: "120", style: "flex:1; min-width:220px;" });
+    const cBtn = el("button", { type: "submit", class: "btn-primary" }, "+ Create Workspace");
+    const cMsg = el("div", { style: "width:100%; font-size:12.5px; margin-top:4px;" });
+    cRow.append(nameIn, cBtn, cMsg);
+    cRow.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = nameIn.value.trim();
+      if (!name) { cMsg.style.color = "#fca5a5"; cMsg.textContent = "Workspace name is required."; return; }
+      cBtn.disabled = true;
+      const res = await fetch("/api/workspaces/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      cBtn.disabled = false;
+      if (!res.ok) {
+        cMsg.style.color = "#fca5a5";
+        cMsg.textContent = "Could not create workspace.";
+        return;
+      }
+      nameIn.value = "";
+      await loadAllData();
+    };
+    createSec.appendChild(cRow);
+    root.appendChild(createSec);
+
+    const wsList = state.shell.workspaces || [];
+    if (!wsList.length) {
+      root.appendChild(el("div", { class: "empty-box" }, "You are not a member of any team workspace yet. Create one above to get started."));
+      return;
+    }
+
+    wsList.forEach(w => {
+      const card = el("div", { class: "section-card" });
+      const head = el("div", { class: "section-head" });
+      const titleBox = el("div");
+      titleBox.append(
+        el("h2", { style: "margin:0;" }, `🏢 ${w.name}`),
+        el("div", { class: "proj-meta" }, `Role: ${w.role.toUpperCase()} • ${w.member_count || 1} members • ${w.project_count || 0} projects`)
+      );
+      const btns = el("div", { style: "display:flex; gap:6px; flex-wrap:wrap;" });
+      const viewProjBtn = el("button", { class: "mini-btn" }, "Open Projects");
+      viewProjBtn.onclick = async () => {
+        state.activeWorkspace = String(w.id);
+        localStorage.setItem("vmaker_active_workspace", state.activeWorkspace);
+        state.activeView = "projects";
+        await loadAllData();
+      };
+      btns.appendChild(viewProjBtn);
+
+      if (w.role === "owner") {
+        const renBtn = el("button", { class: "mini-btn" }, "Rename");
+        renBtn.onclick = async () => {
+          const next = prompt("Rename workspace:", w.name);
+          if (next && next.trim() && next.trim() !== w.name) {
+            const r = await fetch(`/api/workspaces/${w.id}/`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: next.trim() }),
+            });
+            if (r.ok) await loadAllData();
+          }
+        };
+        const delBtn = el("button", { class: "mini-btn danger" }, "Delete");
+        delBtn.onclick = async () => {
+          if (!confirm(`Delete workspace "${w.name}"? Existing projects will remain in their owners' Personal Workspace.`)) return;
+          const r = await fetch(`/api/workspaces/${w.id}/`, { method: "DELETE" });
+          if (r.ok) {
+            if (state.activeWorkspace === String(w.id)) state.activeWorkspace = "all";
+            await loadAllData();
+          }
+        };
+        btns.append(renBtn, delBtn);
+      }
+
+      const memWrap = el("div", { style: "display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);" });
+      const toggleMemBtn = el("button", { class: "mini-btn" }, "👥 Manage Members");
+      toggleMemBtn.onclick = async () => {
+        const opening = memWrap.style.display === "none";
+        memWrap.style.display = opening ? "block" : "none";
+        if (opening) await loadWorkspaceMembers(w, memWrap);
+      };
+      btns.appendChild(toggleMemBtn);
+
+      head.append(titleBox, btns);
+      card.append(head, memWrap);
+      root.appendChild(card);
+    });
+  }
+
+  async function loadWorkspaceMembers(w, container) {
+    container.textContent = "Loading members...";
+    const res = await fetch(`/api/workspaces/${w.id}/members/`);
+    container.textContent = "";
+    if (!res.ok) {
+      container.appendChild(el("div", { style: "color:#fca5a5; font-size:12.5px;" }, "Failed to load members."));
+      return;
+    }
+    const members = await res.json();
+    const list = el("div", { class: "activity-list", style: "margin-bottom:10px;" });
+    members.forEach(m => {
+      const row = el("div", { class: "activity-item", style: "display:flex; justify-content:space-between; align-items:center;" });
+      row.append(
+        el("div", null, `${m.username} `),
+        el("span", { class: "pill" }, m.role)
+      );
+      if ((w.role === "owner" || w.role === "admin") && m.role !== "owner") {
+        const rm = el("button", { class: "mini-btn danger" }, "Remove");
+        rm.onclick = async () => {
+          const r = await fetch(`/api/workspaces/${w.id}/members/${encodeURIComponent(m.username)}/`, { method: "DELETE" });
+          if (r.ok) await loadAllData();
+        };
+        row.appendChild(rm);
+      }
+      list.appendChild(row);
+    });
+    container.appendChild(list);
+
+    if (w.role === "owner" || w.role === "admin") {
+      const addForm = el("form", { style: "display:flex; gap:8px; flex-wrap:wrap; align-items:center;" });
+      const uIn = el("input", { class: "shell-input", placeholder: "Username to add/update", style: "width:190px;" });
+      const rSel = el("select", { class: "shell-select" });
+      [["editor", "Editor"], ["viewer", "Viewer"], ["admin", "Admin"]].forEach(([val, lbl]) => rSel.appendChild(el("option", { value: val }, lbl)));
+      const aBtn = el("button", { type: "submit", class: "btn-primary" }, "Save Member");
+      const aMsg = el("span", { style: "font-size:12px;" });
+      addForm.append(uIn, rSel, aBtn, aMsg);
+      addForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const username = uIn.value.trim();
+        if (!username) return;
+        const r = await fetch(`/api/workspaces/${w.id}/members/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, role: rSel.value }),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          aMsg.style.color = "#fca5a5";
+          aMsg.textContent = d.error || "Failed.";
+        } else {
+          aMsg.style.color = "#86efac";
+          aMsg.textContent = `✅ ${d.username} -> ${d.role}`;
+          uIn.value = "";
+          await loadWorkspaceMembers(w, container);
+        }
+      };
+      container.appendChild(addForm);
+    }
   }
 
   function renderAccountSettings(root) {
@@ -577,8 +837,14 @@
     } else if (state.activeView === "studios") {
       renderStudioLauncher(root);
     } else if (state.activeView === "shared") {
-      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Shared With Me"));
-      root.appendChild(el("div", { class: "empty-box" }, "No projects have been shared with you yet. Team project sharing is scheduled in M04 / M63."));
+      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, `Shared With Me (${state.sharedProjects.length})`));
+      if (!state.sharedProjects.length) {
+        root.appendChild(el("div", { class: "empty-box" }, "No team projects have been shared with you yet. Join or create a Team Workspace to collaborate."));
+      } else {
+        const sec = el("div", { class: "section-card" });
+        buildProjectBrowser(sec, state.sharedProjects, true);
+        root.appendChild(sec);
+      }
     } else if (state.activeView === "templates") {
       root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Template Gallery"));
       const grid = el("div", { class: "studio-grid" });
@@ -618,19 +884,7 @@
       });
       root.appendChild(g);
     } else if (state.activeView === "team") {
-      root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, "Team Workspaces & RBAC"));
-      const wsList = state.shell.workspaces || [];
-      if (!wsList.length) {
-        root.appendChild(el("div", { class: "empty-box" }, "You are not a member of any team workspace yet. Create one via /api/workspaces/ (full Team UI arrives in M04/M65)."));
-      } else {
-        const g = el("div", { class: "studio-grid" });
-        wsList.forEach(w => {
-          const c = el("div", { class: "studio-card" });
-          c.append(el("div", { style: "font-weight:700;" }, w.name), el("span", { class: "pill live" }, `Role: ${w.role}`));
-          g.appendChild(c);
-        });
-        root.appendChild(g);
-      }
+      renderTeamWorkspaces(root);
     } else if (state.activeView === "settings") {
       renderAccountSettings(root);
     } else if (state.activeView === "help") {
@@ -690,25 +944,56 @@
     document.getElementById("btnConfirmNewProj").onclick = async () => {
       const name = document.getElementById("npName").value.trim();
       const studioId = document.getElementById("npStudio").value;
+      const wsVal = (document.getElementById("npWorkspace") || {}).value || "personal";
       const dims = document.getElementById("npDimensions").value;
       const errEl = document.getElementById("npError");
       if (!name) { errEl.textContent = "Project name is required."; return; }
       errEl.textContent = "";
       const aspect = dims === "9:16" ? "9:16" : "16:9";
+      const payload = {
+        title: name,
+        aspect_ratio: aspect,
+        scenes: [{ title: "Scene 1", dialogue: "নতুন দৃশ্য", duration: 5.0, biome: "forest", chars: [{ type: "boy", x: 0.4 }] }],
+      };
+      if (wsVal && wsVal !== "personal") payload.workspace_id = Number(wsVal);
       const res = await fetch("/api/studio/projects/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: name,
-          aspect_ratio: aspect,
-          scenes: [{ title: "Scene 1", dialogue: "নতুন দৃশ্য", duration: 5.0, biome: "forest", chars: [{ type: "boy", x: 0.4 }] }],
-        }),
+        body: JSON.stringify(payload),
       });
-      if (!res.ok) { errEl.textContent = "Failed to create project."; return; }
+      if (!res.ok) {
+        let d = {};
+        try { d = await res.json(); } catch {}
+        errEl.textContent = d.error || "Failed to create project.";
+        return;
+      }
       closeNewProjectModal();
       const targetStudio = (state.shell.studios || []).find(s => s.id === studioId);
       if (targetStudio && targetStudio.url) window.location.href = targetStudio.url;
       else await loadAllData();
+    };
+
+    document.getElementById("btnCloseVersionModal").onclick = () => document.getElementById("versionModal").classList.remove("open");
+    document.getElementById("btnSaveSnapshot").onclick = async () => {
+      if (!state.versionProject) return;
+      const label = document.getElementById("verLabelInput").value.trim();
+      const st = document.getElementById("verModalStatus");
+      st.style.color = "var(--muted)";
+      st.textContent = "Saving snapshot...";
+      const res = await fetch(`/api/studio/projects/${state.versionProject.id}/versions/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label }),
+      });
+      if (res.ok) {
+        document.getElementById("verLabelInput").value = "";
+        st.style.color = "#86efac";
+        st.textContent = "✅ Snapshot saved.";
+        await refreshVersionList();
+      } else {
+        st.style.color = "#fca5a5";
+        st.textContent = "Could not save snapshot.";
+      }
     };
 
     document.getElementById("btnCancelDelete").onclick = () => document.getElementById("deleteModal").classList.remove("open");
