@@ -65,7 +65,7 @@
       const p2d = new Path2D(d);
       if (node.fill && node.fill !== "transparent" && node.fill !== "none") {
         ctx.fillStyle = node.fill;
-        ctx.fill(p2d);
+        ctx.fill(p2d, node.fillRule === "evenodd" ? "evenodd" : "nonzero");
       }
       if (node.stroke && node.stroke !== "transparent" && node.stroke !== "none" && (node.strokeWidth || 0) > 0) {
         ctx.strokeStyle = node.stroke;
@@ -125,7 +125,8 @@
     }
     if (n.type === "path") {
       const d = n.pathData || anchorsToPathData(n.anchors || [], Boolean(n.closed));
-      return `  <path id="${escapeXml(n.id)}" transform="translate(${n.x}, ${n.y})" d="${escapeXml(d)}" fill="${fill}"${stroke}${op} />`;
+      const fr = n.fillRule === "evenodd" ? ` fill-rule="evenodd"` : "";
+      return `  <path id="${escapeXml(n.id)}" transform="translate(${n.x}, ${n.y})" d="${escapeXml(d)}" fill="${fill}"${fr}${stroke}${op} />`;
     }
     return "";
   }

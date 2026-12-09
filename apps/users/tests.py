@@ -853,3 +853,78 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["canvas_document"]["nodes"][0]["type"], "path")
         self.assertIn("C 90 10", res.json()["canvas_document"]["nodes"][0]["pathData"])
+
+    def test_m10_shape_and_drawing_tools(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads M10 ShapeDrawingTools, drawing tool rail & boolean ops controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in (
+            "shape_drawing_tools.js",
+            'data-tool="rect"',
+            'data-tool="ellipse"',
+            'data-tool="line"',
+            'data-tool="polygon"',
+            'data-tool="star"',
+            'data-tool="pen"',
+            'data-tool="pencil"',
+            "btnBoolUnion",
+            "btnBoolSubtract",
+            "btnBoolIntersect",
+            "btnBoolExclude",
+            "drawPolySides",
+            "drawStarPts",
+            "drawPencilTol",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. ShapeDrawingTools exports primitives, RDP simplification, Bezier smoothing & boolean ops
+        sd_js = (Path(settings.BASE_DIR) / "static" / "js" / "shape_drawing_tools.js").read_text(encoding="utf-8")
+        for sym in (
+            "class ShapeDrawingTools",
+            "simplifyPoints",
+            "smoothPathToBezier",
+            "createPolygonPath",
+            "createStarPath",
+            "performBooleanOp",
+            "applyBoolean",
+            "finishPenPath",
+        ):
+            self.assertIn(sym, sd_js)
+
+        # 3. VectorGraphicsEngine supports fillRule ("evenodd") for boolean Subtract/Exclude rendering & SVG export
+        vg_js = (Path(settings.BASE_DIR) / "static" / "js" / "vector_graphics_engine.js").read_text(encoding="utf-8")
+        self.assertIn('fillRule === "evenodd"', vg_js)
+        self.assertIn('fill-rule="evenodd"', vg_js)
+
+        # 4. Persisting M10 boolean & drawn shape nodes via PATCH /api/studio/projects/<id>/
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m10_drawer", "email": "m10@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        p = self.client_a.post("/api/studio/projects/", {"title": "M10 Shapes", "scenes": []}, content_type="application/json")
+        pid = p.json()["id"]
+        doc = {
+            "version": 1,
+            "nodes": [
+                {
+                    "id": "bool_sub_1",
+                    "type": "path",
+                    "name": "Subtract (Rect)",
+                    "x": 100,
+                    "y": 100,
+                    "width": 200,
+                    "height": 200,
+                    "pathData": "M 0 0 L 200 0 L 200 200 L 0 200 Z M 50 50 L 50 150 L 150 150 L 150 50 Z",
+                    "fill": "#3b82f6",
+                    "fillRule": "evenodd",
+                    "closed": True,
+                }
+            ],
+        }
+        res = self.client_a.patch(f"/api/studio/projects/{pid}/", {"canvas_document": doc}, content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        saved_node = res.json()["canvas_document"]["nodes"][0]
+        self.assertEqual(saved_node["fillRule"], "evenodd")
+        self.assertEqual(saved_node["name"], "Subtract (Rect)")

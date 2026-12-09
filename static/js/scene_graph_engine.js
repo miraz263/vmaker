@@ -77,6 +77,7 @@
         pathData: spec.pathData !== undefined ? String(spec.pathData) : (defaults.anchors && global.VectorGraphicsEngine ? global.VectorGraphicsEngine.anchorsToPathData(defaults.anchors, Boolean(defaults.closed)) : ""),
         anchors: Array.isArray(spec.anchors) ? spec.anchors : (defaults.anchors ? JSON.parse(JSON.stringify(defaults.anchors)) : undefined),
         closed: spec.closed !== undefined ? Boolean(spec.closed) : Boolean(defaults.closed),
+        fillRule: spec.fillRule === "evenodd" ? "evenodd" : "nonzero",
         children: type === "group" ? (Array.isArray(spec.children) ? spec.children : []) : undefined,
       };
       this.nodes.push(node);
@@ -120,7 +121,7 @@
     updateNode(id, patch) {
       const node = this.findNodeById(id);
       if (!node) return null;
-      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize", "pathData", "anchors", "closed"];
+      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize", "pathData", "anchors", "closed", "fillRule"];
       allowed.forEach(k => {
         if (patch[k] !== undefined) node[k] = patch[k];
       });

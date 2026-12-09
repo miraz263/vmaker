@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M08) — vmaker</title>
+<title>Graphic Design Studio (M07–M10) — vmaker</title>
 <link rel="stylesheet" href="/static/css/design_tokens.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--vm-font-sans); }
@@ -83,7 +83,7 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M09 Vector</span>
+    <span class="vm-badge vm-badge--live">M10 Shapes &amp; Draw</span>
   </div>
   <div class="cs-group">
     <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
@@ -114,10 +114,18 @@
 
 <div class="cs-workspace">
   <!-- Tool Rail -->
-  <aside class="cs-toolrail" aria-label="Viewport Tools">
+  <aside class="cs-toolrail" aria-label="Viewport and Drawing Tools">
     <button type="button" class="tool-btn active" data-tool="select" title="Select / Move (V)">↖</button>
     <button type="button" class="tool-btn" data-tool="hand" title="Hand / Pan (H or Space+Drag)">✋</button>
     <button type="button" class="tool-btn" data-tool="zoom" title="Zoom Tool (Z)">🔍</button>
+    <div style="width:24px; height:1px; background:var(--vm-border); margin:4px 0;"></div>
+    <button type="button" class="tool-btn" data-tool="rect" title="Rectangle Tool (R)">▭</button>
+    <button type="button" class="tool-btn" data-tool="ellipse" title="Ellipse Tool (O)">◯</button>
+    <button type="button" class="tool-btn" data-tool="line" title="Line Tool (L)">╱</button>
+    <button type="button" class="tool-btn" data-tool="polygon" title="Polygon Tool (Y)">⬡</button>
+    <button type="button" class="tool-btn" data-tool="star" title="Star Tool (S)">★</button>
+    <button type="button" class="tool-btn" data-tool="pen" title="Cubic Bezier Pen Tool (P)">✒️</button>
+    <button type="button" class="tool-btn" data-tool="pencil" title="Freehand Pencil Tool (B)">✏️</button>
   </aside>
 
   <!-- M08 Layers & Groups Panel -->
@@ -184,6 +192,32 @@
     </div>
 
     <div class="insp-section">
+      <div class="insp-title">Boolean Operations (2+ Shapes)</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button type="button" id="btnBoolUnion" class="vm-btn vm-btn--sm" title="Combine selected shapes">⋃ Union</button>
+        <button type="button" id="btnBoolSubtract" class="vm-btn vm-btn--sm" title="Subtract top shape from base">⊟ Subtract</button>
+        <button type="button" id="btnBoolIntersect" class="vm-btn vm-btn--sm" title="Keep overlapping region">⋂ Intersect</button>
+        <button type="button" id="btnBoolExclude" class="vm-btn vm-btn--sm" title="Exclude overlapping region (XOR)">⊕ Exclude</button>
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-title">Drawing Tool Options</div>
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="drawFill">Fill</label><input id="drawFill" type="color" class="vm-input" style="height:30px; padding:2px;" value="#3b82f6"></div>
+        <div><label class="insp-lbl" for="drawStroke">Stroke</label><input id="drawStroke" type="color" class="vm-input" style="height:30px; padding:2px;" value="#1d4ed8"></div>
+      </div>
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="drawStrokeW">Stroke (px)</label><input id="drawStrokeW" type="number" class="vm-input" style="height:30px;" value="3" min="0" max="40"></div>
+        <div><label class="insp-lbl" for="drawPolySides">Polygon Sides</label><input id="drawPolySides" type="number" class="vm-input" style="height:30px;" value="6" min="3" max="24"></div>
+      </div>
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="drawStarPts">Star Points</label><input id="drawStarPts" type="number" class="vm-input" style="height:30px;" value="5" min="3" max="24"></div>
+        <div><label class="insp-lbl" for="drawPencilTol">Pencil Smooth</label><input id="drawPencilTol" type="number" class="vm-input" style="height:30px;" value="2.5" min="0.5" max="12" step="0.5"></div>
+      </div>
+    </div>
+
+    <div class="insp-section">
       <div class="insp-title">Artboard</div>
       <div class="insp-row">
         <div><label class="insp-lbl" for="inWidth">Width</label><input id="inWidth" type="number" class="vm-input" style="height:30px;" value="1920" min="64" max="16384"></div>
@@ -199,10 +233,10 @@
       <div class="insp-title">Shortcuts &amp; Status</div>
       <div id="saveStatus" style="font-size:12px; color:var(--vm-success); min-height:16px;"></div>
       <div style="font-size:11.5px; color:var(--vm-muted); line-height:1.6;">
-        • <strong>Shift + Click</strong>: Multi-select layers<br>
-        • <strong>Ctrl+G / Ctrl+Shift+G</strong>: Group / Ungroup<br>
-        • <strong>Delete</strong>: Remove unlocked selection<br>
-        • <strong>Space + Drag / Wheel</strong>: Pan / Zoom
+        • <strong>R / O / L / Y / S</strong>: Rect, Ellipse, Line, Polygon, Star<br>
+        • <strong>P / B</strong>: Pen (Enter=finish, C=close) / Pencil<br>
+        • <strong>Shift + Click</strong>: Multi-select for Group or Booleans<br>
+        • <strong>Ctrl+G / Delete</strong>: Group / Remove selection
       </div>
     </div>
   </aside>
@@ -216,6 +250,7 @@
 <script src="/static/js/canvas_viewport_engine.js"></script>
 <script src="/static/js/vector_graphics_engine.js"></script>
 <script src="/static/js/scene_graph_engine.js"></script>
+<script src="/static/js/shape_drawing_tools.js"></script>
 <script>
 (function () {
   "use strict";
@@ -247,6 +282,14 @@
     onChange() {
       renderLayersPanel();
       syncObjectInspector();
+    },
+  });
+
+  const drawTools = new window.ShapeDrawingTools(engine, scene, {
+    onStatus(msg, isErr) {
+      const st = document.getElementById("saveStatus");
+      st.style.color = isErr ? "#f87171" : "var(--vm-success)";
+      st.textContent = msg;
     },
   });
 
@@ -465,12 +508,20 @@
   initDoc();
 
   document.querySelectorAll(".tool-btn").forEach(btn => {
-    btn.onclick = () => {
-      engine.tool = btn.dataset.tool;
-      canvas.style.cursor = engine.tool === "hand" ? "grab" : (engine.tool === "zoom" ? "zoom-in" : "default");
-      engine.requestRender();
-    };
+    btn.onclick = () => drawTools.setTool(btn.dataset.tool);
   });
+
+  // M10 Boolean Operations & Drawing Tool Options
+  document.getElementById("btnBoolUnion").onclick = () => drawTools.applyBoolean("union");
+  document.getElementById("btnBoolSubtract").onclick = () => drawTools.applyBoolean("subtract");
+  document.getElementById("btnBoolIntersect").onclick = () => drawTools.applyBoolean("intersect");
+  document.getElementById("btnBoolExclude").onclick = () => drawTools.applyBoolean("exclude");
+  document.getElementById("drawFill").oninput = (e) => { drawTools.config.fill = e.target.value; };
+  document.getElementById("drawStroke").oninput = (e) => { drawTools.config.stroke = e.target.value; };
+  document.getElementById("drawStrokeW").oninput = (e) => { drawTools.config.strokeWidth = Math.max(0, Number(e.target.value) || 0); };
+  document.getElementById("drawPolySides").oninput = (e) => { drawTools.config.polygonSides = Math.max(3, Math.min(24, Number(e.target.value) || 6)); };
+  document.getElementById("drawStarPts").oninput = (e) => { drawTools.config.starPoints = Math.max(3, Math.min(24, Number(e.target.value) || 5)); };
+  document.getElementById("drawPencilTol").oninput = (e) => { drawTools.config.pencilTolerance = Math.max(0.5, Math.min(12, Number(e.target.value) || 2.5)); };
   document.getElementById("btnZoomIn").onclick = () => engine.setZoom(engine.zoom * 1.25);
   document.getElementById("btnZoomOut").onclick = () => engine.setZoom(engine.zoom / 1.25);
   document.getElementById("btnFit").onclick = () => engine.fitToArtboard(64);
