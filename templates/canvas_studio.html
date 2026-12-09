@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07 Viewport) — vmaker</title>
+<title>Graphic Design Studio (M07–M08) — vmaker</title>
 <link rel="stylesheet" href="/static/css/design_tokens.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--vm-font-sans); }
@@ -12,19 +12,50 @@
     height: 50px; background: var(--vm-surface); border-bottom: 1px solid var(--vm-border);
     display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; flex-shrink: 0;
   }
-  .cs-group { display: flex; align-items: center; gap: 8px; }
-  .cs-workspace { flex: 1; display: grid; grid-template-columns: 52px 1fr 270px; min-height: 0; }
+  .cs-group { display: flex; align-items: center; gap: 6px; }
+  .cs-workspace { flex: 1; display: grid; grid-template-columns: 50px 236px 1fr 272px; min-height: 0; }
   .cs-toolrail {
     background: var(--vm-surface); border-right: 1px solid var(--vm-border);
     display: flex; flex-direction: column; align-items: center; padding: 10px 6px; gap: 6px;
   }
   .tool-btn {
-    width: 38px; height: 38px; border-radius: var(--vm-radius-md); border: 1px solid transparent;
-    background: transparent; color: var(--vm-text-secondary); cursor: pointer; font-size: 16px;
+    width: 36px; height: 36px; border-radius: var(--vm-radius-md); border: 1px solid transparent;
+    background: transparent; color: var(--vm-text-secondary); cursor: pointer; font-size: 15px;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .tool-btn:hover { background: var(--vm-panel); color: var(--vm-text); }
   .tool-btn.active { background: var(--vm-primary-soft); border-color: rgba(59,130,246,0.45); color: #60a5fa; }
+  .cs-layers {
+    background: var(--vm-surface); border-right: 1px solid var(--vm-border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .cs-panel-head {
+    padding: 10px 12px; border-bottom: 1px solid var(--vm-border);
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .cs-layers-actions {
+    padding: 8px 10px; border-bottom: 1px solid var(--vm-border);
+    display: flex; flex-wrap: wrap; gap: 5px;
+  }
+  .cs-layers-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .layer-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: var(--vm-radius-sm); border: 1px solid transparent;
+    background: var(--vm-panel); cursor: pointer; font-size: 12px;
+  }
+  .layer-row.selected { background: var(--vm-primary-soft); border-color: rgba(59,130,246,0.45); }
+  .layer-row.locked { opacity: 0.65; }
+  .layer-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layer-ctrls { display: flex; gap: 3px; }
+  .layer-icon-btn {
+    background: transparent; border: none; color: var(--vm-muted); cursor: pointer;
+    padding: 2px 4px; border-radius: 4px; font-size: 11px;
+  }
+  .layer-icon-btn:hover { background: var(--vm-panel-hover); color: var(--vm-text); }
+  .layer-child {
+    margin-left: 16px; padding: 4px 8px; font-size: 11.5px; color: var(--vm-muted);
+    border-left: 2px solid var(--vm-border);
+  }
   .cs-stage-grid {
     display: grid; grid-template-columns: 24px 1fr; grid-template-rows: 24px 1fr; min-width: 0; min-height: 0; position: relative;
   }
@@ -52,17 +83,17 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M07 Viewport</span>
+    <span class="vm-badge vm-badge--live">M08 Layers</span>
   </div>
   <div class="cs-group">
-    <select id="presetSelect" class="vm-input" style="height:30px; width:190px; font-size:12px;" aria-label="Artboard Preset">
-      <option value="1920x1080">1920 × 1080 (16:9 HD)</option>
-      <option value="1080x1920">1080 × 1920 (9:16 Vertical)</option>
-      <option value="1200x1200">1200 × 1200 (1:1 Square)</option>
-      <option value="2480x1754">2480 × 1754 (Scientific A4)</option>
+    <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
+      <option value="1920x1080">1920 × 1080 (16:9)</option>
+      <option value="1080x1920">1080 × 1920 (9:16)</option>
+      <option value="1200x1200">1200 × 1200 (1:1)</option>
+      <option value="2480x1754">2480 × 1754 (A4)</option>
     </select>
     <button type="button" id="btnZoomOut" class="vm-btn vm-btn--sm" title="Zoom Out (-)">−</button>
-    <span id="zoomReadout" class="vm-badge" style="min-width:54px; justify-content:center;">100%</span>
+    <span id="zoomReadout" class="vm-badge" style="min-width:50px; justify-content:center;">100%</span>
     <button type="button" id="btnZoomIn" class="vm-btn vm-btn--sm" title="Zoom In (+)">+</button>
     <button type="button" id="btnFit" class="vm-btn vm-btn--sm" title="Fit to Artboard (0)">Fit</button>
     <button type="button" id="btnReset100" class="vm-btn vm-btn--sm" title="Actual Size (1)">100%</button>
@@ -71,16 +102,33 @@
     <button type="button" id="btnToggleGrid" class="vm-btn vm-btn--sm vm-btn--primary">Grid</button>
     <button type="button" id="btnToggleSnap" class="vm-btn vm-btn--sm vm-btn--primary">Snap</button>
     <button type="button" id="btnToggleRulers" class="vm-btn vm-btn--sm vm-btn--primary">Rulers</button>
+    <button type="button" id="btnSaveDoc" class="vm-btn vm-btn--sm vm-btn--primary">💾 Save</button>
     <button type="button" id="btnTheme" class="vm-btn vm-btn--sm" title="Toggle Dark/Light Theme">🌓</button>
   </div>
 </header>
 
 <div class="cs-workspace">
-  <!-- Tool Rail (M07 Viewport Tools Only) -->
+  <!-- Tool Rail -->
   <aside class="cs-toolrail" aria-label="Viewport Tools">
-    <button type="button" class="tool-btn active" data-tool="select" title="Select / Pointer (V)">↖</button>
+    <button type="button" class="tool-btn active" data-tool="select" title="Select / Move (V)">↖</button>
     <button type="button" class="tool-btn" data-tool="hand" title="Hand / Pan (H or Space+Drag)">✋</button>
-    <button type="button" class="tool-btn" data-tool="zoom" title="Zoom Tool (Z, Alt+Click to zoom out)">🔍</button>
+    <button type="button" class="tool-btn" data-tool="zoom" title="Zoom Tool (Z)">🔍</button>
+  </aside>
+
+  <!-- M08 Layers & Groups Panel -->
+  <aside class="cs-layers" aria-label="Layers and Groups">
+    <div class="cs-panel-head">
+      <span class="insp-title">Layers &amp; Groups</span>
+      <span id="layerCountBadge" class="vm-badge">0</span>
+    </div>
+    <div class="cs-layers-actions">
+      <button type="button" id="btnAddRect" class="vm-btn vm-btn--sm">+ Rect</button>
+      <button type="button" id="btnAddEllipse" class="vm-btn vm-btn--sm">+ Ellipse</button>
+      <button type="button" id="btnAddText" class="vm-btn vm-btn--sm">+ Text</button>
+      <button type="button" id="btnGroup" class="vm-btn vm-btn--sm" title="Group Selected (Ctrl+G)">Group</button>
+      <button type="button" id="btnUngroup" class="vm-btn vm-btn--sm" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
+    </div>
+    <div id="layersList" class="cs-layers-list"></div>
   </aside>
 
   <!-- Viewport + Rulers -->
@@ -93,46 +141,52 @@
     </div>
   </section>
 
-  <!-- Inspector Panel -->
-  <aside class="cs-inspector" aria-label="Viewport Inspector">
-    <div class="insp-section">
-      <div class="insp-title">Artboard Dimensions</div>
+  <!-- Right Inspector -->
+  <aside class="cs-inspector" aria-label="Object and Viewport Inspector">
+    <div id="objInspector" class="insp-section" style="display:none;">
+      <div class="insp-title">Selected Layer</div>
+      <div>
+        <label class="insp-lbl" for="objName">Name</label>
+        <input id="objName" type="text" class="vm-input" style="height:30px;">
+      </div>
       <div class="insp-row">
-        <div>
-          <label class="insp-lbl" for="inWidth">Width (px)</label>
-          <input id="inWidth" type="number" class="vm-input" style="height:30px;" value="1920" min="64" max="16384">
-        </div>
-        <div>
-          <label class="insp-lbl" for="inHeight">Height (px)</label>
-          <input id="inHeight" type="number" class="vm-input" style="height:30px;" value="1080" min="64" max="16384">
-        </div>
+        <div><label class="insp-lbl" for="objX">X</label><input id="objX" type="number" class="vm-input" style="height:30px;"></div>
+        <div><label class="insp-lbl" for="objY">Y</label><input id="objY" type="number" class="vm-input" style="height:30px;"></div>
       </div>
-      <div>
-        <label class="insp-lbl" for="inBg">Artboard Background</label>
-        <input id="inBg" type="color" class="vm-input" style="height:32px; padding:2px;" value="#ffffff">
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="objW">Width</label><input id="objW" type="number" class="vm-input" style="height:30px;" min="8"></div>
+        <div><label class="insp-lbl" for="objH">Height</label><input id="objH" type="number" class="vm-input" style="height:30px;" min="8"></div>
       </div>
-    </div>
-
-    <div class="insp-section">
-      <div class="insp-title">Grid &amp; Snapping</div>
-      <div>
-        <label class="insp-lbl" for="inGridSize">Grid Step (px)</label>
-        <input id="inGridSize" type="number" class="vm-input" style="height:30px;" value="40" min="8" max="256">
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="objFill">Fill</label><input id="objFill" type="color" class="vm-input" style="height:30px; padding:2px;"></div>
+        <div><label class="insp-lbl" for="objOpacity">Opacity (%)</label><input id="objOpacity" type="number" class="vm-input" style="height:30px;" min="0" max="100"></div>
+      </div>
+      <div id="objTextWrap" style="display:none;">
+        <label class="insp-lbl" for="objText">Text Content</label>
+        <input id="objText" type="text" class="vm-input" style="height:30px;">
       </div>
     </div>
 
     <div class="insp-section">
-      <div class="insp-title">Camera Telemetry</div>
-      <div id="cameraTelemetry" style="font-size:12px; font-family:var(--vm-font-mono); color:var(--vm-text-secondary); line-height:1.7;"></div>
+      <div class="insp-title">Artboard</div>
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="inWidth">Width</label><input id="inWidth" type="number" class="vm-input" style="height:30px;" value="1920" min="64" max="16384"></div>
+        <div><label class="insp-lbl" for="inHeight">Height</label><input id="inHeight" type="number" class="vm-input" style="height:30px;" value="1080" min="64" max="16384"></div>
+      </div>
+      <div class="insp-row">
+        <div><label class="insp-lbl" for="inBg">Background</label><input id="inBg" type="color" class="vm-input" style="height:30px; padding:2px;" value="#ffffff"></div>
+        <div><label class="insp-lbl" for="inGridSize">Grid (px)</label><input id="inGridSize" type="number" class="vm-input" style="height:30px;" value="40" min="8" max="256"></div>
+      </div>
     </div>
 
     <div class="insp-section" style="border-bottom:none;">
-      <div class="insp-title">Shortcuts</div>
-      <div style="font-size:12px; color:var(--vm-muted); line-height:1.6;">
-        • <strong>Wheel</strong>: Zoom to cursor<br>
-        • <strong>Space + Drag</strong> or <strong>Middle Drag</strong>: Pan<br>
-        • <strong>V / H / Z</strong>: Select / Hand / Zoom<br>
-        • <strong>0 / 1 / + / −</strong>: Fit / 100% / Zoom
+      <div class="insp-title">Shortcuts &amp; Status</div>
+      <div id="saveStatus" style="font-size:12px; color:var(--vm-success); min-height:16px;"></div>
+      <div style="font-size:11.5px; color:var(--vm-muted); line-height:1.6;">
+        • <strong>Shift + Click</strong>: Multi-select layers<br>
+        • <strong>Ctrl+G / Ctrl+Shift+G</strong>: Group / Ungroup<br>
+        • <strong>Delete</strong>: Remove unlocked selection<br>
+        • <strong>Space + Drag / Wheel</strong>: Pan / Zoom
       </div>
     </div>
   </aside>
@@ -140,15 +194,19 @@
 
 <footer class="cs-statusbar">
   <span id="statusCoords">X: 0  Y: 0</span>
-  <span id="statusMeta">DPR: 1x • Render: 0ms</span>
+  <span id="statusMeta">DPR: 1x • Frame: 0ms</span>
 </footer>
 
 <script src="/static/js/canvas_viewport_engine.js"></script>
+<script src="/static/js/scene_graph_engine.js"></script>
 <script>
 (function () {
   "use strict";
   const savedTheme = localStorage.getItem("vmaker_theme") || "dark";
   document.documentElement.setAttribute("data-theme", savedTheme);
+
+  const params = new URLSearchParams(window.location.search);
+  const projectId = params.get("project") || "";
 
   const canvas = document.getElementById("viewportCanvas");
   const rulerTop = document.getElementById("rulerTop");
@@ -164,20 +222,163 @@
       document.getElementById("zoomReadout").textContent = t.zoomPercent + "%";
       document.getElementById("statusCoords").textContent = `X: ${t.cursorX} px   Y: ${t.cursorY} px   (Snap: ${t.snapToGrid ? "ON" : "OFF"})`;
       document.getElementById("statusMeta").textContent = `Artboard: ${t.artboardWidth}×${t.artboardHeight} • DPR: ${t.dpr}x • Frame: ${t.renderMs}ms`;
-      document.getElementById("cameraTelemetry").textContent =
-        `Zoom: ${t.zoomPercent}%\nPan: (${t.panX}, ${t.panY})\nTool: ${t.tool}`;
       document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b.dataset.tool === t.tool));
     },
   });
 
-  // Restore saved viewport preferences if present
-  try {
-    const saved = JSON.parse(localStorage.getItem("vmaker_m07_viewport") || "null");
-    if (saved) engine.deserializeViewport(saved);
-  } catch {}
-  window.addEventListener("beforeunload", () => {
-    try { localStorage.setItem("vmaker_m07_viewport", JSON.stringify(engine.serializeViewport())); } catch {}
+  const scene = new window.SceneGraphEngine(engine, {
+    onChange() {
+      renderLayersPanel();
+      syncObjectInspector();
+    },
   });
+
+  function renderLayersPanel() {
+    const list = document.getElementById("layersList");
+    document.getElementById("layerCountBadge").textContent = String(scene.nodes.length);
+    list.textContent = "";
+    if (!scene.nodes.length) {
+      const emp = document.createElement("div");
+      emp.className = "vm-empty";
+      emp.style.padding = "18px 10px";
+      emp.textContent = "No layers yet. Add a Rectangle, Ellipse, or Text layer above.";
+      list.appendChild(emp);
+      return;
+    }
+
+    // Render top-most Z-order layer first
+    for (let i = scene.nodes.length - 1; i >= 0; i--) {
+      const n = scene.nodes[i];
+      const row = document.createElement("div");
+      row.className = "layer-row" + (scene.selectedIds.has(n.id) ? " selected" : "") + (n.locked ? " locked" : "");
+      row.onclick = (e) => {
+        if (e.target.closest("button")) return;
+        scene.select(n.id, e.shiftKey);
+      };
+
+      const icon = n.type === "group" ? "🗂️" : (n.type === "ellipse" ? "⚪" : (n.type === "text" ? "🔤" : "▭"));
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "layer-name";
+      nameSpan.textContent = `${icon} ${n.name}`;
+
+      const ctrls = document.createElement("div");
+      ctrls.className = "layer-ctrls";
+
+      const mkBtn = (txt, title, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "layer-icon-btn";
+        b.title = title;
+        b.textContent = txt;
+        b.onclick = (ev) => { ev.stopPropagation(); fn(); };
+        return b;
+      };
+      ctrls.append(
+        mkBtn("▲", "Move Up", () => scene.moveLayerUp(n.id)),
+        mkBtn("▼", "Move Down", () => scene.moveLayerDown(n.id)),
+        mkBtn(n.visible ? "👁" : "🚫", "Toggle Visibility", () => scene.toggleVisibility(n.id)),
+        mkBtn(n.locked ? "🔒" : "🔓", "Toggle Lock", () => scene.toggleLock(n.id)),
+        mkBtn("✕", "Delete", () => scene.removeNodes([n.id]))
+      );
+
+      row.append(nameSpan, ctrls);
+      list.appendChild(row);
+
+      if (n.type === "group" && Array.isArray(n.children)) {
+        n.children.forEach(ch => {
+          const chEl = document.createElement("div");
+          chEl.className = "layer-child";
+          chEl.textContent = `↳ ${ch.name} (${ch.type})`;
+          list.appendChild(chEl);
+        });
+      }
+    }
+  }
+
+  function syncObjectInspector() {
+    const sel = scene.getSelectedNodes();
+    const box = document.getElementById("objInspector");
+    if (sel.length !== 1) {
+      box.style.display = "none";
+      return;
+    }
+    const n = sel[0];
+    box.style.display = "flex";
+    document.getElementById("objName").value = n.name;
+    document.getElementById("objX").value = Math.round(n.x);
+    document.getElementById("objY").value = Math.round(n.y);
+    document.getElementById("objW").value = Math.round(n.width);
+    document.getElementById("objH").value = Math.round(n.height);
+    document.getElementById("objFill").value = (n.fill && n.fill.startsWith("#")) ? n.fill : "#3b82f6";
+    document.getElementById("objOpacity").value = Math.round((n.opacity !== undefined ? n.opacity : 1) * 100);
+    const tWrap = document.getElementById("objTextWrap");
+    tWrap.style.display = n.type === "text" ? "block" : "none";
+    if (n.type === "text") document.getElementById("objText").value = n.text || "";
+  }
+
+  const bindProp = (id, fn) => {
+    document.getElementById(id).oninput = (e) => {
+      const sel = scene.getSelectedNodes();
+      if (sel.length === 1) scene.updateNode(sel[0].id, fn(e.target.value));
+    };
+  };
+  bindProp("objName", v => ({ name: v }));
+  bindProp("objX", v => ({ x: Number(v) || 0 }));
+  bindProp("objY", v => ({ y: Number(v) || 0 }));
+  bindProp("objW", v => ({ width: Math.max(8, Number(v) || 8) }));
+  bindProp("objH", v => ({ height: Math.max(8, Number(v) || 8) }));
+  bindProp("objFill", v => ({ fill: v }));
+  bindProp("objOpacity", v => ({ opacity: Math.max(0, Math.min(1, (Number(v) || 0) / 100)) }));
+  bindProp("objText", v => ({ text: v }));
+
+  document.getElementById("btnAddRect").onclick = () => scene.addNode({ type: "rect" });
+  document.getElementById("btnAddEllipse").onclick = () => scene.addNode({ type: "ellipse" });
+  document.getElementById("btnAddText").onclick = () => scene.addNode({ type: "text" });
+  document.getElementById("btnGroup").onclick = () => scene.groupSelected();
+  document.getElementById("btnUngroup").onclick = () => scene.ungroupSelected();
+
+  // Save & Load Document
+  document.getElementById("btnSaveDoc").onclick = async () => {
+    const doc = scene.serialize();
+    const st = document.getElementById("saveStatus");
+    localStorage.setItem("vmaker_m08_doc", JSON.stringify(doc));
+    if (projectId) {
+      const r = await fetch(`/api/studio/projects/${encodeURIComponent(projectId)}/`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ canvas_document: doc }),
+      });
+      st.style.color = r.ok ? "var(--vm-success)" : "#f87171";
+      st.textContent = r.ok ? "✅ Saved to project database." : "Save failed (check permissions).";
+    } else {
+      st.style.color = "var(--vm-success)";
+      st.textContent = "✅ Document saved locally.";
+    }
+  };
+
+  async function initDoc() {
+    if (projectId) {
+      try {
+        const r = await fetch(`/api/studio/projects/${encodeURIComponent(projectId)}/`);
+        if (r.ok) {
+          const p = await r.json();
+          if (p.settings && p.settings.canvas_document) {
+            scene.deserialize(p.settings.canvas_document);
+            return;
+          }
+        }
+      } catch {}
+    }
+    try {
+      const localDoc = JSON.parse(localStorage.getItem("vmaker_m08_doc") || "null");
+      if (localDoc && Array.isArray(localDoc.nodes)) {
+        scene.deserialize(localDoc);
+        return;
+      }
+    } catch {}
+    renderLayersPanel();
+  }
+  initDoc();
 
   document.querySelectorAll(".tool-btn").forEach(btn => {
     btn.onclick = () => {
@@ -186,12 +387,10 @@
       engine.requestRender();
     };
   });
-
   document.getElementById("btnZoomIn").onclick = () => engine.setZoom(engine.zoom * 1.25);
   document.getElementById("btnZoomOut").onclick = () => engine.setZoom(engine.zoom / 1.25);
   document.getElementById("btnFit").onclick = () => engine.fitToArtboard(64);
   document.getElementById("btnReset100").onclick = () => engine.resetView();
-
   document.getElementById("presetSelect").onchange = (e) => {
     const [w, h] = e.target.value.split("x").map(Number);
     document.getElementById("inWidth").value = w;
@@ -202,23 +401,9 @@
   document.getElementById("inHeight").onchange = () => engine.setArtboard(document.getElementById("inWidth").value, document.getElementById("inHeight").value);
   document.getElementById("inBg").oninput = (e) => { engine.artboard.background = e.target.value; engine.requestRender(); };
   document.getElementById("inGridSize").onchange = (e) => { engine.gridSize = Math.max(8, Math.min(256, Number(e.target.value) || 40)); engine.requestRender(); };
-
-  document.getElementById("btnToggleGrid").onclick = (e) => {
-    engine.showGrid = !engine.showGrid;
-    e.currentTarget.classList.toggle("vm-btn--primary", engine.showGrid);
-    engine.requestRender();
-  };
-  document.getElementById("btnToggleSnap").onclick = (e) => {
-    engine.snapToGrid = !engine.snapToGrid;
-    e.currentTarget.classList.toggle("vm-btn--primary", engine.snapToGrid);
-    engine.requestRender();
-  };
-  document.getElementById("btnToggleRulers").onclick = (e) => {
-    engine.showRulers = !engine.showRulers;
-    e.currentTarget.classList.toggle("vm-btn--primary", engine.showRulers);
-    stageGrid.classList.toggle("no-rulers", !engine.showRulers);
-    engine.resize();
-  };
+  document.getElementById("btnToggleGrid").onclick = (e) => { engine.showGrid = !engine.showGrid; e.currentTarget.classList.toggle("vm-btn--primary", engine.showGrid); engine.requestRender(); };
+  document.getElementById("btnToggleSnap").onclick = (e) => { engine.snapToGrid = !engine.snapToGrid; e.currentTarget.classList.toggle("vm-btn--primary", engine.snapToGrid); engine.requestRender(); };
+  document.getElementById("btnToggleRulers").onclick = (e) => { engine.showRulers = !engine.showRulers; e.currentTarget.classList.toggle("vm-btn--primary", engine.showRulers); stageGrid.classList.toggle("no-rulers", !engine.showRulers); engine.resize(); };
   document.getElementById("btnTheme").onclick = () => {
     const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", next);

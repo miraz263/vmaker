@@ -625,6 +625,12 @@ class StudioProjectDetailAPIView(APIView):
         if "folder" in request.data:
             settings_json["folder"] = str(request.data.get("folder") or "General").strip()[:60] or "General"
             settings_changed = True
+        if "canvas_document" in request.data:
+            cdoc = request.data.get("canvas_document")
+            if not isinstance(cdoc, dict):
+                return Response({"error": "canvas_document must be a JSON object."}, status=status.HTTP_400_BAD_REQUEST)
+            settings_json["canvas_document"] = cdoc
+            settings_changed = True
         if settings_changed:
             project.settings_json = settings_json
             changed_fields.append("settings_json")
@@ -638,6 +644,7 @@ class StudioProjectDetailAPIView(APIView):
                 "workspace_name": project.workspace.name if project.workspace_id else "Personal",
                 "favorite": bool(settings_json.get("favorite", False)),
                 "folder": settings_json.get("folder") or "General",
+                "canvas_document": settings_json.get("canvas_document"),
                 "updated_at": project.updated_at.isoformat(),
             },
             status=status.HTTP_200_OK,

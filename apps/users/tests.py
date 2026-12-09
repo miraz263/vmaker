@@ -736,3 +736,69 @@ class ProductionSaaSSecurityTests(TestCase):
         gd = next(s for s in studios if s["id"] == "graphic_design")
         self.assertEqual(gd["status"], "active")
         self.assertEqual(gd["url"], "/canvas/")
+
+    def test_m08_scene_graph_layer_group_engine_and_persistence(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads M08 SceneGraphEngine & Layers/Groups UI controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in ("scene_graph_engine.js", "layersList", "btnGroup", "btnUngroup", "objInspector", "btnSaveDoc"):
+            self.assertIn(marker, html)
+
+        # 2. SceneGraphEngine exports core layer, Z-order, lock/hide, group & serialization APIs
+        sg_js = (Path(settings.BASE_DIR) / "static" / "js" / "scene_graph_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "class SceneGraphEngine",
+            "addNode",
+            "groupSelected",
+            "ungroupSelected",
+            "toggleVisibility",
+            "toggleLock",
+            "moveLayerUp",
+            "moveLayerDown",
+            "hitTest",
+            "serialize",
+        ):
+            self.assertIn(sym, sg_js)
+
+        # 3. Backend canvas_document persistence & validation via PATCH /api/studio/projects/<id>/
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m08_designer", "email": "m08@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        p = self.client_a.post(
+            "/api/studio/projects/",
+            {"title": "M08 Layered Poster", "scenes": []},
+            content_type="application/json",
+        )
+        pid = p.json()["id"]
+
+        # Invalid non-dict canvas_document rejected (400)
+        bad = self.client_a.patch(
+            f"/api/studio/projects/{pid}/",
+            {"canvas_document": "not-an-object"},
+            content_type="application/json",
+        )
+        self.assertEqual(bad.status_code, 400)
+
+        # Valid layered + grouped canvas_document persisted in PostgreSQL
+        doc = {
+            "version": 1,
+            "nodes": [
+                {"id": "g1", "type": "group", "name": "Header Group", "x": 100, "y": 80, "width": 400, "height": 120, "children": [
+                    {"id": "r1", "type": "rect", "name": "BG", "x": 0, "y": 0, "width": 400, "height": 120, "visible": True, "locked": False}
+                ]}
+            ],
+        }
+        ok = self.client_a.patch(
+            f"/api/studio/projects/{pid}/",
+            {"canvas_document": doc},
+            content_type="application/json",
+        )
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json()["canvas_document"]["nodes"][0]["id"], "g1")
+
+        # Reloading project returns persisted canvas_document inside settings
+        reloaded = self.client_a.get(f"/api/studio/projects/{pid}/").json()
+        self.assertEqual(reloaded["settings"]["canvas_document"]["nodes"][0]["name"], "Header Group")

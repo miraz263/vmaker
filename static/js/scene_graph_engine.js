@@ -1,0 +1,403 @@
+/**
+ * M08 — Object, Layer and Group Management Engine
+ * Deterministic scene-graph supporting nested groups, Z-order, visibility/lock,
+ * multi-selection, hit-testing, snap-aware dragging, and JSON serialization.
+ */
+(function (global) {
+  "use strict";
+
+  let _idSeq = 1;
+  function nextId(prefix) {
+    return `${prefix}_${Date.now().toString(36)}_${_idSeq++}`;
+  }
+
+  class SceneGraphEngine {
+    constructor(viewport, options = {}) {
+      this.viewport = viewport;
+      this.nodes = [];
+      this.selectedIds = new Set();
+      this.onChange = typeof options.onChange === "function" ? options.onChange : () => {};
+
+      this._dragState = null;
+
+      // Plug into M07 ViewportEngine render hook
+      this.viewport.onRenderContent = (ctx, vp) => this.render(ctx, vp);
+      this._bindCanvasInteraction();
+    }
+
+    _notify() {
+      this.viewport.requestRender();
+      this.onChange(this);
+    }
+
+    addNode(spec = {}) {
+      const type = spec.type || "rect";
+      const defaults = {
+        rect: { name: "Rectangle", width: 260, height: 160, fill: "#3b82f6", stroke: "#1d4ed8", strokeWidth: 2 },
+        ellipse: { name: "Ellipse", width: 200, height: 200, fill: "#10b981", stroke: "#047857", strokeWidth: 2 },
+        text: { name: "Text Layer", width: 320, height: 64, fill: "#0f172a", stroke: "transparent", strokeWidth: 0, text: "vmaker Graphic Layer", fontSize: 32 },
+        group: { name: "Group", width: 100, height: 100, fill: "transparent", stroke: "transparent", strokeWidth: 0, children: [] },
+      }[type] || {};
+
+      const cx = Math.round((this.viewport.artboard.width - (spec.width || defaults.width || 200)) / 2);
+      const cy = Math.round((this.viewport.artboard.height - (spec.height || defaults.height || 140)) / 2);
+      const offset = (this.nodes.length % 6) * 24;
+
+      const node = {
+        id: spec.id || nextId(type),
+        type,
+        name: spec.name || `${defaults.name || "Layer"} ${this.nodes.length + 1}`,
+        x: spec.x !== undefined ? Number(spec.x) : cx + offset,
+        y: spec.y !== undefined ? Number(spec.y) : cy + offset,
+        width: Math.max(8, Number(spec.width !== undefined ? spec.width : defaults.width || 200)),
+        height: Math.max(8, Number(spec.height !== undefined ? spec.height : defaults.height || 120)),
+        rotation: Number(spec.rotation || 0),
+        opacity: spec.opacity !== undefined ? Number(spec.opacity) : 1,
+        visible: spec.visible !== false,
+        locked: Boolean(spec.locked),
+        fill: spec.fill !== undefined ? spec.fill : defaults.fill,
+        stroke: spec.stroke !== undefined ? spec.stroke : defaults.stroke,
+        strokeWidth: spec.strokeWidth !== undefined ? Number(spec.strokeWidth) : (defaults.strokeWidth || 0),
+        text: spec.text !== undefined ? spec.text : (defaults.text || ""),
+        fontSize: spec.fontSize !== undefined ? Number(spec.fontSize) : (defaults.fontSize || 28),
+        children: type === "group" ? (Array.isArray(spec.children) ? spec.children : []) : undefined,
+      };
+      this.nodes.push(node);
+      this.selectedIds = new Set([node.id]);
+      this._notify();
+      return node;
+    }
+
+    findNodeById(id, list = this.nodes) {
+      for (const n of list) {
+        if (n.id === id) return n;
+        if (n.type === "group" && Array.isArray(n.children)) {
+          const found = this.findNodeById(id, n.children);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    getSelectedNodes() {
+      return this.nodes.filter(n => this.selectedIds.has(n.id));
+    }
+
+    select(id, additive = false) {
+      if (!id) {
+        this.selectedIds.clear();
+        this._notify();
+        return;
+      }
+      const node = this.findNodeById(id);
+      if (!node || node.locked) return;
+      if (additive) {
+        if (this.selectedIds.has(id)) this.selectedIds.delete(id);
+        else this.selectedIds.add(id);
+      } else {
+        this.selectedIds = new Set([id]);
+      }
+      this._notify();
+    }
+
+    updateNode(id, patch) {
+      const node = this.findNodeById(id);
+      if (!node) return null;
+      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize"];
+      allowed.forEach(k => {
+        if (patch[k] !== undefined) node[k] = patch[k];
+      });
+      if (node.locked && this.selectedIds.has(node.id)) {
+        this.selectedIds.delete(node.id);
+      }
+      this._notify();
+      return node;
+    }
+
+    toggleVisibility(id) {
+      const node = this.findNodeById(id);
+      if (!node) return;
+      node.visible = !node.visible;
+      if (!node.visible) this.selectedIds.delete(id);
+      this._notify();
+    }
+
+    toggleLock(id) {
+      const node = this.findNodeById(id);
+      if (!node) return;
+      node.locked = !node.locked;
+      if (node.locked) this.selectedIds.delete(id);
+      this._notify();
+    }
+
+    removeNodes(ids) {
+      const target = new Set(ids || Array.from(this.selectedIds));
+      this.nodes = this.nodes.filter(n => !(target.has(n.id) && !n.locked));
+      target.forEach(id => this.selectedIds.delete(id));
+      this._notify();
+    }
+
+    moveLayerUp(id) {
+      const idx = this.nodes.findIndex(n => n.id === id);
+      if (idx < 0 || idx >= this.nodes.length - 1) return;
+      [this.nodes[idx], this.nodes[idx + 1]] = [this.nodes[idx + 1], this.nodes[idx]];
+      this._notify();
+    }
+
+    moveLayerDown(id) {
+      const idx = this.nodes.findIndex(n => n.id === id);
+      if (idx <= 0) return;
+      [this.nodes[idx], this.nodes[idx - 1]] = [this.nodes[idx - 1], this.nodes[idx]];
+      this._notify();
+    }
+
+    bringToFront(id) {
+      const idx = this.nodes.findIndex(n => n.id === id);
+      if (idx < 0 || idx === this.nodes.length - 1) return;
+      const [item] = this.nodes.splice(idx, 1);
+      this.nodes.push(item);
+      this._notify();
+    }
+
+    sendToBack(id) {
+      const idx = this.nodes.findIndex(n => n.id === id);
+      if (idx <= 0) return;
+      const [item] = this.nodes.splice(idx, 1);
+      this.nodes.unshift(item);
+      this._notify();
+    }
+
+    groupSelected() {
+      const sel = this.nodes.filter(n => this.selectedIds.has(n.id) && !n.locked);
+      if (sel.length < 2) return null;
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      sel.forEach(n => {
+        minX = Math.min(minX, n.x);
+        minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x + n.width);
+        maxY = Math.max(maxY, n.y + n.height);
+      });
+
+      const children = sel.map(n => ({
+        ...n,
+        x: n.x - minX,
+        y: n.y - minY,
+      }));
+
+      const selSet = new Set(sel.map(n => n.id));
+      const insertIdx = this.nodes.findIndex(n => selSet.has(n.id));
+      this.nodes = this.nodes.filter(n => !selSet.has(n.id));
+
+      const groupNode = {
+        id: nextId("group"),
+        type: "group",
+        name: `Group (${children.length})`,
+        x: minX,
+        y: minY,
+        width: Math.max(16, maxX - minX),
+        height: Math.max(16, maxY - minY),
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        locked: false,
+        fill: "transparent",
+        stroke: "transparent",
+        strokeWidth: 0,
+        children,
+      };
+
+      this.nodes.splice(Math.max(0, insertIdx), 0, groupNode);
+      this.selectedIds = new Set([groupNode.id]);
+      this._notify();
+      return groupNode;
+    }
+
+    ungroupSelected() {
+      const sel = this.nodes.filter(n => this.selectedIds.has(n.id) && n.type === "group" && !n.locked);
+      if (!sel.length) return [];
+      const released = [];
+      const nextNodes = [];
+      for (const n of this.nodes) {
+        if (this.selectedIds.has(n.id) && n.type === "group" && !n.locked) {
+          (n.children || []).forEach(ch => {
+            const worldChild = { ...ch, x: n.x + ch.x, y: n.y + ch.y };
+            nextNodes.push(worldChild);
+            released.push(worldChild);
+          });
+        } else {
+          nextNodes.push(n);
+        }
+      }
+      this.nodes = nextNodes;
+      this.selectedIds = new Set(released.map(c => c.id));
+      this._notify();
+      return released;
+    }
+
+    hitTest(wx, wy) {
+      for (let i = this.nodes.length - 1; i >= 0; i--) {
+        const n = this.nodes[i];
+        if (!n.visible || n.locked) continue;
+        if (wx >= n.x && wx <= n.x + n.width && wy >= n.y && wy <= n.y + n.height) {
+          return n;
+        }
+      }
+      return null;
+    }
+
+    render(ctx, vp) {
+      for (const n of this.nodes) {
+        this._renderNode(ctx, n);
+      }
+      // Selection outlines
+      for (const n of this.nodes) {
+        if (!this.selectedIds.has(n.id) || !n.visible) continue;
+        ctx.save();
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 2 / vp.zoom;
+        ctx.setLineDash(n.type === "group" ? [6 / vp.zoom, 4 / vp.zoom] : []);
+        ctx.strokeRect(n.x, n.y, n.width, n.height);
+        // Corner handles (visual selection markers)
+        const hs = 6 / vp.zoom;
+        ctx.fillStyle = "#ffffff";
+        ctx.setLineDash([]);
+        [
+          [n.x, n.y],
+          [n.x + n.width, n.y],
+          [n.x, n.y + n.height],
+          [n.x + n.width, n.y + n.height],
+        ].forEach(([hx, hy]) => {
+          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+          ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+        });
+        ctx.restore();
+      }
+    }
+
+    _renderNode(ctx, n) {
+      if (!n.visible) return;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, n.opacity !== undefined ? n.opacity : 1));
+      ctx.translate(n.x, n.y);
+
+      if (n.type === "group" && Array.isArray(n.children)) {
+        for (const ch of n.children) {
+          this._renderNode(ctx, ch);
+        }
+      } else if (n.type === "rect") {
+        if (n.fill && n.fill !== "transparent") {
+          ctx.fillStyle = n.fill;
+          ctx.fillRect(0, 0, n.width, n.height);
+        }
+        if (n.stroke && n.strokeWidth > 0) {
+          ctx.strokeStyle = n.stroke;
+          ctx.lineWidth = n.strokeWidth;
+          ctx.strokeRect(0, 0, n.width, n.height);
+        }
+      } else if (n.type === "ellipse") {
+        ctx.beginPath();
+        ctx.ellipse(n.width / 2, n.height / 2, n.width / 2, n.height / 2, 0, 0, Math.PI * 2);
+        if (n.fill && n.fill !== "transparent") {
+          ctx.fillStyle = n.fill;
+          ctx.fill();
+        }
+        if (n.stroke && n.strokeWidth > 0) {
+          ctx.strokeStyle = n.stroke;
+          ctx.lineWidth = n.strokeWidth;
+          ctx.stroke();
+        }
+      } else if (n.type === "text") {
+        ctx.fillStyle = n.fill || "#0f172a";
+        ctx.font = `600 ${n.fontSize || 28}px "Inter", "Noto Sans Bengali", sans-serif`;
+        ctx.textBaseline = "top";
+        ctx.fillText(n.text || "", 4, 8, n.width - 8);
+      }
+
+      ctx.restore();
+    }
+
+    serialize() {
+      return {
+        version: 1,
+        viewport: this.viewport.serializeViewport(),
+        nodes: JSON.parse(JSON.stringify(this.nodes)),
+      };
+    }
+
+    deserialize(doc) {
+      if (!doc || typeof doc !== "object") return;
+      if (doc.viewport) this.viewport.deserializeViewport(doc.viewport);
+      if (Array.isArray(doc.nodes)) {
+        this.nodes = JSON.parse(JSON.stringify(doc.nodes));
+        this.selectedIds.clear();
+        this._notify();
+      }
+    }
+
+    _bindCanvasInteraction() {
+      const canvas = this.viewport.canvas;
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || this.viewport.tool !== "select" || this.viewport.spacePressed) return;
+        const rect = canvas.getBoundingClientRect();
+        const world = this.viewport.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        const hit = this.hitTest(world.x, world.y);
+
+        if (!hit) {
+          if (!e.shiftKey) this.select(null);
+          return;
+        }
+        if (e.shiftKey) {
+          this.select(hit.id, true);
+        } else if (!this.selectedIds.has(hit.id)) {
+          this.select(hit.id, false);
+        }
+
+        const moving = this.getSelectedNodes().filter(n => !n.locked);
+        if (moving.length) {
+          this._dragState = {
+            startWorld: world,
+            origins: moving.map(n => ({ node: n, x: n.x, y: n.y })),
+          };
+          canvas.setPointerCapture(e.pointerId);
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!this._dragState) return;
+        const rect = canvas.getBoundingClientRect();
+        const world = this.viewport.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        const dx = world.x - this._dragState.startWorld.x;
+        const dy = world.y - this._dragState.startWorld.y;
+
+        this._dragState.origins.forEach(({ node, x, y }) => {
+          const snapped = this.viewport.snapPoint(x + dx, y + dy);
+          node.x = Math.round(snapped.x);
+          node.y = Math.round(snapped.y);
+        });
+        this._notify();
+      });
+
+      const stopDrag = () => { this._dragState = null; };
+      canvas.addEventListener("pointerup", stopDrag);
+      canvas.addEventListener("pointercancel", stopDrag);
+
+      window.addEventListener("keydown", (e) => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "g") {
+          e.preventDefault();
+          if (e.shiftKey) this.ungroupSelected();
+          else this.groupSelected();
+        } else if (e.key === "Delete" || e.key === "Backspace") {
+          if (this.selectedIds.size) {
+            e.preventDefault();
+            this.removeNodes();
+          }
+        }
+      });
+    }
+  }
+
+  global.SceneGraphEngine = SceneGraphEngine;
+})(window);
