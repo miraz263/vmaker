@@ -1520,3 +1520,32 @@ class ProductionSaaSSecurityTests(TestCase):
         diag = next(s for s in studios if s["id"] == "diagram_studio")
         self.assertEqual(diag["status"], "active")
         self.assertEqual(diag["url"], "/diagram/")
+
+    def test_m22_scientific_labels_and_annotations(self):
+        from django.conf import settings
+
+        # 1. /scientific/ loads ScientificAnnotationsEngine & M22 annotation controls
+        html = self.anon.get("/scientific/").content.decode("utf-8")
+        for marker in (
+            "scientific_annotations.js",
+            "inSciFormula",
+            "btnAddCallout",
+            "btnAddFormula",
+            "btnAddStatBracket",
+            "sciSymbolsBar",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. ScientificAnnotationsEngine exports BioAlpha-adapted toScript, LaTeX formatter, callouts & stat brackets
+        sa_js = (Path(settings.BASE_DIR) / "static" / "js" / "scientific_annotations.js").read_text(encoding="utf-8")
+        for sym in (
+            "SCIENTIFIC_SYMBOLS",
+            "toScript",
+            "formatScientificFormula",
+            "addCalloutAnnotation",
+            "addFormulaLabel",
+            "addSignificanceBracket",
+            "addCustomScaleBar",
+            "ScientificAnnotationsEngine",
+        ):
+            self.assertIn(sym, sa_js)

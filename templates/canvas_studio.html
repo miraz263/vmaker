@@ -116,7 +116,7 @@
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     {% if studio_mode == "scientific" %}
       <strong style="font-size:14px;">🧬 Scientific Illustration Studio</strong>
-      <span class="vm-badge vm-badge--live">M21 Connectors</span>
+      <span class="vm-badge vm-badge--live">M22 Annotations</span>
       <a href="/canvas/" class="vm-btn vm-btn--sm" title="Switch to Graphic Design Studio">📐 Graphic</a>
     {% elif studio_mode == "diagram" %}
       <strong style="font-size:14px;">🔀 Diagram Studio</strong>
@@ -260,6 +260,14 @@
           <select id="selAnatomyItem" class="vm-input" style="height:28px; flex:1; font-size:11.5px;"></select>
           <button type="button" id="btnInsertAnatomy" class="vm-btn vm-btn--sm">+ Insert</button>
         </div>
+        <div class="insp-lbl" style="margin:4px 0 0 0;">🏷️ Scientific Labels &amp; Formulas (M22)</div>
+        <input id="inSciFormula" type="text" class="vm-input" style="height:28px; font-size:11.5px; font-family:var(--vm-font-mono);" value="H_2O + CO_2 \rightleftharpoons H_2CO_3" placeholder="e.g. Ca^{2+}, H_2O, \Delta G">
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" id="btnAddCallout" class="vm-btn vm-btn--sm">+ Callout</button>
+          <button type="button" id="btnAddFormula" class="vm-btn vm-btn--sm">+ Formula</button>
+          <button type="button" id="btnAddStatBracket" class="vm-btn vm-btn--sm">+ Stat ***</button>
+        </div>
+        <div id="sciSymbolsBar" style="display:flex; gap:3px; flex-wrap:wrap;"></div>
       </div>
 
       <div style="margin-top:6px; padding-top:8px; border-top:1px solid var(--vm-border); display:flex; flex-direction:column; gap:6px;">
@@ -692,6 +700,7 @@
 <script src="/static/js/cell_molecular_engine.js"></script>
 <script src="/static/js/organ_anatomy_engine.js"></script>
 <script src="/static/js/diagram_connector_engine.js"></script>
+<script src="/static/js/scientific_annotations.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1427,6 +1436,48 @@
         st.style.color = "var(--vm-success)";
         st.textContent = `✅ Connected "${sel[0].name}" → "${sel[1].name}" (${routeMode}). Move either node to auto-reroute!`;
       };
+    }
+  }
+
+  // M22 Scientific Labels & Annotations
+  if (window.ScientificAnnotationsEngine) {
+    const fInput = document.getElementById("inSciFormula");
+    const btnCO = document.getElementById("btnAddCallout");
+    const btnFM = document.getElementById("btnAddFormula");
+    const btnSB = document.getElementById("btnAddStatBracket");
+    const symBar = document.getElementById("sciSymbolsBar");
+
+    if (btnCO) btnCO.onclick = () => {
+      markAction("Add Callout");
+      window.ScientificAnnotationsEngine.addCalloutAnnotation(scene, (fInput && fInput.value.trim()) || "Nucleus (DNA)");
+    };
+    if (btnFM) btnFM.onclick = () => {
+      markAction("Add Scientific Formula");
+      window.ScientificAnnotationsEngine.addFormulaLabel(scene, (fInput && fInput.value.trim()) || "H_2O + CO_2 \\rightleftharpoons H_2CO_3");
+    };
+    if (btnSB) btnSB.onclick = () => {
+      markAction("Add Stat Bracket");
+      window.ScientificAnnotationsEngine.addSignificanceBracket(scene, "*** (p < 0.001)", 180);
+    };
+    if (symBar) {
+      window.ScientificAnnotationsEngine.SCIENTIFIC_SYMBOLS.slice(0, 12).forEach(sym => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "layer-icon-btn";
+        b.style.cssText = "border:1px solid var(--vm-border); padding:2px 5px; font-size:11.5px;";
+        b.textContent = sym;
+        b.title = `Insert ${sym}`;
+        b.onclick = () => {
+          const sel = scene.getSelectedNodes();
+          if (sel.length === 1 && sel[0].type === "text") {
+            scene.updateNode(sel[0].id, { text: (sel[0].text || "") + sym });
+          } else if (fInput) {
+            fInput.value += sym;
+            fInput.focus();
+          }
+        };
+        symBar.appendChild(b);
+      });
     }
   }
 
