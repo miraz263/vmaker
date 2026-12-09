@@ -128,6 +128,9 @@
       const fr = n.fillRule === "evenodd" ? ` fill-rule="evenodd"` : "";
       return `  <path id="${escapeXml(n.id)}" transform="translate(${n.x}, ${n.y})" d="${escapeXml(d)}" fill="${fill}"${fr}${stroke}${op} />`;
     }
+    if (n.type === "image" && n.src) {
+      return `  <image id="${escapeXml(n.id)}" x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" href="${escapeXml(n.src)}" preserveAspectRatio="xMidYMid meet"${op} />`;
+    }
     return "";
   }
 

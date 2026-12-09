@@ -75,6 +75,35 @@
     display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
     font-size: 11.5px; color: var(--vm-muted); font-family: var(--vm-font-mono); flex-shrink: 0;
   }
+  .cs-modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); z-index: 60;
+    display: none; align-items: center; justify-content: center; padding: 18px;
+  }
+  .cs-modal-backdrop.open { display: flex; }
+  .cs-modal {
+    width: 100%; max-width: 780px; max-height: 86vh; background: var(--vm-surface);
+    border: 1px solid var(--vm-border); border-radius: var(--vm-radius-lg);
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.45);
+  }
+  .cs-modal-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--vm-border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .cs-modal-tabs {
+    display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--vm-border);
+    background: var(--vm-panel); flex-wrap: wrap;
+  }
+  .cs-modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .cs-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .cs-media-card {
+    background: var(--vm-panel); border: 1px solid var(--vm-border); border-radius: var(--vm-radius-md);
+    padding: 8px; display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+  }
+  .cs-media-card:hover { border-color: var(--vm-primary); }
+  .cs-media-thumb {
+    width: 100%; height: 110px; object-fit: contain; background: rgba(15,23,42,0.4);
+    border-radius: var(--vm-radius-sm);
+  }
 </style>
 </head>
 <body>
@@ -102,6 +131,8 @@
     <button type="button" id="btnToggleGrid" class="vm-btn vm-btn--sm vm-btn--primary">Grid</button>
     <button type="button" id="btnToggleSnap" class="vm-btn vm-btn--sm vm-btn--primary">Snap</button>
     <button type="button" id="btnToggleRulers" class="vm-btn vm-btn--sm vm-btn--primary">Rulers</button>
+    <button type="button" id="btnOpenTemplatesModal" class="vm-btn vm-btn--sm" title="Load ready-made Graphic Templates">📋 Templates</button>
+    <button type="button" id="btnOpenMediaModal" class="vm-btn vm-btn--sm vm-btn--primary" title="Generate Free Characters & Pictures from Internet">✨ Free Generator</button>
     <button type="button" id="btnImportSvg" class="vm-btn vm-btn--sm" title="Import SVG into editable layers">📥 SVG</button>
     <button type="button" id="btnVectorizePng" class="vm-btn vm-btn--sm" title="Convert PNG/JPG to Vector SVG via vtracer">✨ Vectorize</button>
     <button type="button" id="btnExportSvg" class="vm-btn vm-btn--sm" title="Export entire artboard as SVG">📤 Export SVG</button>
@@ -247,6 +278,105 @@
   <span id="statusMeta">DPR: 1x • Frame: 0ms</span>
 </footer>
 
+<!-- Free Internet Character, Picture Generator & Templates Modal -->
+<div id="mediaStudioModal" class="cs-modal-backdrop" role="dialog" aria-modal="true" aria-label="Free Templates and Internet Media Generator">
+  <div class="cs-modal">
+    <div class="cs-modal-head">
+      <strong style="font-size:15px;">✨ Free Templates, Character &amp; Picture Generator</strong>
+      <button type="button" id="btnCloseMediaModal" class="vm-btn vm-btn--sm">✕ Close</button>
+    </div>
+    <div class="cs-modal-tabs">
+      <button type="button" class="vm-btn vm-btn--sm vm-btn--primary media-tab-btn" data-tab="char">🧑 Free Character (SVG)</button>
+      <button type="button" class="vm-btn vm-btn--sm media-tab-btn" data-tab="ai">🖼️ Free AI Picture</button>
+      <button type="button" class="vm-btn vm-btn--sm media-tab-btn" data-tab="stock">🌐 Free Stock Search</button>
+      <button type="button" class="vm-btn vm-btn--sm media-tab-btn" data-tab="templates">📋 Templates</button>
+    </div>
+    <div class="cs-modal-body">
+      <div id="mediaModalStatus" style="font-size:12.5px; min-height:18px; color:var(--vm-muted);"></div>
+
+      <!-- Tab 1: Free Character (DiceBear) -->
+      <div id="tab-char" class="media-tab-pane" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:12.5px; color:var(--vm-muted);">Generate unlimited 100% free SVG cartoon characters from <strong>DiceBear</strong> and place them directly onto your canvas.</div>
+        <div class="insp-row">
+          <div>
+            <label class="insp-lbl" for="genCharStyle">Character Style</label>
+            <select id="genCharStyle" class="vm-input" style="height:34px;">
+              <option value="adventurer">Adventurer Cartoon</option>
+              <option value="big-smile">Kids Big Smile</option>
+              <option value="avataaars">Modern Avatar</option>
+              <option value="bottts">Cute Robot</option>
+              <option value="lorelei">Illustrated Portrait</option>
+              <option value="open-peeps">Hand-Drawn Story Character</option>
+              <option value="micah">Minimalist Character</option>
+              <option value="personas">Friendly Persona</option>
+            </select>
+          </div>
+          <div>
+            <label class="insp-lbl" for="genCharSeed">Character Name / Seed</label>
+            <input id="genCharSeed" type="text" class="vm-input" style="height:34px;" value="MeenaHero" placeholder="e.g., Raju, Detective, Princess">
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" id="btnGenCharRandom" class="vm-btn vm-btn--sm">🎲 Random Seed</button>
+          <button type="button" id="btnGenCharGo" class="vm-btn vm-btn--primary">✨ Generate Character &amp; Add to Canvas</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Free AI Picture (Pollinations.ai) -->
+      <div id="tab-ai" class="media-tab-pane" style="display:none; flex-direction:column; gap:10px;">
+        <div style="font-size:12.5px; color:var(--vm-muted);">Generate custom cartoon characters, backgrounds, or illustrations for free via <strong>Pollinations.ai</strong> (no API key required).</div>
+        <div>
+          <label class="insp-lbl" for="genAiPrompt">Describe your character or picture</label>
+          <input id="genAiPrompt" type="text" class="vm-input" style="height:36px;" placeholder="e.g., cute bangladeshi village boy with backpack, bright forest background">
+        </div>
+        <div class="insp-row">
+          <div>
+            <label class="insp-lbl" for="genAiStyle">Art Style</label>
+            <select id="genAiStyle" class="vm-input" style="height:34px;">
+              <option value="cartoon_2d">2D Cartoon Illustration</option>
+              <option value="pixar_3d">3D Pixar Style</option>
+              <option value="flat_vector">Flat Vector Graphic</option>
+              <option value="anime">Anime Cel-Shaded</option>
+              <option value="watercolor">Storybook Watercolor</option>
+              <option value="photorealistic">Photorealistic</option>
+            </select>
+          </div>
+          <div>
+            <label class="insp-lbl" for="genAiKind">Asset Category</label>
+            <select id="genAiKind" class="vm-input" style="height:34px;">
+              <option value="character">Character</option>
+              <option value="background">Background</option>
+              <option value="prop">Prop / Illustration</option>
+            </select>
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+          <input id="genAiVectorize" type="checkbox"> Auto-vectorize to SVG via vtracer
+        </label>
+        <div>
+          <button type="button" id="btnGenAiGo" class="vm-btn vm-btn--primary">🖼️ Generate AI Picture &amp; Add to Canvas</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Free Stock Search (Wikimedia Commons) -->
+      <div id="tab-stock" class="media-tab-pane" style="display:none; flex-direction:column; gap:10px;">
+        <div style="font-size:12.5px; color:var(--vm-muted);">Search millions of free Creative Commons &amp; Public Domain pictures and SVG clip-art from <strong>Wikimedia Commons</strong>.</div>
+        <div style="display:flex; gap:8px;">
+          <input id="stockSearchInput" type="text" class="vm-input" style="height:36px; flex:1;" placeholder="Search free pictures (e.g., cartoon cat, solar system, tree, rocket)...">
+          <button type="button" id="btnStockSearchGo" class="vm-btn vm-btn--primary">🔍 Search</button>
+        </div>
+        <div id="stockResultsGrid" class="cs-media-grid"></div>
+      </div>
+
+      <!-- Tab 4: Graphic Design Templates -->
+      <div id="tab-templates" class="media-tab-pane" style="display:none; flex-direction:column; gap:10px;">
+        <div style="font-size:12.5px; color:var(--vm-muted);">Load a ready-made editable template onto your canvas.</div>
+        <div id="canvasTemplatesGrid" class="cs-media-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="/static/js/canvas_viewport_engine.js"></script>
 <script src="/static/js/vector_graphics_engine.js"></script>
 <script src="/static/js/scene_graph_engine.js"></script>
@@ -259,6 +389,7 @@
 
   const params = new URLSearchParams(window.location.search);
   const projectId = params.get("project") || "";
+  const templateParam = params.get("template") || "";
 
   const canvas = document.getElementById("viewportCanvas");
   const rulerTop = document.getElementById("rulerTop");
@@ -316,7 +447,7 @@
         scene.select(n.id, e.shiftKey);
       };
 
-      const icon = n.type === "group" ? "🗂️" : (n.type === "ellipse" ? "⚪" : (n.type === "text" ? "🔤" : (n.type === "path" ? "〰️" : "▭")));
+      const icon = n.type === "group" ? "🗂️" : (n.type === "ellipse" ? "⚪" : (n.type === "text" ? "🔤" : (n.type === "path" ? "〰️" : (n.type === "image" ? "🖼️" : "▭"))));
       const nameSpan = document.createElement("span");
       nameSpan.className = "layer-name";
       nameSpan.textContent = `${icon} ${n.name}`;
@@ -483,7 +614,28 @@
     }
   };
 
+  async function loadTemplateById(tplId) {
+    const st = document.getElementById("saveStatus");
+    try {
+      const r = await fetch(`/api/platform/templates/${encodeURIComponent(tplId)}/`);
+      if (!r.ok) return false;
+      const data = await r.json();
+      if (data.canvas_document) {
+        scene.deserialize(data.canvas_document);
+        engine.fitToArtboard(48);
+        st.style.color = "var(--vm-success)";
+        st.textContent = `✅ Loaded template: ${data.title}`;
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
   async function initDoc() {
+    if (templateParam) {
+      const ok = await loadTemplateById(templateParam);
+      if (ok) return;
+    }
     if (projectId) {
       try {
         const r = await fetch(`/api/studio/projects/${encodeURIComponent(projectId)}/`);
@@ -545,6 +697,165 @@
     localStorage.setItem("vmaker_theme", next);
     engine.requestRender();
   };
+
+  // Free Internet Character / Picture Generator & Templates Modal Logic
+  const mediaModal = document.getElementById("mediaStudioModal");
+  const mediaStatus = document.getElementById("mediaModalStatus");
+  function setMediaStatus(msg, isErr = false) {
+    mediaStatus.style.color = isErr ? "#f87171" : "var(--vm-success)";
+    mediaStatus.textContent = msg;
+  }
+  function openMediaModal(tabName = "char") {
+    mediaModal.classList.add("open");
+    switchMediaTab(tabName);
+  }
+  function switchMediaTab(tabName) {
+    document.querySelectorAll(".media-tab-btn").forEach(b => {
+      b.classList.toggle("vm-btn--primary", b.dataset.tab === tabName);
+    });
+    document.querySelectorAll(".media-tab-pane").forEach(p => {
+      p.style.display = p.id === `tab-${tabName}` ? "flex" : "none";
+    });
+    if (tabName === "templates") loadTemplatesGrid();
+  }
+  document.getElementById("btnOpenMediaModal").onclick = () => openMediaModal("char");
+  document.getElementById("btnOpenTemplatesModal").onclick = () => openMediaModal("templates");
+  document.getElementById("btnCloseMediaModal").onclick = () => mediaModal.classList.remove("open");
+  mediaModal.onclick = (e) => { if (e.target === mediaModal) mediaModal.classList.remove("open"); };
+  document.querySelectorAll(".media-tab-btn").forEach(b => {
+    b.onclick = () => switchMediaTab(b.dataset.tab);
+  });
+
+  document.getElementById("btnGenCharRandom").onclick = () => {
+    const names = ["Raju", "Meena", "Aarav", "Zara", "Robo99", "Captain", "Maya", "Kobi", "Titu", "Nila"];
+    document.getElementById("genCharSeed").value = names[Math.floor(Math.random() * names.length)] + Math.floor(Math.random() * 900 + 100);
+  };
+
+  document.getElementById("btnGenCharGo").onclick = async () => {
+    const style = document.getElementById("genCharStyle").value;
+    const seed = document.getElementById("genCharSeed").value.trim() || "hero";
+    setMediaStatus("Generating free SVG character from DiceBear...", false);
+    try {
+      const res = await fetch("/api/assets/generate-character/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ style, seed }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Character generation failed");
+      scene.addNode({ type: "image", name: data.name || seed, src: data.image_url, width: 420, height: 420 });
+      setMediaStatus(`✅ Added character "${data.name}" to canvas & Asset Library!`, false);
+      mediaModal.classList.remove("open");
+    } catch (err) {
+      setMediaStatus("Error: " + err.message, true);
+    }
+  };
+
+  document.getElementById("btnGenAiGo").onclick = async () => {
+    const prompt = document.getElementById("genAiPrompt").value.trim();
+    if (!prompt) { setMediaStatus("Please enter a prompt first.", true); return; }
+    const style = document.getElementById("genAiStyle").value;
+    const kind = document.getElementById("genAiKind").value;
+    const vectorize = document.getElementById("genAiVectorize").checked;
+    setMediaStatus("Generating free AI picture via Pollinations.ai (may take 5–15s)...", false);
+    try {
+      const res = await fetch("/api/assets/generate-picture/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, style, kind, vectorize }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "AI generation failed");
+      const sz = kind === "background" ? { width: engine.artboard.width, height: engine.artboard.height, x: 0, y: 0 } : { width: 520, height: 520 };
+      scene.addNode({ type: "image", name: data.name || prompt.slice(0, 32), src: data.image_url, ...sz });
+      setMediaStatus(`✅ Added AI picture "${data.name}" to canvas!`, false);
+      mediaModal.classList.remove("open");
+    } catch (err) {
+      setMediaStatus("Error: " + err.message, true);
+    }
+  };
+
+  async function runStockSearch() {
+    const q = document.getElementById("stockSearchInput").value.trim();
+    if (!q) return;
+    const grid = document.getElementById("stockResultsGrid");
+    grid.textContent = "";
+    setMediaStatus(`Searching Wikimedia Commons for "${q}"...`, false);
+    try {
+      const res = await fetch(`/api/assets/free-stock/?q=${encodeURIComponent(q)}&limit=12`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Search failed");
+      const items = data.results || [];
+      setMediaStatus(`Found ${items.length} free image(s). Click any picture to add to canvas.`, false);
+      items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "cs-media-card";
+        const img = document.createElement("img");
+        img.className = "cs-media-thumb";
+        img.src = item.url;
+        img.alt = item.title;
+        img.loading = "lazy";
+        const lbl = document.createElement("div");
+        lbl.style.cssText = "font-size:11.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
+        lbl.textContent = item.title;
+        const lic = document.createElement("div");
+        lic.style.cssText = "font-size:10.5px; color:var(--vm-muted);";
+        lic.textContent = item.license;
+        card.append(img, lbl, lic);
+        card.onclick = async () => {
+          setMediaStatus(`Importing "${item.title}"...`, false);
+          const imp = await fetch("/api/assets/import-url/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: item.url, name: item.title, kind: "prop" }),
+          });
+          const saved = await imp.json();
+          if (!imp.ok) { setMediaStatus("Import error: " + (saved.error || imp.status), true); return; }
+          scene.addNode({ type: "image", name: saved.name, src: saved.image_url, width: 480, height: 360 });
+          setMediaStatus(`✅ Added "${saved.name}" to canvas!`, false);
+          mediaModal.classList.remove("open");
+        };
+        grid.appendChild(card);
+      });
+    } catch (err) {
+      setMediaStatus("Search error: " + err.message, true);
+    }
+  }
+  document.getElementById("btnStockSearchGo").onclick = runStockSearch;
+  document.getElementById("stockSearchInput").onkeydown = (e) => { if (e.key === "Enter") runStockSearch(); };
+
+  async function loadTemplatesGrid() {
+    const grid = document.getElementById("canvasTemplatesGrid");
+    grid.textContent = "Loading templates...";
+    try {
+      const res = await fetch("/api/platform/shell/");
+      const data = await res.json();
+      const tpls = (data.templates || []).filter(t => t.studio === "graphic_design");
+      grid.textContent = "";
+      tpls.forEach(t => {
+        const card = document.createElement("div");
+        card.className = "cs-media-card";
+        card.style.padding = "12px";
+        const ic = document.createElement("div");
+        ic.style.fontSize = "26px";
+        ic.textContent = t.icon || "📐";
+        const nm = document.createElement("div");
+        nm.style.cssText = "font-weight:700; font-size:13px;";
+        nm.textContent = t.title;
+        const meta = document.createElement("div");
+        meta.style.cssText = "font-size:11px; color:var(--vm-muted);";
+        meta.textContent = `${t.category} • ${t.dimensions}`;
+        card.append(ic, nm, meta);
+        card.onclick = async () => {
+          const ok = await loadTemplateById(t.id);
+          if (ok) mediaModal.classList.remove("open");
+        };
+        grid.appendChild(card);
+      });
+    } catch {
+      grid.textContent = "Could not load templates.";
+    }
+  }
 })();
 </script>
 </body>

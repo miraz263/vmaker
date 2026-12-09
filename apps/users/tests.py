@@ -928,3 +928,70 @@ class ProductionSaaSSecurityTests(TestCase):
         saved_node = res.json()["canvas_document"]["nodes"][0]
         self.assertEqual(saved_node["fillRule"], "evenodd")
         self.assertEqual(saved_node["name"], "Subtract (Rect)")
+
+    def test_free_internet_character_picture_generator_and_templates(self):
+        from unittest.mock import patch
+
+        # 1. Starter templates API returns graphic_design blueprints
+        tpl_resp = self.anon.get("/api/platform/templates/yt_thumbnail/")
+        self.assertEqual(tpl_resp.status_code, 200)
+        tpl = tpl_resp.json()
+        self.assertEqual(tpl["studio"], "graphic_design")
+        self.assertGreaterEqual(len(tpl["canvas_document"]["nodes"]), 5)
+
+        missing_tpl = self.anon.get("/api/platform/templates/nonexistent_tpl/")
+        self.assertEqual(missing_tpl.status_code, 404)
+
+        # 2. Free Character Generator (DiceBear SVG + XSS sanitization)
+        fake_svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><script>alert(1)</script><circle cx="50" cy="50" r="40" fill="#3b82f6"/></svg>'
+        with patch("apps.assets.free_media._http_fetch", return_value=(fake_svg, "image/svg+xml")):
+            c_res = self.anon.post(
+                "/api/assets/generate-character/",
+                {"style": "adventurer", "seed": "Meena"},
+                content_type="application/json",
+            )
+        self.assertEqual(c_res.status_code, 201)
+        c_data = c_res.json()
+        self.assertEqual(c_data["kind"], "character")
+        self.assertIn("<svg", c_data["svg_text"])
+        self.assertNotIn("<script>", c_data["svg_text"])
+
+        # 3. Free AI Picture Generator (Pollinations.ai)
+        fake_png = b"\x89PNG\r\n\x1a\n" + (b"\x00" * 300)
+        with patch("apps.assets.free_media._http_fetch", return_value=(fake_png, "image/png")):
+            p_res = self.anon.post(
+                "/api/assets/generate-picture/",
+                {"prompt": "cute cartoon cat", "style": "cartoon_2d", "kind": "character"},
+                content_type="application/json",
+            )
+        self.assertEqual(p_res.status_code, 201)
+        self.assertIn("image_url", p_res.json())
+
+        # 4. Free Stock Search (Wikimedia Commons)
+        fake_wiki = b'{"query":{"pages":{"1":{"title":"File:Cartoon_Cat.png","imageinfo":[{"url":"https://upload.wikimedia.org/a.png","thumburl":"https://upload.wikimedia.org/t.png","mime":"image/png","width":640,"height":480,"extmetadata":{"LicenseShortName":{"value":"CC0"}}}]}}}}'
+        with patch("apps.assets.free_media._http_fetch", return_value=(fake_wiki, "application/json")):
+            s_res = self.anon.get("/api/assets/free-stock/?q=cat")
+        self.assertEqual(s_res.status_code, 200)
+        self.assertEqual(s_res.json()["count"], 1)
+        self.assertEqual(s_res.json()["results"][0]["license"], "CC0")
+
+        # 5. Import URL SSRF allowlist protection
+        bad_url = self.anon.post(
+            "/api/assets/import-url/",
+            {"url": "http://169.254.169.254/latest/meta-data/", "name": "ssrf"},
+            content_type="application/json",
+        )
+        self.assertEqual(bad_url.status_code, 400)
+
+        with patch("apps.assets.free_media._http_fetch", return_value=(fake_png, "image/png")):
+            ok_url = self.anon.post(
+                "/api/assets/import-url/",
+                {"url": "https://upload.wikimedia.org/wikipedia/commons/test.png", "name": "Wiki Tree"},
+                content_type="application/json",
+            )
+        self.assertEqual(ok_url.status_code, 201)
+
+        # 6. /canvas/ exposes Free Generator & Templates modal controls
+        canvas_html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in ("btnOpenMediaModal", "btnOpenTemplatesModal", "btnGenCharGo", "btnGenAiGo", "btnStockSearchGo", "canvasTemplatesGrid"):
+            self.assertIn(marker, canvas_html)

@@ -19,6 +19,7 @@
       this.onChange = typeof options.onChange === "function" ? options.onChange : () => {};
 
       this._dragState = null;
+      this._imageCache = new Map();
 
       // Plug into M07 ViewportEngine render hook
       this.viewport.onRenderContent = (ctx, vp) => this.render(ctx, vp);
@@ -50,6 +51,7 @@
           ],
           closed: false,
         },
+        image: { name: "Image Layer", width: 420, height: 420, fill: "transparent", stroke: "transparent", strokeWidth: 0, src: "" },
         group: { name: "Group", width: 100, height: 100, fill: "transparent", stroke: "transparent", strokeWidth: 0, children: [] },
       }[type] || {};
 
@@ -78,6 +80,7 @@
         anchors: Array.isArray(spec.anchors) ? spec.anchors : (defaults.anchors ? JSON.parse(JSON.stringify(defaults.anchors)) : undefined),
         closed: spec.closed !== undefined ? Boolean(spec.closed) : Boolean(defaults.closed),
         fillRule: spec.fillRule === "evenodd" ? "evenodd" : "nonzero",
+        src: spec.src !== undefined ? String(spec.src) : (defaults.src || ""),
         children: type === "group" ? (Array.isArray(spec.children) ? spec.children : []) : undefined,
       };
       this.nodes.push(node);
@@ -121,7 +124,7 @@
     updateNode(id, patch) {
       const node = this.findNodeById(id);
       if (!node) return null;
-      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize", "pathData", "anchors", "closed", "fillRule"];
+      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize", "pathData", "anchors", "closed", "fillRule", "src"];
       allowed.forEach(k => {
         if (patch[k] !== undefined) node[k] = patch[k];
       });
@@ -332,6 +335,21 @@
         ctx.fillText(n.text || "", 4, 8, n.width - 8);
       } else if (n.type === "path" && global.VectorGraphicsEngine) {
         global.VectorGraphicsEngine.renderPathNode(ctx, n, this.selectedIds.has(n.id), this.viewport.zoom);
+      } else if (n.type === "image" && n.src) {
+        let img = this._imageCache.get(n.src);
+        if (!img) {
+          img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => this.viewport.requestRender();
+          img.src = n.src;
+          this._imageCache.set(n.src, img);
+        }
+        if (img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, 0, 0, n.width, n.height);
+        } else {
+          ctx.fillStyle = "rgba(148,163,184,0.18)";
+          ctx.fillRect(0, 0, n.width, n.height);
+        }
       }
 
       ctx.restore();

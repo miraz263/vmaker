@@ -163,12 +163,115 @@ PLATFORM_STUDIOS = [
 ]
 
 STARTER_TEMPLATES = [
-    {"id": "blank_16_9", "title": "Blank 16:9 Widescreen", "studio": "animation_2d", "dimensions": "1920x1080", "category": "Blank"},
-    {"id": "blank_9_16", "title": "Blank 9:16 Shorts / Reels", "studio": "animation_2d", "dimensions": "1080x1920", "category": "Blank"},
-    {"id": "moral_story", "title": "Bangla Moral Story (Forest)", "studio": "ai_creation", "dimensions": "1920x1080", "category": "Storytelling"},
-    {"id": "school_lesson", "title": "Classroom Explainer (School)", "studio": "animation_2d", "dimensions": "1920x1080", "category": "Education"},
-    {"id": "dance_3d", "title": "3D Kids Dance Short", "studio": "animation_3d", "dimensions": "1080x1920", "category": "3D"},
+    {"id": "yt_thumbnail", "title": "YouTube Thumbnail (Bold)", "studio": "graphic_design", "dimensions": "1920x1080", "category": "Thumbnail", "icon": "🎬"},
+    {"id": "social_poster", "title": "Social Media Promo Poster", "studio": "graphic_design", "dimensions": "1200x1200", "category": "Social", "icon": "📣"},
+    {"id": "character_card", "title": "Character Showcase Card", "studio": "graphic_design", "dimensions": "1200x1200", "category": "Character", "icon": "🧑"},
+    {"id": "insta_story", "title": "Reels / Story Poster (9:16)", "studio": "graphic_design", "dimensions": "1080x1920", "category": "Social", "icon": "📱"},
+    {"id": "sci_infographic", "title": "Diagram & Infographic Slide", "studio": "graphic_design", "dimensions": "1920x1080", "category": "Diagram", "icon": "🧬"},
+    {"id": "business_slide", "title": "Presentation Title Slide", "studio": "graphic_design", "dimensions": "1920x1080", "category": "Presentation", "icon": "📽️"},
+    {"id": "blank_16_9", "title": "Blank 16:9 Widescreen", "studio": "animation_2d", "dimensions": "1920x1080", "category": "Blank", "icon": "🎨"},
+    {"id": "blank_9_16", "title": "Blank 9:16 Shorts / Reels", "studio": "animation_2d", "dimensions": "1080x1920", "category": "Blank", "icon": "📲"},
+    {"id": "moral_story", "title": "Bangla Moral Story (Forest)", "studio": "ai_creation", "dimensions": "1920x1080", "category": "Storytelling", "icon": "🌳"},
+    {"id": "school_lesson", "title": "Classroom Explainer (School)", "studio": "animation_2d", "dimensions": "1920x1080", "category": "Education", "icon": "🏫"},
+    {"id": "dance_3d", "title": "3D Kids Dance Short", "studio": "animation_3d", "dimensions": "1080x1920", "category": "3D", "icon": "🧸"},
 ]
+
+GRAPHIC_TEMPLATE_DOCS = {
+    "yt_thumbnail": {
+        "version": 1,
+        "viewport": {"artboard": {"width": 1920, "height": 1080, "background": "#0f172a"}},
+        "nodes": [
+            {"id": "yt_bg_accent", "type": "ellipse", "name": "Glow Accent", "x": 1140, "y": -120, "width": 920, "height": 920, "fill": "#2563eb", "opacity": 0.35, "visible": True},
+            {"id": "yt_badge", "type": "rect", "name": "NEW Badge", "x": 110, "y": 140, "width": 280, "height": 68, "fill": "#f59e0b", "visible": True},
+            {"id": "yt_badge_txt", "type": "text", "name": "Badge Text", "x": 140, "y": 152, "width": 240, "height": 48, "fill": "#0f172a", "text": "NEW EPISODE", "fontSize": 32, "visible": True},
+            {"id": "yt_title_1", "type": "text", "name": "Main Headline", "x": 110, "y": 260, "width": 1020, "height": 130, "fill": "#ffffff", "text": "CREATE AMAZING", "fontSize": 108, "visible": True},
+            {"id": "yt_title_2", "type": "text", "name": "Highlight Line", "x": 110, "y": 395, "width": 1020, "height": 130, "fill": "#38bdf8", "text": "CARTOON VIDEOS", "fontSize": 108, "visible": True},
+            {"id": "yt_sub", "type": "text", "name": "Subtitle", "x": 110, "y": 560, "width": 900, "height": 64, "fill": "#cbd5e1", "text": "100% Free Characters & AI Pictures • Step-by-Step", "fontSize": 36, "visible": True},
+            {"id": "yt_char_frame", "type": "ellipse", "name": "Character Spotlight", "x": 1220, "y": 180, "width": 580, "height": 580, "fill": "#1e293b", "stroke": "#38bdf8", "strokeWidth": 10, "visible": True},
+            {"id": "yt_char_hint", "type": "text", "name": "Character Hint", "x": 1310, "y": 445, "width": 420, "height": 54, "fill": "#94a3b8", "text": "Place Character Here", "fontSize": 34, "visible": True},
+        ],
+    },
+    "social_poster": {
+        "version": 1,
+        "viewport": {"artboard": {"width": 1200, "height": 1200, "background": "#111827"}},
+        "nodes": [
+            {"id": "sp_top_bar", "type": "rect", "name": "Top Accent Bar", "x": 0, "y": 0, "width": 1200, "height": 22, "fill": "#3b82f6", "visible": True},
+            {"id": "sp_circle", "type": "ellipse", "name": "Decorative Circle", "x": 680, "y": 640, "width": 620, "height": 620, "fill": "#1d4ed8", "opacity": 0.35, "visible": True},
+            {"id": "sp_card", "type": "rect", "name": "Hero Card", "x": 90, "y": 110, "width": 1020, "height": 980, "fill": "#1e293b", "stroke": "#334155", "strokeWidth": 3, "visible": True},
+            {"id": "sp_tag", "type": "text", "name": "Category Tag", "x": 150, "y": 175, "width": 480, "height": 48, "fill": "#60a5fa", "text": "SPECIAL ANNOUNCEMENT", "fontSize": 30, "visible": True},
+            {"id": "sp_title", "type": "text", "name": "Poster Title", "x": 150, "y": 255, "width": 900, "height": 120, "fill": "#ffffff", "text": "Creative Visual Studio", "fontSize": 76, "visible": True},
+            {"id": "sp_desc", "type": "text", "name": "Poster Copy", "x": 150, "y": 385, "width": 880, "height": 70, "fill": "#cbd5e1", "text": "Design posters, characters, and animated stories in minutes.", "fontSize": 32, "visible": True},
+            {"id": "sp_cta", "type": "rect", "name": "CTA Button", "x": 150, "y": 900, "width": 340, "height": 84, "fill": "#3b82f6", "visible": True},
+            {"id": "sp_cta_txt", "type": "text", "name": "CTA Label", "x": 205, "y": 922, "width": 240, "height": 44, "fill": "#ffffff", "text": "GET STARTED →", "fontSize": 30, "visible": True},
+        ],
+    },
+    "character_card": {
+        "version": 1,
+        "viewport": {"artboard": {"width": 1200, "height": 1200, "background": "#f8fafc"}},
+        "nodes": [
+            {"id": "cc_outer", "type": "rect", "name": "Card Frame", "x": 80, "y": 80, "width": 1040, "height": 1040, "fill": "#ffffff", "stroke": "#cbd5e1", "strokeWidth": 4, "visible": True},
+            {"id": "cc_banner", "type": "rect", "name": "Header Banner", "x": 80, "y": 80, "width": 1040, "height": 260, "fill": "#2563eb", "visible": True},
+            {"id": "cc_avatar_bg", "type": "ellipse", "name": "Avatar Ring", "x": 390, "y": 170, "width": 420, "height": 420, "fill": "#e0f2fe", "stroke": "#ffffff", "strokeWidth": 14, "visible": True},
+            {"id": "cc_name", "type": "text", "name": "Character Name", "x": 260, "y": 640, "width": 680, "height": 84, "fill": "#0f172a", "text": "HERO CHARACTER", "fontSize": 64, "visible": True},
+            {"id": "cc_role", "type": "text", "name": "Role Subtitle", "x": 260, "y": 730, "width": 680, "height": 54, "fill": "#475569", "text": "Story Protagonist • Adventurer Class", "fontSize": 32, "visible": True},
+            {"id": "cc_stat1", "type": "rect", "name": "Stat Box 1", "x": 160, "y": 840, "width": 260, "height": 170, "fill": "#f1f5f9", "stroke": "#e2e8f0", "strokeWidth": 2, "visible": True},
+            {"id": "cc_stat2", "type": "rect", "name": "Stat Box 2", "x": 470, "y": 840, "width": 260, "height": 170, "fill": "#f1f5f9", "stroke": "#e2e8f0", "strokeWidth": 2, "visible": True},
+            {"id": "cc_stat3", "type": "rect", "name": "Stat Box 3", "x": 780, "y": 840, "width": 260, "height": 170, "fill": "#f1f5f9", "stroke": "#e2e8f0", "strokeWidth": 2, "visible": True},
+        ],
+    },
+    "insta_story": {
+        "version": 1,
+        "viewport": {"artboard": {"width": 1080, "height": 1920, "background": "#0f172a"}},
+        "nodes": [
+            {"id": "is_glow", "type": "ellipse", "name": "Top Glow", "x": -140, "y": -180, "width": 900, "height": 900, "fill": "#7c3aed", "opacity": 0.35, "visible": True},
+            {"id": "is_title", "type": "text", "name": "Story Headline", "x": 90, "y": 210, "width": 900, "height": 120, "fill": "#ffffff", "text": "NEW STORY LIVE!", "fontSize": 88, "visible": True},
+            {"id": "is_frame", "type": "rect", "name": "Visual Stage", "x": 90, "y": 420, "width": 900, "height": 1040, "fill": "#1e293b", "stroke": "#475569", "strokeWidth": 4, "visible": True},
+            {"id": "is_cta", "type": "rect", "name": "Swipe CTA", "x": 240, "y": 1600, "width": 600, "height": 110, "fill": "#10b981", "visible": True},
+            {"id": "is_cta_txt", "type": "text", "name": "CTA Text", "x": 355, "y": 1630, "width": 380, "height": 54, "fill": "#ffffff", "text": "WATCH NOW ▲", "fontSize": 42, "visible": True},
+        ],
+    },
+    "sci_infographic": {
+        "version": 1,
+        "viewport": {"artboard": {"width": 1920, "height": 1080, "background": "#ffffff"}},
+        "nodes": [
+            {"id": "si_hdr", "type": "rect", "name": "Header Band", "x": 0, "y": 0, "width": 1920, "height": 140, "fill": "#0f172a", "visible": True},
+            {"id": "si_title", "type": "text", "name": "Diagram Title", "x": 80, "y": 42, "width": 1200, "height": 68, "fill": "#ffffff", "text": "Process & Pathway Diagram", "fontSize": 52, "visible": True},
+            {"id": "si_step1", "type": "rect", "name": "Stage 1 Box", "x": 110, "y": 260, "width": 480, "height": 620, "fill": "#eff6ff", "stroke": "#3b82f6", "strokeWidth": 4, "visible": True},
+            {"id": "si_step2", "type": "rect", "name": "Stage 2 Box", "x": 720, "y": 260, "width": 480, "height": 620, "fill": "#ecfdf5", "stroke": "#10b981", "strokeWidth": 4, "visible": True},
+            {"id": "si_step3", "type": "rect", "name": "Stage 3 Box", "x": 1330, "y": 260, "width": 480, "height": 620, "fill": "#fefce8", "stroke": "#f59e0b", "strokeWidth": 4, "visible": True},
+            {"id": "si_lbl1", "type": "text", "name": "Stage 1 Title", "x": 150, "y": 300, "width": 400, "height": 54, "fill": "#1d4ed8", "text": "01. Input / Discovery", "fontSize": 36, "visible": True},
+            {"id": "si_lbl2", "type": "text", "name": "Stage 2 Title", "x": 760, "y": 300, "width": 400, "height": 54, "fill": "#047857", "text": "02. Processing", "fontSize": 36, "visible": True},
+            {"id": "si_lbl3", "type": "text", "name": "Stage 3 Title", "x": 1370, "y": 300, "width": 400, "height": 54, "fill": "#b45309", "text": "03. Publication Output", "fontSize": 36, "visible": True},
+        ],
+    },
+    "business_slide": {
+        "version": 1,
+        "viewport": {"artboard": {"width": 1920, "height": 1080, "background": "#0b1120"}},
+        "nodes": [
+            {"id": "bs_bar", "type": "rect", "name": "Left Accent", "x": 0, "y": 0, "width": 42, "height": 1080, "fill": "#3b82f6", "visible": True},
+            {"id": "bs_title", "type": "text", "name": "Deck Title", "x": 160, "y": 340, "width": 1400, "height": 120, "fill": "#ffffff", "text": "Unified Visual Creation Platform", "fontSize": 84, "visible": True},
+            {"id": "bs_sub", "type": "text", "name": "Deck Subtitle", "x": 160, "y": 485, "width": 1200, "height": 64, "fill": "#94a3b8", "text": "Product Roadmap, Design System & Creative Studios Overview", "fontSize": 38, "visible": True},
+            {"id": "bs_date", "type": "text", "name": "Footer Meta", "x": 160, "y": 920, "width": 700, "height": 48, "fill": "#64748b", "text": "vmaker Studio • 2026", "fontSize": 28, "visible": True},
+        ],
+    },
+}
+
+
+class PlatformTemplateDetailAPIView(APIView):
+    """GET /api/platform/templates/<template_id>/ — Returns starter template metadata + editable canvas_document."""
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
+    def get(self, request, template_id):
+        tpl = next((t for t in STARTER_TEMPLATES if t["id"] == template_id), None)
+        if not tpl:
+            return Response({"error": "Template not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {
+                **tpl,
+                "canvas_document": GRAPHIC_TEMPLATE_DOCS.get(template_id),
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class PlatformShellAPIView(APIView):

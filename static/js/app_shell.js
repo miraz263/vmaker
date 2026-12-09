@@ -850,19 +850,77 @@
       const grid = el("div", { class: "studio-grid" });
       (state.shell.templates || []).forEach(t => {
         const c = el("div", { class: "studio-card active" });
-        c.append(el("div", { style: "font-weight:700;" }, t.title), el("div", { class: "studio-desc" }, `${t.category} • ${t.dimensions}`), el("button", { class: "btn-primary", style: "width:fit-content;", onclick: () => openNewProjectModal(t.studio, t.id) }, "Use Template"));
+        const actBtn = t.studio === "graphic_design"
+          ? el("a", { href: `/canvas/?template=${encodeURIComponent(t.id)}`, class: "btn-primary", style: "width:fit-content; text-decoration:none;" }, "Open Template →")
+          : el("button", { class: "btn-primary", style: "width:fit-content;", onclick: () => openNewProjectModal(t.studio, t.id) }, "Use Template");
+        c.append(
+          el("div", { style: "font-size:20px;" }, t.icon || "📐"),
+          el("div", { style: "font-weight:700;" }, t.title),
+          el("div", { class: "studio-desc" }, `${t.category} • ${t.dimensions}`),
+          actBtn
+        );
         grid.appendChild(c);
       });
       root.appendChild(grid);
     } else if (state.activeView === "assets") {
       root.appendChild(el("h1", { class: "page-title", style: "margin-bottom:14px;" }, `Asset Library (${state.assets.length})`));
+
+      // Free Internet Character & Picture Quick Generator
+      const genCard = el("div", { class: "section-card", style: "margin-bottom:16px;" });
+      genCard.appendChild(el("div", { class: "section-head" })).appendChild(el("h2", null, "✨ Free Internet Character & Picture Generator"));
+      const genRow = el("div", { style: "display:flex; gap:8px; flex-wrap:wrap; align-items:center;" });
+      const modeSel = el("select", { class: "shell-select" });
+      modeSel.append(
+        el("option", { value: "char" }, "🧑 Free SVG Character (DiceBear)"),
+        el("option", { value: "ai" }, "🖼️ Free AI Picture (Pollinations)")
+      );
+      const styleSel = el("select", { class: "shell-select" });
+      [
+        ["adventurer", "Adventurer Cartoon"], ["big-smile", "Kids Big Smile"], ["avataaars", "Modern Avatar"],
+        ["bottts", "Cute Robot"], ["open-peeps", "Hand-Drawn"], ["cartoon_2d", "AI 2D Cartoon"], ["pixar_3d", "AI Pixar 3D"],
+      ].forEach(([v, lbl]) => styleSel.appendChild(el("option", { value: v }, lbl)));
+      const promptIn = el("input", { class: "shell-input", placeholder: "Character name or AI picture prompt...", style: "flex:1; min-width:220px;" });
+      const genBtn = el("button", { class: "btn-primary" }, "✨ Generate Free");
+      const genMsg = el("div", { style: "width:100%; font-size:12.5px; margin-top:4px; color:var(--muted);" });
+      genBtn.onclick = async () => {
+        const val = promptIn.value.trim() || "HeroCharacter";
+        genBtn.disabled = true;
+        genMsg.style.color = "var(--muted)";
+        genMsg.textContent = "Generating free asset from internet...";
+        try {
+          const isChar = modeSel.value === "char";
+          const endpoint = isChar ? "/api/assets/generate-character/" : "/api/assets/generate-picture/";
+          const body = isChar
+            ? { style: ["cartoon_2d", "pixar_3d"].includes(styleSel.value) ? "adventurer" : styleSel.value, seed: val }
+            : { prompt: val, style: ["cartoon_2d", "pixar_3d"].includes(styleSel.value) ? styleSel.value : "cartoon_2d", kind: "character" };
+          const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Generation failed");
+          genMsg.style.color = "#86efac";
+          genMsg.textContent = `✅ Saved "${data.name}" to your Asset Library!`;
+          promptIn.value = "";
+          await loadAllData();
+        } catch (err) {
+          genMsg.style.color = "#fca5a5";
+          genMsg.textContent = "Error: " + err.message;
+        } finally {
+          genBtn.disabled = false;
+        }
+      };
+      genRow.append(modeSel, styleSel, promptIn, genBtn, genMsg);
+      genCard.appendChild(genRow);
+      root.appendChild(genCard);
+
       if (!state.assets.length) {
-        root.appendChild(el("div", { class: "empty-box" }, "No uploaded 2D assets yet. Upload PNG, SVG, Lottie, or vectorize images inside 2D Studio."));
+        root.appendChild(el("div", { class: "empty-box" }, "No assets yet. Use the Free Generator above or upload inside 2D / Graphic Studio."));
       } else {
         const g = el("div", { class: "studio-grid" });
         state.assets.forEach(a => {
           const c = el("div", { class: "studio-card" });
-          c.append(el("div", { style: "font-weight:600;" }, a.name), el("span", { class: "pill" }, a.kind));
+          if (a.image_url) {
+            c.appendChild(el("img", { src: a.image_url, alt: a.name, style: "width:100%; height:110px; object-fit:contain; background:rgba(15,23,42,0.35); border-radius:6px;" }));
+          }
+          c.append(el("div", { style: "font-weight:600; font-size:13px;" }, a.name), el("span", { class: "pill" }, a.kind));
           g.appendChild(c);
         });
         root.appendChild(g);
