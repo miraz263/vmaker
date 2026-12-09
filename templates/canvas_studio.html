@@ -116,7 +116,7 @@
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     {% if studio_mode == "scientific" %}
       <strong style="font-size:14px;">🧬 Scientific Illustration Studio</strong>
-      <span class="vm-badge vm-badge--live">M22 Annotations</span>
+      <span class="vm-badge vm-badge--live">M23 Sci Templates</span>
       <a href="/canvas/" class="vm-btn vm-btn--sm" title="Switch to Graphic Design Studio">📐 Graphic</a>
     {% elif studio_mode == "diagram" %}
       <strong style="font-size:14px;">🔀 Diagram Studio</strong>
@@ -268,6 +268,21 @@
           <button type="button" id="btnAddStatBracket" class="vm-btn vm-btn--sm">+ Stat ***</button>
         </div>
         <div id="sciSymbolsBar" style="display:flex; gap:3px; flex-wrap:wrap;"></div>
+        <div class="insp-lbl" style="margin:4px 0 0 0;">📄 Journal Layouts &amp; Templates (M23)</div>
+        <div style="display:flex; gap:4px;">
+          <select id="selSciLayout" class="vm-input" style="height:28px; flex:1; font-size:11.5px;"></select>
+          <button type="button" id="btnApplySciLayout" class="vm-btn vm-btn--sm">Apply</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <select id="selSciTemplate" class="vm-input" style="height:28px; flex:1; font-size:11.5px;">
+            <option value="sci_signaling_pathway">🧪 Cell Signaling Pathway</option>
+            <option value="sci_crispr_editing">🧬 CRISPR-Cas9 Abstract</option>
+            <option value="sci_elisa_protocol">🧫 ELISA Assay Protocol</option>
+            <option value="sci_prisma_flow">📋 PRISMA Flowchart</option>
+            <option value="sci_nature_multipanel">📄 Nature 3-Panel Figure</option>
+          </select>
+          <button type="button" id="btnLoadSciTemplate" class="vm-btn vm-btn--sm">Load</button>
+        </div>
       </div>
 
       <div style="margin-top:6px; padding-top:8px; border-top:1px solid var(--vm-border); display:flex; flex-direction:column; gap:6px;">
@@ -701,6 +716,7 @@
 <script src="/static/js/organ_anatomy_engine.js"></script>
 <script src="/static/js/diagram_connector_engine.js"></script>
 <script src="/static/js/scientific_annotations.js"></script>
+<script src="/static/js/scientific_templates.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1478,6 +1494,36 @@
         };
         symBar.appendChild(b);
       });
+    }
+  }
+
+  // M23 Journal Figure Layouts & Scientific Templates
+  if (window.ScientificTemplatesEngine) {
+    const selLay = document.getElementById("selSciLayout");
+    const btnLay = document.getElementById("btnApplySciLayout");
+    const selTpl = document.getElementById("selSciTemplate");
+    const btnTpl = document.getElementById("btnLoadSciTemplate");
+    if (selLay) {
+      window.ScientificTemplatesEngine.JOURNAL_LAYOUTS.forEach(l => {
+        const opt = document.createElement("option");
+        opt.value = l.id;
+        opt.textContent = l.label;
+        selLay.appendChild(opt);
+      });
+    }
+    if (btnLay && selLay) {
+      btnLay.onclick = () => {
+        markAction(`Apply ${selLay.value}`);
+        window.ScientificTemplatesEngine.applyJournalLayout(scene, selLay.value);
+        document.getElementById("inWidth").value = engine.artboard.width;
+        document.getElementById("inHeight").value = engine.artboard.height;
+      };
+    }
+    if (btnTpl && selTpl) {
+      btnTpl.onclick = async () => {
+        markAction(`Load ${selTpl.value}`);
+        await loadTemplateById(selTpl.value);
+      };
     }
   }
 

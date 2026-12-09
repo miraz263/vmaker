@@ -850,8 +850,8 @@
       const grid = el("div", { class: "studio-grid" });
       (state.shell.templates || []).forEach(t => {
         const c = el("div", { class: "studio-card active" });
-        const actBtn = t.studio === "graphic_design"
-          ? el("a", { href: `/canvas/?template=${encodeURIComponent(t.id)}`, class: "btn-primary", style: "width:fit-content; text-decoration:none;" }, "Open Template →")
+        const actBtn = (t.studio === "graphic_design" || t.studio === "scientific_illustration")
+          ? el("a", { href: `${t.studio === "scientific_illustration" ? "/scientific/" : "/canvas/"}?template=${encodeURIComponent(t.id)}`, class: "btn-primary", style: "width:fit-content; text-decoration:none;" }, "Open Template →")
           : el("button", { class: "btn-primary", style: "width:fit-content;", onclick: () => openNewProjectModal(t.studio, t.id) }, "Use Template");
         c.append(
           el("div", { style: "font-size:20px;" }, t.icon || "📐"),

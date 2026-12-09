@@ -1549,3 +1549,39 @@ class ProductionSaaSSecurityTests(TestCase):
             "ScientificAnnotationsEngine",
         ):
             self.assertIn(sym, sa_js)
+
+    def test_m23_scientific_templates_and_figure_layouts(self):
+        from django.conf import settings
+
+        # 1. All 5 scientific templates are served via /api/platform/templates/<id>/
+        for tid in (
+            "sci_signaling_pathway",
+            "sci_crispr_editing",
+            "sci_elisa_protocol",
+            "sci_prisma_flow",
+            "sci_nature_multipanel",
+        ):
+            r = self.anon.get(f"/api/platform/templates/{tid}/")
+            self.assertEqual(r.status_code, 200)
+            data = r.json()
+            self.assertEqual(data["studio"], "scientific_illustration")
+            self.assertGreaterEqual(len(data["canvas_document"]["nodes"]), 5)
+
+        # 2. /scientific/ loads ScientificTemplatesEngine & layout/template selectors
+        html = self.anon.get("/scientific/").content.decode("utf-8")
+        for marker in ("scientific_templates.js", "selSciLayout", "btnApplySciLayout", "selSciTemplate", "btnLoadSciTemplate"):
+            self.assertIn(marker, html)
+
+        # 3. ScientificTemplatesEngine exports Nature/Cell/Elsevier multi-panel layouts & legend builder
+        st_js = (Path(settings.BASE_DIR) / "static" / "js" / "scientific_templates.js").read_text(encoding="utf-8")
+        for sym in (
+            "JOURNAL_LAYOUTS",
+            "nature_2panel_h",
+            "nature_3panel_asym",
+            "cell_4panel_grid",
+            "elsevier_6panel",
+            "applyJournalLayout",
+            "addFigureLegend",
+            "ScientificTemplatesEngine",
+        ):
+            self.assertIn(sym, st_js)
