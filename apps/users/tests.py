@@ -1296,3 +1296,44 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(res.json()["canvas_document"]["nodes"]), 2)
         self.assertEqual(res.json()["canvas_document"]["nodes"][1]["name"], "Card Copy")
+
+    def test_m16_import_and_export_engine(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads ImportExportEngine and all export/import modal controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in (
+            "import_export_engine.js",
+            "btnOpenExportModal",
+            "exportImportModal",
+            "expPngScale",
+            "expPngTransparent",
+            "btnDoExportPng",
+            "btnDoExportJpg",
+            "btnDoExportSvg",
+            "btnDoExportPdf",
+            "btnDoExportLottie",
+            "btnDoExportJson",
+            "btnDoImportJson",
+            "btnDoImportImg",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. ImportExportEngine JS exports PNG, JPEG, SVG, PDF 1.4, Lottie 5.10, Document JSON & Image import
+        ie_js = (Path(settings.BASE_DIR) / "static" / "js" / "import_export_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "renderOffscreenCanvas",
+            "exportPNG",
+            "exportJPEG",
+            "exportSVG",
+            "buildPdfFromJpegBytes",
+            "%PDF-1.4",
+            "exportPDF",
+            "exportLottieJSON",
+            "5.10.2",
+            "exportDocumentJSON",
+            "importDocumentJSON",
+            "importImageFile",
+            "ImportExportEngine",
+        ):
+            self.assertIn(sym, ie_js)

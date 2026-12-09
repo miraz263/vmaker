@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M15) — vmaker</title>
+<title>Graphic Design Studio (M07–M16) — vmaker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M15 Clipboard &amp; Dup</span>
+    <span class="vm-badge vm-badge--live">M16 Import &amp; Export</span>
     <button type="button" id="btnUndo" class="vm-btn vm-btn--sm" title="Undo (Ctrl+Z)" disabled>↶</button>
     <button type="button" id="btnRedo" class="vm-btn vm-btn--sm" title="Redo (Ctrl+Y)" disabled>↷</button>
   </div>
@@ -141,10 +141,13 @@
     <button type="button" id="btnOpenMediaModal" class="vm-btn vm-btn--sm vm-btn--primary" title="Generate Free Characters & Pictures from Internet">✨ Free Generator</button>
     <button type="button" id="btnImportSvg" class="vm-btn vm-btn--sm" title="Import SVG into editable layers">📥 SVG</button>
     <button type="button" id="btnVectorizePng" class="vm-btn vm-btn--sm" title="Convert PNG/JPG to Vector SVG via vtracer">✨ Vectorize</button>
-    <button type="button" id="btnExportSvg" class="vm-btn vm-btn--sm" title="Export entire artboard as SVG">📤 Export SVG</button>
+    <button type="button" id="btnExportSvg" class="vm-btn vm-btn--sm" title="Quick Export SVG">📤 SVG</button>
+    <button type="button" id="btnOpenExportModal" class="vm-btn vm-btn--sm" title="Export PNG, JPG, SVG, PDF, Lottie, JSON or Import Files">📦 Export / Import</button>
     <button type="button" id="btnSaveDoc" class="vm-btn vm-btn--sm vm-btn--primary">💾 Save</button>
     <input type="file" id="fileImportSvg" accept=".svg,image/svg+xml" style="display:none;">
     <input type="file" id="fileVectorizePng" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" style="display:none;">
+    <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;">
+    <input type="file" id="fileImportImg" accept=".png,.jpg,.jpeg,.webp,.svg,image/*" style="display:none;">
     <button type="button" id="btnTheme" class="vm-btn vm-btn--sm" title="Toggle Dark/Light Theme">🌓</button>
   </div>
 </header>
@@ -418,6 +421,54 @@
   <span id="statusMeta">DPR: 1x • Frame: 0ms</span>
 </footer>
 
+<!-- M16 Export & Import Modal -->
+<div id="exportImportModal" class="cs-modal-backdrop" role="dialog" aria-modal="true" aria-label="Import and Export Engine">
+  <div class="cs-modal" style="max-width:580px;">
+    <div class="cs-modal-head">
+      <strong style="font-size:15px;">📦 Import &amp; Export Engine (M16)</strong>
+      <button type="button" id="btnCloseExportModal" class="vm-btn vm-btn--sm">✕ Close</button>
+    </div>
+    <div class="cs-modal-body">
+      <div id="exportModalStatus" style="font-size:12.5px; min-height:18px; color:var(--vm-muted);"></div>
+
+      <div class="insp-section">
+        <div class="insp-title">Export Options</div>
+        <div class="insp-row">
+          <div>
+            <label class="insp-lbl" for="expPngScale">Raster Resolution Scale</label>
+            <select id="expPngScale" class="vm-input" style="height:32px; font-size:12px;">
+              <option value="1">1× (Standard Web)</option>
+              <option value="2" selected>2× (Retina HD)</option>
+              <option value="3">3× (Print High-DPI)</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer; height:32px;">
+              <input id="expPngTransparent" type="checkbox"> Transparent PNG
+            </label>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:6px;">
+          <button type="button" id="btnDoExportPng" class="vm-btn vm-btn--primary">🖼️ PNG</button>
+          <button type="button" id="btnDoExportJpg" class="vm-btn">📷 JPEG</button>
+          <button type="button" id="btnDoExportSvg" class="vm-btn">📐 Vector SVG</button>
+          <button type="button" id="btnDoExportPdf" class="vm-btn">📄 Print PDF</button>
+          <button type="button" id="btnDoExportLottie" class="vm-btn">🎞️ Lottie JSON</button>
+          <button type="button" id="btnDoExportJson" class="vm-btn">💾 .vmaker.json</button>
+        </div>
+      </div>
+
+      <div class="insp-section" style="border-bottom:none;">
+        <div class="insp-title">Import Files onto Canvas</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnDoImportImg" class="vm-btn">🖼️ Import Image (PNG/JPG/SVG)</button>
+          <button type="button" id="btnDoImportJson" class="vm-btn">📂 Load .vmaker.json Document</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Free Internet Character, Picture Generator & Templates Modal -->
 <div id="mediaStudioModal" class="cs-modal-backdrop" role="dialog" aria-modal="true" aria-label="Free Templates and Internet Media Generator">
   <div class="cs-modal">
@@ -526,6 +577,7 @@
 <script src="/static/js/transform_alignment_engine.js"></script>
 <script src="/static/js/history_engine.js"></script>
 <script src="/static/js/clipboard_engine.js"></script>
+<script src="/static/js/import_export_engine.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1086,6 +1138,75 @@
     document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem("vmaker_theme", next);
     engine.requestRender();
+  };
+
+  // M16 Import & Export Modal
+  const expModal = document.getElementById("exportImportModal");
+  const expStatus = document.getElementById("exportModalStatus");
+  function setExpStatus(msg, isErr = false) {
+    expStatus.style.color = isErr ? "#f87171" : "var(--vm-success)";
+    expStatus.textContent = msg;
+  }
+  document.getElementById("btnOpenExportModal").onclick = () => { expModal.classList.add("open"); setExpStatus(""); };
+  document.getElementById("btnCloseExportModal").onclick = () => expModal.classList.remove("open");
+  expModal.onclick = (e) => { if (e.target === expModal) expModal.classList.remove("open"); };
+
+  document.getElementById("btnDoExportPng").onclick = async () => {
+    const scale = Number(document.getElementById("expPngScale").value) || 2;
+    const transparent = document.getElementById("expPngTransparent").checked;
+    await window.ImportExportEngine.exportPNG(scene, { scale, transparent });
+    setExpStatus(`✅ Exported ${scale}x PNG${transparent ? " (transparent)" : ""}.`);
+  };
+  document.getElementById("btnDoExportJpg").onclick = async () => {
+    const scale = Number(document.getElementById("expPngScale").value) || 2;
+    await window.ImportExportEngine.exportJPEG(scene, { scale });
+    setExpStatus(`✅ Exported ${scale}x JPEG.`);
+  };
+  document.getElementById("btnDoExportSvg").onclick = () => {
+    window.ImportExportEngine.exportSVG(scene);
+    setExpStatus("✅ Exported Vector SVG.");
+  };
+  document.getElementById("btnDoExportPdf").onclick = async () => {
+    const scale = Number(document.getElementById("expPngScale").value) || 2;
+    await window.ImportExportEngine.exportPDF(scene, { scale });
+    setExpStatus("✅ Exported Print-Ready PDF.");
+  };
+  document.getElementById("btnDoExportLottie").onclick = () => {
+    window.ImportExportEngine.exportLottieJSON(scene);
+    setExpStatus("✅ Exported Lottie 5.10 JSON.");
+  };
+  document.getElementById("btnDoExportJson").onclick = () => {
+    window.ImportExportEngine.exportDocumentJSON(scene);
+    setExpStatus("✅ Exported lossless .vmaker.json project file.");
+  };
+  document.getElementById("btnDoImportJson").onclick = () => document.getElementById("fileImportJson").click();
+  document.getElementById("fileImportJson").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      markAction("Import Document JSON");
+      const count = window.ImportExportEngine.importDocumentJSON(txt, scene);
+      setExpStatus(`✅ Loaded document (${count} layer(s)).`);
+      expModal.classList.remove("open");
+    } catch (err) {
+      setExpStatus("Import JSON error: " + err.message, true);
+    }
+    e.target.value = "";
+  };
+  document.getElementById("btnDoImportImg").onclick = () => document.getElementById("fileImportImg").click();
+  document.getElementById("fileImportImg").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      markAction("Import Image");
+      await window.ImportExportEngine.importImageFile(file, scene);
+      setExpStatus(`✅ Imported "${file.name}" onto canvas.`);
+      expModal.classList.remove("open");
+    } catch (err) {
+      setExpStatus("Import image error: " + err.message, true);
+    }
+    e.target.value = "";
   };
 
   // Free Internet Character / Picture Generator & Templates Modal Logic
