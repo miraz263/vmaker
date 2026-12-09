@@ -374,3 +374,35 @@ class ProductionSaaSSecurityTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         biomes = [s["biome"] for s in resp.json()["scenes"]]
         self.assertEqual(biomes, ["market", "city", "beach"])
+
+    def test_m02_application_shell_and_studio_registry(self):
+        # 1. Unified App Shell page loads
+        page = self.anon.get("/app/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("shellSidebar", page.content.decode("utf-8"))
+
+        # 2. Guest shell API hides admin console and distinguishes active vs planned studios
+        guest_res = self.anon.get("/api/platform/shell/")
+        self.assertEqual(guest_res.status_code, 200)
+        gdata = guest_res.json()
+        self.assertFalse(gdata["user"]["authenticated"])
+        studio_ids = [s["id"] for s in gdata["studios"]]
+        self.assertIn("animation_2d", studio_ids)
+        self.assertNotIn("admin_panel", studio_ids)
+        planned = [s for s in gdata["studios"] if s["status"] == "planned"]
+        self.assertTrue(all(s["url"] is None for s in planned))
+
+        # 3. Authenticated user with workspace + staff admin gets workspaces & admin_panel
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "shell_admin", "email": "sa@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        self.client_a.post("/api/workspaces/", {"name": "Core Studio Team"}, content_type="application/json")
+        User.objects.filter(username="shell_admin").update(is_staff=True)
+        auth_res = self.client_a.get("/api/platform/shell/")
+        self.assertEqual(auth_res.status_code, 200)
+        adata = auth_res.json()
+        self.assertTrue(adata["user"]["authenticated"])
+        self.assertEqual(len(adata["workspaces"]), 1)
+        self.assertIn("admin_panel", [s["id"] for s in adata["studios"]])

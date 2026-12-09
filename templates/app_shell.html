@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vmaker — Unified Platform Shell</title>
+<link rel="stylesheet" href="/static/css/app_shell.css">
+</head>
+<body class="vmaker-shell-body">
+
+<header class="shell-topbar">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <button type="button" id="shellSidebarToggle" class="shell-toggle-btn" aria-label="Toggle Studio Rail">☰</button>
+    <a href="/" class="shell-brand">🎬 vmaker <span class="shell-badge">PLATFORM SHELL</span></a>
+  </div>
+  <div class="shell-top-controls">
+    <select id="shellWorkspaceSelect" class="shell-select" aria-label="Active Workspace">
+      <option value="personal">🏠 Personal Workspace</option>
+    </select>
+    <span id="shellUserPill" class="shell-user-pill">⏳ Loading...</span>
+    <a href="/create/" style="background:#f59e0b; color:#0f172a; text-decoration:none; padding:6px 14px; border-radius:8px; font-size:12.5px; font-weight:800;">+ নতুন ভিডিও</a>
+  </div>
+</header>
+
+<div class="shell-layout">
+  <aside id="shellSidebar" class="shell-sidebar" aria-label="Studio Navigation">
+    <div class="shell-state-box" style="padding:20px; font-size:12px;">⏳ Loading studios...</div>
+  </aside>
+  <main id="shellMainContent" class="shell-main">
+    <div class="shell-state-box">⏳ ইউনিফায়েড স্টুডিও শেল লোড হচ্ছে...</div>
+  </main>
+</div>
+
+<script src="/static/js/app_shell.js" defer></script>
+</body>
+</html>

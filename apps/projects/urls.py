@@ -1,4 +1,5 @@
 from django.urls import path
+from .shell import PlatformShellAPIView
 from .views import (
     StudioStoryToScenesAPIView,
     StudioAIScriptAPIView,
@@ -9,6 +10,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("api/platform/shell/", PlatformShellAPIView.as_view(), name="platform-shell"),
     path("api/studio/story-to-scenes/", StudioStoryToScenesAPIView.as_view(), name="studio-story-to-scenes"),
     path("api/studio/ai-script/", StudioAIScriptAPIView.as_view(), name="studio-ai-script"),
     path("api/studio/projects/", StudioProjectListSaveAPIView.as_view(), name="studio-projects-list-save"),
