@@ -83,7 +83,7 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M08 Layers</span>
+    <span class="vm-badge vm-badge--live">M09 Vector</span>
   </div>
   <div class="cs-group">
     <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
@@ -102,7 +102,12 @@
     <button type="button" id="btnToggleGrid" class="vm-btn vm-btn--sm vm-btn--primary">Grid</button>
     <button type="button" id="btnToggleSnap" class="vm-btn vm-btn--sm vm-btn--primary">Snap</button>
     <button type="button" id="btnToggleRulers" class="vm-btn vm-btn--sm vm-btn--primary">Rulers</button>
+    <button type="button" id="btnImportSvg" class="vm-btn vm-btn--sm" title="Import SVG into editable layers">📥 SVG</button>
+    <button type="button" id="btnVectorizePng" class="vm-btn vm-btn--sm" title="Convert PNG/JPG to Vector SVG via vtracer">✨ Vectorize</button>
+    <button type="button" id="btnExportSvg" class="vm-btn vm-btn--sm" title="Export entire artboard as SVG">📤 Export SVG</button>
     <button type="button" id="btnSaveDoc" class="vm-btn vm-btn--sm vm-btn--primary">💾 Save</button>
+    <input type="file" id="fileImportSvg" accept=".svg,image/svg+xml" style="display:none;">
+    <input type="file" id="fileVectorizePng" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" style="display:none;">
     <button type="button" id="btnTheme" class="vm-btn vm-btn--sm" title="Toggle Dark/Light Theme">🌓</button>
   </div>
 </header>
@@ -125,6 +130,7 @@
       <button type="button" id="btnAddRect" class="vm-btn vm-btn--sm">+ Rect</button>
       <button type="button" id="btnAddEllipse" class="vm-btn vm-btn--sm">+ Ellipse</button>
       <button type="button" id="btnAddText" class="vm-btn vm-btn--sm">+ Text</button>
+      <button type="button" id="btnAddPath" class="vm-btn vm-btn--sm">+ Path</button>
       <button type="button" id="btnGroup" class="vm-btn vm-btn--sm" title="Group Selected (Ctrl+G)">Group</button>
       <button type="button" id="btnUngroup" class="vm-btn vm-btn--sm" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
     </div>
@@ -165,6 +171,16 @@
         <label class="insp-lbl" for="objText">Text Content</label>
         <input id="objText" type="text" class="vm-input" style="height:30px;">
       </div>
+      <div id="objPathWrap" style="display:none; flex-direction:column; gap:6px;">
+        <div class="insp-row">
+          <div><label class="insp-lbl" for="objStroke">Stroke</label><input id="objStroke" type="color" class="vm-input" style="height:30px; padding:2px;" value="#3b82f6"></div>
+          <div><label class="insp-lbl" for="objStrokeW">Stroke Width</label><input id="objStrokeW" type="number" class="vm-input" style="height:30px;" min="0" max="40" value="4"></div>
+        </div>
+        <div>
+          <label class="insp-lbl" for="objPathData">SVG Path (d)</label>
+          <textarea id="objPathData" class="vm-input" style="height:64px; padding:6px; font-family:var(--vm-font-mono); font-size:11px;"></textarea>
+        </div>
+      </div>
     </div>
 
     <div class="insp-section">
@@ -198,6 +214,7 @@
 </footer>
 
 <script src="/static/js/canvas_viewport_engine.js"></script>
+<script src="/static/js/vector_graphics_engine.js"></script>
 <script src="/static/js/scene_graph_engine.js"></script>
 <script>
 (function () {
@@ -256,7 +273,7 @@
         scene.select(n.id, e.shiftKey);
       };
 
-      const icon = n.type === "group" ? "🗂️" : (n.type === "ellipse" ? "⚪" : (n.type === "text" ? "🔤" : "▭"));
+      const icon = n.type === "group" ? "🗂️" : (n.type === "ellipse" ? "⚪" : (n.type === "text" ? "🔤" : (n.type === "path" ? "〰️" : "▭")));
       const nameSpan = document.createElement("span");
       nameSpan.className = "layer-name";
       nameSpan.textContent = `${icon} ${n.name}`;
@@ -314,6 +331,13 @@
     const tWrap = document.getElementById("objTextWrap");
     tWrap.style.display = n.type === "text" ? "block" : "none";
     if (n.type === "text") document.getElementById("objText").value = n.text || "";
+    const pWrap = document.getElementById("objPathWrap");
+    pWrap.style.display = n.type === "path" ? "flex" : "none";
+    if (n.type === "path") {
+      document.getElementById("objStroke").value = (n.stroke && n.stroke.startsWith("#")) ? n.stroke : "#3b82f6";
+      document.getElementById("objStrokeW").value = n.strokeWidth || 0;
+      document.getElementById("objPathData").value = n.pathData || "";
+    }
   }
 
   const bindProp = (id, fn) => {
@@ -330,12 +354,72 @@
   bindProp("objFill", v => ({ fill: v }));
   bindProp("objOpacity", v => ({ opacity: Math.max(0, Math.min(1, (Number(v) || 0) / 100)) }));
   bindProp("objText", v => ({ text: v }));
+  bindProp("objStroke", v => ({ stroke: v }));
+  bindProp("objStrokeW", v => ({ strokeWidth: Math.max(0, Number(v) || 0) }));
+  bindProp("objPathData", v => ({ pathData: v }));
 
   document.getElementById("btnAddRect").onclick = () => scene.addNode({ type: "rect" });
   document.getElementById("btnAddEllipse").onclick = () => scene.addNode({ type: "ellipse" });
   document.getElementById("btnAddText").onclick = () => scene.addNode({ type: "text" });
+  document.getElementById("btnAddPath").onclick = () => scene.addNode({ type: "path" });
   document.getElementById("btnGroup").onclick = () => scene.groupSelected();
   document.getElementById("btnUngroup").onclick = () => scene.ungroupSelected();
+
+  // M09 SVG Export, Import & PNG->SVG Vectorizer
+  document.getElementById("btnExportSvg").onclick = () => {
+    const svg = window.VectorGraphicsEngine.exportDocumentToSVG(scene);
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "vmaker_design.svg";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    document.getElementById("saveStatus").textContent = "✅ Exported SVG file.";
+  };
+
+  document.getElementById("btnImportSvg").onclick = () => document.getElementById("fileImportSvg").click();
+  document.getElementById("fileImportSvg").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    const st = document.getElementById("saveStatus");
+    try {
+      const added = window.VectorGraphicsEngine.importSVGString(text, scene);
+      st.style.color = "var(--vm-success)";
+      st.textContent = `✅ Imported ${added.length} SVG vector layer(s).`;
+    } catch (err) {
+      st.style.color = "#f87171";
+      st.textContent = "SVG import failed: " + err.message;
+    }
+    e.target.value = "";
+  };
+
+  document.getElementById("btnVectorizePng").onclick = () => document.getElementById("fileVectorizePng").click();
+  document.getElementById("fileVectorizePng").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const st = document.getElementById("saveStatus");
+    st.style.color = "var(--vm-muted)";
+    st.textContent = "Vectorizing image via vtracer...";
+    const fd = new FormData();
+    fd.append("name", file.name.replace(/\.[^.]+$/, ""));
+    fd.append("kind", "prop");
+    fd.append("image", file);
+    try {
+      const res = await fetch("/api/assets/vectorize/", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Vectorization failed");
+      const svgRes = await fetch(data.image_url);
+      const svgText = await svgRes.text();
+      const added = window.VectorGraphicsEngine.importSVGString(svgText, scene);
+      st.style.color = "var(--vm-success)";
+      st.textContent = `✅ Vectorized & imported ${added.length} vector path(s).`;
+    } catch (err) {
+      st.style.color = "#f87171";
+      st.textContent = "Vectorize error: " + err.message;
+    }
+    e.target.value = "";
+  };
 
   // Save & Load Document
   document.getElementById("btnSaveDoc").onclick = async () => {

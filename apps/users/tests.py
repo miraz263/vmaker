@@ -802,3 +802,54 @@ class ProductionSaaSSecurityTests(TestCase):
         # Reloading project returns persisted canvas_document inside settings
         reloaded = self.client_a.get(f"/api/studio/projects/{pid}/").json()
         self.assertEqual(reloaded["settings"]["canvas_document"]["nodes"][0]["name"], "Header Group")
+
+    def test_m09_vector_graphics_engine_and_svg_pipeline(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads VectorGraphicsEngine & M09 vector controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in ("vector_graphics_engine.js", "btnAddPath", "btnExportSvg", "btnImportSvg", "btnVectorizePng", "objPathData"):
+            self.assertIn(marker, html)
+
+        # 2. VectorGraphicsEngine JS exports path parser, Bezier generator, Path2D renderer, SVG export & import
+        vg_js = (Path(settings.BASE_DIR) / "static" / "js" / "vector_graphics_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "anchorsToPathData",
+            "parsePathData",
+            "renderPathNode",
+            "exportDocumentToSVG",
+            "importSVGString",
+            "VectorGraphicsEngine",
+        ):
+            self.assertIn(sym, vg_js)
+
+        # 3. Persisting M09 vector path node (pathData + Bezier anchors) via PATCH /api/studio/projects/<id>/
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m09_vector", "email": "m09@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        p = self.client_a.post("/api/studio/projects/", {"title": "M09 Vector Art", "scenes": []}, content_type="application/json")
+        pid = p.json()["id"]
+        vdoc = {
+            "version": 1,
+            "nodes": [
+                {
+                    "id": "path_1",
+                    "type": "path",
+                    "name": "Wave Curve",
+                    "x": 120,
+                    "y": 140,
+                    "width": 320,
+                    "height": 180,
+                    "pathData": "M 10 140 C 90 10, 110 20, 160 90 C 210 160, 250 170, 310 40",
+                    "stroke": "#3b82f6",
+                    "strokeWidth": 4,
+                    "visible": True,
+                }
+            ],
+        }
+        res = self.client_a.patch(f"/api/studio/projects/{pid}/", {"canvas_document": vdoc}, content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["canvas_document"]["nodes"][0]["type"], "path")
+        self.assertIn("C 90 10", res.json()["canvas_document"]["nodes"][0]["pathData"])

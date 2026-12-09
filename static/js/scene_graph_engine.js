@@ -36,6 +36,20 @@
         rect: { name: "Rectangle", width: 260, height: 160, fill: "#3b82f6", stroke: "#1d4ed8", strokeWidth: 2 },
         ellipse: { name: "Ellipse", width: 200, height: 200, fill: "#10b981", stroke: "#047857", strokeWidth: 2 },
         text: { name: "Text Layer", width: 320, height: 64, fill: "#0f172a", stroke: "transparent", strokeWidth: 0, text: "vmaker Graphic Layer", fontSize: 32 },
+        path: {
+          name: "Bezier Path",
+          width: 320,
+          height: 180,
+          fill: "transparent",
+          stroke: "#3b82f6",
+          strokeWidth: 4,
+          anchors: [
+            { x: 10, y: 140, cx2: 90, cy2: 10 },
+            { x: 160, y: 90, cx1: 110, cy1: 20, cx2: 210, cy2: 160 },
+            { x: 310, y: 40, cx1: 250, cy1: 170 },
+          ],
+          closed: false,
+        },
         group: { name: "Group", width: 100, height: 100, fill: "transparent", stroke: "transparent", strokeWidth: 0, children: [] },
       }[type] || {};
 
@@ -60,6 +74,9 @@
         strokeWidth: spec.strokeWidth !== undefined ? Number(spec.strokeWidth) : (defaults.strokeWidth || 0),
         text: spec.text !== undefined ? spec.text : (defaults.text || ""),
         fontSize: spec.fontSize !== undefined ? Number(spec.fontSize) : (defaults.fontSize || 28),
+        pathData: spec.pathData !== undefined ? String(spec.pathData) : (defaults.anchors && global.VectorGraphicsEngine ? global.VectorGraphicsEngine.anchorsToPathData(defaults.anchors, Boolean(defaults.closed)) : ""),
+        anchors: Array.isArray(spec.anchors) ? spec.anchors : (defaults.anchors ? JSON.parse(JSON.stringify(defaults.anchors)) : undefined),
+        closed: spec.closed !== undefined ? Boolean(spec.closed) : Boolean(defaults.closed),
         children: type === "group" ? (Array.isArray(spec.children) ? spec.children : []) : undefined,
       };
       this.nodes.push(node);
@@ -103,7 +120,7 @@
     updateNode(id, patch) {
       const node = this.findNodeById(id);
       if (!node) return null;
-      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize"];
+      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize", "pathData", "anchors", "closed"];
       allowed.forEach(k => {
         if (patch[k] !== undefined) node[k] = patch[k];
       });
@@ -312,6 +329,8 @@
         ctx.font = `600 ${n.fontSize || 28}px "Inter", "Noto Sans Bengali", sans-serif`;
         ctx.textBaseline = "top";
         ctx.fillText(n.text || "", 4, 8, n.width - 8);
+      } else if (n.type === "path" && global.VectorGraphicsEngine) {
+        global.VectorGraphicsEngine.renderPathNode(ctx, n, this.selectedIds.has(n.id), this.viewport.zoom);
       }
 
       ctx.restore();
