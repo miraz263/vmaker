@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Graphic Design Studio (M07–M10) — vmaker</title>
+<title>Graphic Design Studio (M07–M11) — vmaker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/design_tokens.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--vm-font-sans); }
@@ -112,7 +115,7 @@
   <div class="cs-group">
     <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
     <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
-    <span class="vm-badge vm-badge--live">M10 Shapes &amp; Draw</span>
+    <span class="vm-badge vm-badge--live">M11 Typography</span>
   </div>
   <div class="cs-group">
     <select id="presetSelect" class="vm-input" style="height:30px; width:175px; font-size:12px;" aria-label="Artboard Preset">
@@ -157,6 +160,7 @@
     <button type="button" class="tool-btn" data-tool="star" title="Star Tool (S)">★</button>
     <button type="button" class="tool-btn" data-tool="pen" title="Cubic Bezier Pen Tool (P)">✒️</button>
     <button type="button" class="tool-btn" data-tool="pencil" title="Freehand Pencil Tool (B)">✏️</button>
+    <button type="button" class="tool-btn" data-tool="text" title="Text / Typography Tool (T)">T</button>
   </aside>
 
   <!-- M08 Layers & Groups Panel -->
@@ -169,6 +173,7 @@
       <button type="button" id="btnAddRect" class="vm-btn vm-btn--sm">+ Rect</button>
       <button type="button" id="btnAddEllipse" class="vm-btn vm-btn--sm">+ Ellipse</button>
       <button type="button" id="btnAddText" class="vm-btn vm-btn--sm">+ Text</button>
+      <button type="button" id="btnAddBanglaText" class="vm-btn vm-btn--sm">+ বাংলা</button>
       <button type="button" id="btnAddPath" class="vm-btn vm-btn--sm">+ Path</button>
       <button type="button" id="btnGroup" class="vm-btn vm-btn--sm" title="Group Selected (Ctrl+G)">Group</button>
       <button type="button" id="btnUngroup" class="vm-btn vm-btn--sm" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
@@ -206,9 +211,47 @@
         <div><label class="insp-lbl" for="objFill">Fill</label><input id="objFill" type="color" class="vm-input" style="height:30px; padding:2px;"></div>
         <div><label class="insp-lbl" for="objOpacity">Opacity (%)</label><input id="objOpacity" type="number" class="vm-input" style="height:30px;" min="0" max="100"></div>
       </div>
-      <div id="objTextWrap" style="display:none;">
-        <label class="insp-lbl" for="objText">Text Content</label>
-        <input id="objText" type="text" class="vm-input" style="height:30px;">
+      <div id="objTextWrap" style="display:none; flex-direction:column; gap:8px;">
+        <div>
+          <label class="insp-lbl" for="objText">Text Content (Bangla / Latin, Multi-line)</label>
+          <textarea id="objText" class="vm-input" style="height:64px; padding:6px; font-size:12.5px;"></textarea>
+        </div>
+        <div>
+          <label class="insp-lbl" for="objFontFamily">Font Family</label>
+          <div style="display:flex; gap:5px;">
+            <select id="objFontFamily" class="vm-input" style="height:30px; flex:1; font-size:12px;"></select>
+            <button type="button" id="btnUploadFont" class="vm-btn vm-btn--sm" title="Upload Custom Font (.ttf, .otf, .woff2)">+ Font</button>
+            <input type="file" id="fileUploadFont" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
+          </div>
+        </div>
+        <div class="insp-row">
+          <div><label class="insp-lbl" for="objFontSize">Size (px)</label><input id="objFontSize" type="number" class="vm-input" style="height:30px;" min="8" max="240" value="36"></div>
+          <div>
+            <label class="insp-lbl" for="objFontWeight">Weight</label>
+            <select id="objFontWeight" class="vm-input" style="height:30px; font-size:12px;">
+              <option value="400">Regular (400)</option>
+              <option value="600">SemiBold (600)</option>
+              <option value="700">Bold (700)</option>
+              <option value="800">ExtraBold (800)</option>
+            </select>
+          </div>
+        </div>
+        <div class="insp-row">
+          <div><label class="insp-lbl" for="objLineHeight">Line Height</label><input id="objLineHeight" type="number" class="vm-input" style="height:30px;" min="0.8" max="3" step="0.05" value="1.25"></div>
+          <div><label class="insp-lbl" for="objLetterSpacing">Letter Space</label><input id="objLetterSpacing" type="number" class="vm-input" style="height:30px;" min="-4" max="24" step="0.5" value="0"></div>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" id="btnAlignLeft" class="vm-btn vm-btn--sm" title="Align Left">⫷</button>
+          <button type="button" id="btnAlignCenter" class="vm-btn vm-btn--sm" title="Align Center">☰</button>
+          <button type="button" id="btnAlignRight" class="vm-btn vm-btn--sm" title="Align Right">⫸</button>
+          <button type="button" id="btnTextItalic" class="vm-btn vm-btn--sm" title="Toggle Italic"><em>I</em></button>
+          <button type="button" id="btnTextUnderline" class="vm-btn vm-btn--sm" title="Toggle Underline"><u>U</u></button>
+          <button type="button" id="btnTextShadow" class="vm-btn vm-btn--sm" title="Toggle Drop Shadow">☁ Shadow</button>
+        </div>
+        <div class="insp-row">
+          <div><label class="insp-lbl" for="objTextStroke">Outline Color</label><input id="objTextStroke" type="color" class="vm-input" style="height:30px; padding:2px;" value="#0f172a"></div>
+          <div><label class="insp-lbl" for="objTextStrokeW">Outline (px)</label><input id="objTextStrokeW" type="number" class="vm-input" style="height:30px;" min="0" max="24" value="0"></div>
+        </div>
       </div>
       <div id="objPathWrap" style="display:none; flex-direction:column; gap:6px;">
         <div class="insp-row">
@@ -378,6 +421,7 @@
 </div>
 
 <script src="/static/js/canvas_viewport_engine.js"></script>
+<script src="/static/js/typography_engine.js"></script>
 <script src="/static/js/vector_graphics_engine.js"></script>
 <script src="/static/js/scene_graph_engine.js"></script>
 <script src="/static/js/shape_drawing_tools.js"></script>
@@ -503,8 +547,23 @@
     document.getElementById("objFill").value = (n.fill && n.fill.startsWith("#")) ? n.fill : "#3b82f6";
     document.getElementById("objOpacity").value = Math.round((n.opacity !== undefined ? n.opacity : 1) * 100);
     const tWrap = document.getElementById("objTextWrap");
-    tWrap.style.display = n.type === "text" ? "block" : "none";
-    if (n.type === "text") document.getElementById("objText").value = n.text || "";
+    tWrap.style.display = n.type === "text" ? "flex" : "none";
+    if (n.type === "text") {
+      document.getElementById("objText").value = n.text || "";
+      document.getElementById("objFontFamily").value = n.fontFamily || "Inter";
+      document.getElementById("objFontSize").value = n.fontSize || 36;
+      document.getElementById("objFontWeight").value = String(n.fontWeight || 600);
+      document.getElementById("objLineHeight").value = n.lineHeight || 1.25;
+      document.getElementById("objLetterSpacing").value = n.letterSpacing || 0;
+      document.getElementById("objTextStroke").value = (n.textStroke && n.textStroke.startsWith("#")) ? n.textStroke : "#0f172a";
+      document.getElementById("objTextStrokeW").value = n.textStrokeWidth || 0;
+      document.getElementById("btnAlignLeft").classList.toggle("vm-btn--primary", (n.textAlign || "left") === "left");
+      document.getElementById("btnAlignCenter").classList.toggle("vm-btn--primary", n.textAlign === "center");
+      document.getElementById("btnAlignRight").classList.toggle("vm-btn--primary", n.textAlign === "right");
+      document.getElementById("btnTextItalic").classList.toggle("vm-btn--primary", n.fontStyle === "italic");
+      document.getElementById("btnTextUnderline").classList.toggle("vm-btn--primary", n.textDecoration === "underline");
+      document.getElementById("btnTextShadow").classList.toggle("vm-btn--primary", (n.shadowBlur || 0) > 0);
+    }
     const pWrap = document.getElementById("objPathWrap");
     pWrap.style.display = n.type === "path" ? "flex" : "none";
     if (n.type === "path") {
@@ -528,13 +587,64 @@
   bindProp("objFill", v => ({ fill: v }));
   bindProp("objOpacity", v => ({ opacity: Math.max(0, Math.min(1, (Number(v) || 0) / 100)) }));
   bindProp("objText", v => ({ text: v }));
+  bindProp("objFontFamily", v => { window.TypographyEngine.loadGoogleFont(v); return { fontFamily: v }; });
+  bindProp("objFontSize", v => ({ fontSize: Math.max(8, Math.min(240, Number(v) || 28)) }));
+  bindProp("objFontWeight", v => ({ fontWeight: Number(v) || 600 }));
+  bindProp("objLineHeight", v => ({ lineHeight: Math.max(0.8, Math.min(3, Number(v) || 1.25)) }));
+  bindProp("objLetterSpacing", v => ({ letterSpacing: Number(v) || 0 }));
+  bindProp("objTextStroke", v => ({ textStroke: v }));
+  bindProp("objTextStrokeW", v => ({ textStrokeWidth: Math.max(0, Number(v) || 0) }));
   bindProp("objStroke", v => ({ stroke: v }));
   bindProp("objStrokeW", v => ({ strokeWidth: Math.max(0, Number(v) || 0) }));
   bindProp("objPathData", v => ({ pathData: v }));
 
+  function populateFontSelect() {
+    const sel = document.getElementById("objFontFamily");
+    const curr = sel.value;
+    sel.textContent = "";
+    window.TypographyEngine.getAvailableFonts().forEach(f => {
+      const opt = document.createElement("option");
+      opt.value = f.family;
+      opt.textContent = f.label;
+      sel.appendChild(opt);
+    });
+    if (curr) sel.value = curr;
+  }
+  populateFontSelect();
+
+  const patchSelectedText = (fn) => {
+    const sel = scene.getSelectedNodes();
+    if (sel.length === 1 && sel[0].type === "text") scene.updateNode(sel[0].id, fn(sel[0]));
+  };
+  document.getElementById("btnAlignLeft").onclick = () => patchSelectedText(() => ({ textAlign: "left" }));
+  document.getElementById("btnAlignCenter").onclick = () => patchSelectedText(() => ({ textAlign: "center" }));
+  document.getElementById("btnAlignRight").onclick = () => patchSelectedText(() => ({ textAlign: "right" }));
+  document.getElementById("btnTextItalic").onclick = () => patchSelectedText(n => ({ fontStyle: n.fontStyle === "italic" ? "normal" : "italic" }));
+  document.getElementById("btnTextUnderline").onclick = () => patchSelectedText(n => ({ textDecoration: n.textDecoration === "underline" ? "none" : "underline" }));
+  document.getElementById("btnTextShadow").onclick = () => patchSelectedText(n => ((n.shadowBlur || 0) > 0 ? { shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0 } : { shadowColor: "rgba(0,0,0,0.45)", shadowBlur: 12, shadowOffsetX: 3, shadowOffsetY: 5 }));
+
+  document.getElementById("btnUploadFont").onclick = () => document.getElementById("fileUploadFont").click();
+  document.getElementById("fileUploadFont").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const st = document.getElementById("saveStatus");
+    try {
+      const fam = await window.TypographyEngine.loadCustomFontFile(file);
+      populateFontSelect();
+      patchSelectedText(() => ({ fontFamily: fam }));
+      st.style.color = "var(--vm-success)";
+      st.textContent = `✅ Loaded custom font "${fam}"!`;
+    } catch (err) {
+      st.style.color = "#f87171";
+      st.textContent = "Font load error: " + err.message;
+    }
+    e.target.value = "";
+  };
+
   document.getElementById("btnAddRect").onclick = () => scene.addNode({ type: "rect" });
   document.getElementById("btnAddEllipse").onclick = () => scene.addNode({ type: "ellipse" });
   document.getElementById("btnAddText").onclick = () => scene.addNode({ type: "text" });
+  document.getElementById("btnAddBanglaText").onclick = () => scene.addNode({ type: "text", ...window.TypographyEngine.TEXT_PRESETS.bangla_title, width: 520, height: 110 });
   document.getElementById("btnAddPath").onclick = () => scene.addNode({ type: "path" });
   document.getElementById("btnGroup").onclick = () => scene.groupSelected();
   document.getElementById("btnUngroup").onclick = () => scene.ungroupSelected();

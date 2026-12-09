@@ -36,7 +36,30 @@
       const defaults = {
         rect: { name: "Rectangle", width: 260, height: 160, fill: "#3b82f6", stroke: "#1d4ed8", strokeWidth: 2 },
         ellipse: { name: "Ellipse", width: 200, height: 200, fill: "#10b981", stroke: "#047857", strokeWidth: 2 },
-        text: { name: "Text Layer", width: 320, height: 64, fill: "#0f172a", stroke: "transparent", strokeWidth: 0, text: "vmaker Graphic Layer", fontSize: 32 },
+        text: {
+          name: "Text Layer",
+          width: 420,
+          height: 110,
+          fill: "#0f172a",
+          stroke: "transparent",
+          strokeWidth: 0,
+          text: "vmaker Typography\nবাংলা ও English টেক্সট",
+          fontFamily: "Noto Sans Bengali",
+          fontSize: 36,
+          fontWeight: 700,
+          fontStyle: "normal",
+          textAlign: "left",
+          lineHeight: 1.3,
+          letterSpacing: 0,
+          textTransform: "none",
+          textDecoration: "none",
+          textStroke: "transparent",
+          textStrokeWidth: 0,
+          shadowColor: "rgba(0,0,0,0.45)",
+          shadowBlur: 0,
+          shadowOffsetX: 0,
+          shadowOffsetY: 0,
+        },
         path: {
           name: "Bezier Path",
           width: 320,
@@ -75,7 +98,21 @@
         stroke: spec.stroke !== undefined ? spec.stroke : defaults.stroke,
         strokeWidth: spec.strokeWidth !== undefined ? Number(spec.strokeWidth) : (defaults.strokeWidth || 0),
         text: spec.text !== undefined ? spec.text : (defaults.text || ""),
+        fontFamily: spec.fontFamily !== undefined ? spec.fontFamily : (defaults.fontFamily || "Inter"),
         fontSize: spec.fontSize !== undefined ? Number(spec.fontSize) : (defaults.fontSize || 28),
+        fontWeight: spec.fontWeight !== undefined ? Number(spec.fontWeight) : (defaults.fontWeight || 600),
+        fontStyle: spec.fontStyle !== undefined ? spec.fontStyle : (defaults.fontStyle || "normal"),
+        textAlign: spec.textAlign !== undefined ? spec.textAlign : (defaults.textAlign || "left"),
+        lineHeight: spec.lineHeight !== undefined ? Number(spec.lineHeight) : (defaults.lineHeight || 1.25),
+        letterSpacing: spec.letterSpacing !== undefined ? Number(spec.letterSpacing) : (defaults.letterSpacing || 0),
+        textTransform: spec.textTransform !== undefined ? spec.textTransform : (defaults.textTransform || "none"),
+        textDecoration: spec.textDecoration !== undefined ? spec.textDecoration : (defaults.textDecoration || "none"),
+        textStroke: spec.textStroke !== undefined ? spec.textStroke : (defaults.textStroke || "transparent"),
+        textStrokeWidth: spec.textStrokeWidth !== undefined ? Number(spec.textStrokeWidth) : (defaults.textStrokeWidth || 0),
+        shadowColor: spec.shadowColor !== undefined ? spec.shadowColor : (defaults.shadowColor || "rgba(0,0,0,0.45)"),
+        shadowBlur: spec.shadowBlur !== undefined ? Number(spec.shadowBlur) : (defaults.shadowBlur || 0),
+        shadowOffsetX: spec.shadowOffsetX !== undefined ? Number(spec.shadowOffsetX) : (defaults.shadowOffsetX || 0),
+        shadowOffsetY: spec.shadowOffsetY !== undefined ? Number(spec.shadowOffsetY) : (defaults.shadowOffsetY || 0),
         pathData: spec.pathData !== undefined ? String(spec.pathData) : (defaults.anchors && global.VectorGraphicsEngine ? global.VectorGraphicsEngine.anchorsToPathData(defaults.anchors, Boolean(defaults.closed)) : ""),
         anchors: Array.isArray(spec.anchors) ? spec.anchors : (defaults.anchors ? JSON.parse(JSON.stringify(defaults.anchors)) : undefined),
         closed: spec.closed !== undefined ? Boolean(spec.closed) : Boolean(defaults.closed),
@@ -124,7 +161,13 @@
     updateNode(id, patch) {
       const node = this.findNodeById(id);
       if (!node) return null;
-      const allowed = ["name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "fill", "stroke", "strokeWidth", "text", "fontSize", "pathData", "anchors", "closed", "fillRule", "src"];
+      const allowed = [
+        "name", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked",
+        "fill", "stroke", "strokeWidth", "text", "fontFamily", "fontSize", "fontWeight",
+        "fontStyle", "textAlign", "lineHeight", "letterSpacing", "textTransform",
+        "textDecoration", "textStroke", "textStrokeWidth", "shadowColor", "shadowBlur",
+        "shadowOffsetX", "shadowOffsetY", "pathData", "anchors", "closed", "fillRule", "src",
+      ];
       allowed.forEach(k => {
         if (patch[k] !== undefined) node[k] = patch[k];
       });
@@ -329,10 +372,14 @@
           ctx.stroke();
         }
       } else if (n.type === "text") {
-        ctx.fillStyle = n.fill || "#0f172a";
-        ctx.font = `600 ${n.fontSize || 28}px "Inter", "Noto Sans Bengali", sans-serif`;
-        ctx.textBaseline = "top";
-        ctx.fillText(n.text || "", 4, 8, n.width - 8);
+        if (global.TypographyEngine) {
+          global.TypographyEngine.renderTextNode(ctx, n);
+        } else {
+          ctx.fillStyle = n.fill || "#0f172a";
+          ctx.font = `600 ${n.fontSize || 28}px "Inter", "Noto Sans Bengali", sans-serif`;
+          ctx.textBaseline = "top";
+          ctx.fillText(n.text || "", 4, 8, n.width - 8);
+        }
       } else if (n.type === "path" && global.VectorGraphicsEngine) {
         global.VectorGraphicsEngine.renderPathNode(ctx, n, this.selectedIds.has(n.id), this.viewport.zoom);
       } else if (n.type === "image" && n.src) {

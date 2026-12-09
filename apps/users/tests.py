@@ -995,3 +995,84 @@ class ProductionSaaSSecurityTests(TestCase):
         canvas_html = self.anon.get("/canvas/").content.decode("utf-8")
         for marker in ("btnOpenMediaModal", "btnOpenTemplatesModal", "btnGenCharGo", "btnGenAiGo", "btnStockSearchGo", "canvasTemplatesGrid"):
             self.assertIn(marker, canvas_html)
+
+    def test_m11_text_and_typography_engine(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads TypographyEngine, Bangla/Latin Google Fonts, Text Tool & Typography Inspector controls
+        html = self.anon.get("/canvas/").content.decode("utf-8")
+        for marker in (
+            "typography_engine.js",
+            "Noto+Sans+Bengali",
+            'data-tool="text"',
+            "btnAddBanglaText",
+            "objFontFamily",
+            "objFontSize",
+            "objFontWeight",
+            "objLineHeight",
+            "objLetterSpacing",
+            "btnAlignCenter",
+            "btnTextItalic",
+            "btnTextUnderline",
+            "btnTextShadow",
+            "btnUploadFont",
+            "objTextStroke",
+        ):
+            self.assertIn(marker, html)
+
+        # 2. TypographyEngine JS exports Bangla/Latin catalog, word-wrap layout, Canvas renderer, SVG <tspan> export & font loader
+        typo_js = (Path(settings.BASE_DIR) / "static" / "js" / "typography_engine.js").read_text(encoding="utf-8")
+        for sym in (
+            "FONT_CATALOG",
+            "Noto Sans Bengali",
+            "Hind Siliguri",
+            "layoutTextLines",
+            "renderTextNode",
+            "textNodeToSvg",
+            "<tspan",
+            "loadGoogleFont",
+            "loadCustomFontFile",
+            "TypographyEngine",
+        ):
+            self.assertIn(sym, typo_js)
+
+        # 3. Persisting rich Bangla + Latin typography node via PATCH /api/studio/projects/<id>/
+        self.client_a.post(
+            "/api/auth/register/",
+            {"username": "m11_typo", "email": "m11@example.com", "password": "Vmaker!Pass2026"},
+            content_type="application/json",
+        )
+        p = self.client_a.post("/api/studio/projects/", {"title": "M11 Bangla Poster", "scenes": []}, content_type="application/json")
+        pid = p.json()["id"]
+        doc = {
+            "version": 1,
+            "nodes": [
+                {
+                    "id": "txt_bn_1",
+                    "type": "text",
+                    "name": "বাংলা শিরোনাম",
+                    "x": 120,
+                    "y": 180,
+                    "width": 640,
+                    "height": 140,
+                    "text": "নতুন কার্টুন গল্প\nBangla & Latin Typography",
+                    "fontFamily": "Noto Sans Bengali",
+                    "fontSize": 54,
+                    "fontWeight": 700,
+                    "fontStyle": "normal",
+                    "textAlign": "center",
+                    "lineHeight": 1.35,
+                    "letterSpacing": 1,
+                    "textStroke": "#0f172a",
+                    "textStrokeWidth": 3,
+                    "shadowBlur": 12,
+                }
+            ],
+        }
+        res = self.client_a.patch(f"/api/studio/projects/{pid}/", {"canvas_document": doc}, content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        saved = res.json()["canvas_document"]["nodes"][0]
+        self.assertEqual(saved["fontFamily"], "Noto Sans Bengali")
+        self.assertEqual(saved["textAlign"], "center")
+        self.assertEqual(saved["textStrokeWidth"], 3)
+        self.assertIn("নতুন কার্টুন গল্প", saved["text"])

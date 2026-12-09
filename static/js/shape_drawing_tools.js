@@ -323,7 +323,7 @@
   // Interactive Shape & Drawing Tool Controller
   // ---------------------------------------------------------------------------
 
-  const DRAW_TOOLS = new Set(["rect", "ellipse", "line", "polygon", "star", "pen", "pencil"]);
+  const DRAW_TOOLS = new Set(["rect", "ellipse", "line", "polygon", "star", "pen", "pencil", "text"]);
 
   class ShapeDrawingTools {
     constructor(viewport, sceneGraph, options = {}) {
@@ -369,6 +369,7 @@
       const canvas = this.viewport.canvas;
       if (tool === "hand") canvas.style.cursor = "grab";
       else if (tool === "zoom") canvas.style.cursor = "zoom-in";
+      else if (tool === "text") canvas.style.cursor = "text";
       else if (DRAW_TOOLS.has(tool)) canvas.style.cursor = "crosshair";
       else canvas.style.cursor = "default";
       this.viewport.requestRender();
@@ -454,6 +455,19 @@
         if (e.button !== 0 || this.viewport.spacePressed) return;
         const tool = this.viewport.tool;
         if (!DRAW_TOOLS.has(tool)) return;
+
+        if (tool === "text") {
+          const pt = this._getWorldPoint(e, true);
+          this.scene.addNode({
+            type: "text",
+            x: Math.round(pt.x),
+            y: Math.round(pt.y),
+            fill: this.config.fill,
+          });
+          this.setTool("select");
+          this.onStatus("✅ Added Text layer — edit font & text in the right Inspector.", false);
+          return;
+        }
 
         if (tool === "pen") {
           const pt = this._getWorldPoint(e, true);
@@ -588,7 +602,7 @@
           this._penState = null;
           this.viewport.requestRender();
         } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-          const map = { r: "rect", o: "ellipse", l: "line", y: "polygon", s: "star", p: "pen", b: "pencil" };
+          const map = { r: "rect", o: "ellipse", l: "line", y: "polygon", s: "star", p: "pen", b: "pencil", t: "text" };
           if (map[k]) this.setTool(map[k]);
         }
       });

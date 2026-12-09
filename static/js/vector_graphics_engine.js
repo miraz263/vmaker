@@ -121,6 +121,9 @@
       return `  <ellipse id="${escapeXml(n.id)}" cx="${cx}" cy="${cy}" rx="${n.width / 2}" ry="${n.height / 2}" fill="${fill}"${stroke}${op} />`;
     }
     if (n.type === "text") {
+      if (global.TypographyEngine) {
+        return global.TypographyEngine.textNodeToSvg(n);
+      }
       return `  <text id="${escapeXml(n.id)}" x="${n.x + 4}" y="${n.y + (n.fontSize || 28)}" font-family="Inter, Noto Sans Bengali, sans-serif" font-size="${n.fontSize || 28}" font-weight="600" fill="${fill}"${op}>${escapeXml(n.text || "")}</text>`;
     }
     if (n.type === "path") {
