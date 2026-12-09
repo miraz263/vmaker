@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7"/><stop offset="60%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#fed7aa"/>
+    </linearGradient>
+    <linearGradient id="bSea" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0369a1"/><stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="bSand" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="560" fill="url(#bSky)"/>
+  <circle cx="1480" cy="210" r="70" fill="#fef08a"/>
+  <rect y="540" width="1920" height="225" fill="url(#bSea)"/>
+  <path d="M0 755 Q480 725 960 760 T1920 740 L1920 1080 L0 1080 Z" fill="url(#bSand)"/>
+  <!-- Coconut Palm on Left -->
+  <path d="M180 820 Q140 560 220 340" fill="none" stroke="#78350f" stroke-width="26" stroke-linecap="round"/>
+  <g fill="#16a34a">
+    <path d="M220 340 Q90 300 45 385 Q140 360 220 340 Z"/>
+    <path d="M220 340 Q345 295 395 375 Q305 358 220 340 Z"/>
+    <path d="M220 340 Q155 225 85 245 Q165 275 220 340 Z"/>
+    <path d="M220 340 Q290 225 360 250 Q280 280 220 340 Z"/>
+  </g>
+</svg>

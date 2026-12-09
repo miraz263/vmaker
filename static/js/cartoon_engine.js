@@ -127,6 +127,10 @@
         school: "/static/backgrounds/school_storybook.svg",
         office: "/static/backgrounds/office_storybook.svg",
         hospital: "/static/backgrounds/hospital_storybook.svg",
+        city: "/static/backgrounds/city_storybook.svg",
+        market: "/static/backgrounds/market_storybook.svg",
+        night_sky: "/static/backgrounds/night_sky_storybook.svg",
+        beach: "/static/backgrounds/beach_storybook.svg",
       };
     }
 
@@ -555,7 +559,7 @@
        4. FOREGROUND DEPTH LAYER (SWAYING GRASS + PROPS + CONFETTI)
     -------------------------------------------------------- */
     drawForegroundParallax(dims, biome, panX, timeSec) {
-      if (["palace", "home", "school", "office", "hospital"].includes(biome)) return;
+      if (["palace", "home", "school", "office", "hospital", "city", "market", "beach"].includes(biome)) return;
       const ctx = this.ctx;
       const { W, H } = dims;
       ctx.save();

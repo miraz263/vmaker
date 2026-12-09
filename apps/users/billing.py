@@ -64,6 +64,43 @@ def initiate_sslcommerz_session(tx, customer_name: str, customer_email: str) -> 
     }
 
 
+def initiate_stripe_checkout(tx, customer_email: str = "") -> dict:
+    """
+    Initiates a Stripe Checkout Session for international USD/EUR card subscriptions.
+    Requires STRIPE_SECRET_KEY in .env; returns clean unconfigured notice if omitted.
+    """
+    import os
+    stripe_key = os.getenv("STRIPE_SECRET_KEY", "").strip()
+    base_url = getattr(settings, "PUBLIC_BASE_URL", "http://localhost").rstrip("/")
+    if not stripe_key:
+        return {
+            "mode": "unconfigured_sandbox",
+            "gateway_url": "",
+            "message": "আন্তর্জাতিক কার্ড পেমেন্টের জন্য .env ফাইলে STRIPE_SECRET_KEY সেট করুন।",
+        }
+    usd_cents = max(500, int(round((tx.amount_bdt / 120.0) * 100)))
+    resp = requests.post(
+        "https://api.stripe.com/v1/checkout/sessions",
+        auth=(stripe_key, ""),
+        data={
+            "mode": "payment",
+            "success_url": f"{base_url}/?payment=success&tran_id={tx.tran_id}",
+            "cancel_url": f"{base_url}/?payment=cancel&tran_id={tx.tran_id}",
+            "client_reference_id": tx.tran_id,
+            "customer_email": customer_email or "creator@vmaker.studio",
+            "line_items[0][price_data][currency]": "usd",
+            "line_items[0][price_data][product_data][name]": f"vmaker {tx.plan} Plan",
+            "line_items[0][price_data][unit_amount]": str(usd_cents),
+            "line_items[0][quantity]": "1",
+        },
+        timeout=15,
+    )
+    data = resp.json()
+    if resp.ok and data.get("url"):
+        return {"mode": "stripe_live", "gateway_url": data["url"], "raw": data}
+    return {"mode": "error", "gateway_url": "", "message": (data.get("error") or {}).get("message", "Stripe error"), "raw": data}
+
+
 def validate_sslcommerz_payment(val_id: str) -> dict:
     """
     Server-to-server validation against SSLCommerz Validator API.

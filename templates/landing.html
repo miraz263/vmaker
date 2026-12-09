@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vmaker — AI বাংলা ও গ্লোবাল কার্টুন ভিডিও স্টুডিও</title>
+<style>
+:root {
+  --bg: #070b14; --surface: #0f172a; --card: #111827; --border: #1e293b;
+  --text: #f8fafc; --muted: #94a3b8; --accent: #f59e0b; --accent2: #ea580c; --purple: #7c3aed; --green: #10b981;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans Bengali", "Segoe UI", system-ui, sans-serif; }
+html { scroll-behavior: smooth; }
+body { background: radial-gradient(circle at 50% -10%, #1e293b 0%, var(--bg) 55%); color: var(--text); line-height: 1.6; }
+
+/* Nav */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 32px; background: rgba(7,11,20,0.86); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 900; text-decoration: none; color: #fff; }
+.brand-pill { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0f172a; font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 800; }
+.nav-links { display: flex; align-items: center; gap: 22px; }
+.nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; transition: color .15s; }
+.nav-links a:hover { color: #fff; }
+.nav-cta {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #0f172a !important; padding: 9px 18px; border-radius: 10px; font-weight: 800 !important;
+}
+
+/* Hero */
+.hero { max-width: 1120px; margin: 0 auto; padding: 72px 24px 56px; text-align: center; }
+.hero-tag {
+  display: inline-block; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.38);
+  color: #fde047; font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 999px; margin-bottom: 20px;
+}
+.hero h1 { font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.18; margin-bottom: 18px; letter-spacing: -0.02em; }
+.hero h1 span { background: linear-gradient(90deg, #fde047, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero p { max-width: 680px; margin: 0 auto 30px; font-size: 17px; color: var(--muted); }
+.hero-btns { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 42px; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0f172a;
+  padding: 15px 28px; border-radius: 12px; font-size: 16px; font-weight: 900; text-decoration: none;
+  box-shadow: 0 12px 32px rgba(245,158,11,0.28); transition: transform .15s;
+}
+.btn-primary:hover { transform: translateY(-2px); }
+.btn-secondary {
+  background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+  padding: 15px 26px; border-radius: 12px; font-size: 16px; font-weight: 700; text-decoration: none;
+}
+.btn-secondary:hover { border-color: #64748b; }
+
+/* Stats Bar */
+.stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;
+  max-width: 960px; margin: 0 auto; background: rgba(17,24,39,0.75);
+  border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+}
+.stat-num { font-size: 24px; font-weight: 900; color: #fde047; }
+.stat-lbl { font-size: 13px; color: var(--muted); }
+
+/* Sections */
+.section { max-width: 1120px; margin: 0 auto; padding: 64px 24px; }
+.sec-title { text-align: center; font-size: 32px; font-weight: 900; margin-bottom: 10px; }
+.sec-sub { text-align: center; color: var(--muted); max-width: 640px; margin: 0 auto 40px; font-size: 15px; }
+
+/* Feature Grid */
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+  transition: border-color .15s, transform .15s;
+}
+.card:hover { border-color: rgba(245,158,11,0.5); transform: translateY(-2px); }
+.card-icon { font-size: 28px; margin-bottom: 10px; }
+.card h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+.card p { font-size: 14px; color: var(--muted); }
+
+/* Pricing */
+.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.price-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 26px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 18px; position: relative;
+}
+.price-card.popular { border-color: var(--accent); box-shadow: 0 0 36px rgba(245,158,11,0.16); }
+.pop-tag {
+  position: absolute; top: -12px; right: 18px; background: var(--accent); color: #0f172a;
+  font-size: 11px; font-weight: 900; padding: 4px 12px; border-radius: 999px;
+}
+.price-val { font-size: 34px; font-weight: 900; color: #fff; }
+.price-val small { font-size: 14px; color: var(--muted); font-weight: 600; }
+.price-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: #cbd5e1; }
+.price-btn {
+  display: block; text-align: center; padding: 12px; border-radius: 10px; font-weight: 800;
+  text-decoration: none; background: #1e293b; color: #fff; border: 1px solid #334155; cursor: pointer;
+}
+.price-card.popular .price-btn { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0f172a; border: none; }
+
+/* FAQ */
+.faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.faq-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; }
+.faq-item h4 { font-size: 16px; color: #fde047; margin-bottom: 6px; }
+.faq-item p { font-size: 14px; color: var(--muted); }
+
+/* Footer */
+footer {
+  border-top: 1px solid var(--border); padding: 36px 24px; text-align: center;
+  color: var(--muted); font-size: 13px; background: #060911;
+}
+footer a { color: #cbd5e1; text-decoration: none; margin: 0 10px; }
+
+@media (max-width: 768px) {
+  .nav { padding: 12px 16px; }
+  .nav-links a:not(.nav-cta) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="/" class="brand">🎬 vmaker <span class="brand-pill">AI STUDIO</span></a>
+  <div class="nav-links">
+    <a href="#features">ফিচারসমূহ</a>
+    <a href="#how">কীভাবে কাজ করে</a>
+    <a href="#pricing">প্রাইসিং (৳)</a>
+    <a href="/dashboard/">ড্যাশবোর্ড</a>
+    <a href="/studio/">2D Pro Editor</a>
+    <a href="/create/" class="nav-cta">🚀 ফ্রি শুরু করুন</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag">✨ ১-ক্লিকে বাংলা, ইংরেজি ও হিন্দি অ্যানিমেটেড কার্টুন ভিডিও</div>
+  <h1>শুধু গল্প পেস্ট করুন — <span>১ মিনিটে ১০৮০পি/৪কে</span> কার্টুন ভিডিও তৈরি!</h1>
+  <p>কোনো অ্যানিমেশন স্কিল ছাড়াই YouTube, Facebook Reels এবং শিক্ষামূলক ভিডিও বানান। AI স্ক্রিপ্ট রাইটার, বাংলাদেশি নিউরাল ভয়েস, 2D/3D ক্যারেক্টার, ফ্রি PNG→SVG ভেক্টরাইজার এবং অটো YouTube থাম্বনেইল — সব এক প্ল্যাটফর্মে।</p>
+  <div class="hero-btns">
+    <a href="/create/" class="btn-primary">🚀 এখনই ফ্রি ভিডিও বানান</a>
+    <a href="/studio/" class="btn-secondary">🎨 2D Pro Studio খুলুন</a>
+    <a href="/studio-3d/" class="btn-secondary">🧸 3D Studio দেখুন</a>
+  </div>
+
+  <div class="stats">
+    <div><div class="stat-num">4K / 1080p</div><div class="stat-lbl">YouTube ও Shorts MP4 এক্সপোর্ট</div></div>
+    <div><div class="stat-num">12+</div><div class="stat-lbl">ভেক্টর স্টোরিবুক ও আধুনিক ব্যাকগ্রাউন্ড</div></div>
+    <div><div class="stat-num">3 ভাষা</div><div class="stat-lbl">বাংলা, ইংরেজি ও হিন্দি নিউরাল ভয়েস</div></div>
+    <div><div class="stat-num">100% ফ্রি</div><div class="stat-lbl">বিল্ট-ইন PNG → SVG ভেক্টরাইজার</div></div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <h2 class="sec-title">একটি পূর্ণাঙ্গ SaaS কার্টুন স্টুডিওতে যা যা থাকছে</h2>
+  <p class="sec-sub">Vyond-এর মতো শক্তিশালী এডিটিং ফিচার এবং সলো ক্রিয়েটরদের জন্য ১-ক্লিক অটোমেশন — সাশ্রয়ী বাংলাদেশি মূল্যে।</p>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-icon">✨</div>
+      <h3>AI স্ক্রিপ্ট ও ১-ক্লিক স্টোরি-টু-ভিডিও</h3>
+      <p>ছোট একটি আইডিয়া দিলেই Gemini/Groq/OpenAI দিয়ে গল্প তৈরি হবে এবং অটোমেটিক দৃশ্য, চরিত্র, আবহাওয়া ও ভয়েস বসে যাবে।</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎨</div>
+      <h3>মডুলার ক্যারেক্টার কাস্টমাইজার ও মোশন পাথ</h3>
+      <p>পোশাকের রং, গায়ের রং, চুল, চশমা/টুপি/মুকুট, ৫টি ফেশিয়াল ইমোশন, A→B মোশন পাথ, ৫টি ট্রানজিশন ও টেক্সট ওভারলে।</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎙️</div>
+      <h3>নিউরাল ভয়েস + মাইক্রোফোন ভয়েসওভার</h3>
+      <p>বাংলা (নবনিতা, প্রদীপ), ইংরেজি ও হিন্দি নিউরাল ভয়েস, অডিও-অ্যামপ্লিচিউড লিপ-সিংক, এবং নিজের কণ্ঠ রেকর্ড করার সুবিধা।</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📐</div>
+      <h3>ফ্রি PNG → SVG ভেক্টরাইজার + Lottie</h3>
+      <p>যেকোনো PNG/JPG ছবিকে বিনামূল্যে স্কেলেবল SVG ভেক্টরে রূপান্তর করুন অথবা Lottie (.json) অ্যানিমেশন সরাসরি আপলোড করুন।</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📦</div>
+      <h3>MP4, GIF, SRT সাবটাইটেল ও থাম্বনেইল</h3>
+      <p>এক ক্লিকে ১০৮০পি/৪কে MP4, অ্যানিমেটেড GIF, YouTube-এর জন্য .srt সাবটাইটেল এবং ১২৮০×৭২০ বাংলা থাম্বনেইল ডাউনলোড।</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🛡️</div>
+      <h3>টিম ওয়ার্কস্পেস, RBAC ও ব্র্যান্ড কিট</h3>
+      <p>Owner/Admin/Editor/Viewer রোল, কাস্টম ব্র্যান্ড কিট, ভার্সন হিস্ট্রি স্ন্যাপশট রিস্টোর এবং অ্যাডমিন অপারেশনস কনসোল।</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <h2 class="sec-title">মাত্র ৩টি সহজ ধাপে ভিডিও তৈরি</h2>
+  <p class="sec-sub">কোনো জটিল সফটওয়্যার ইনস্টল করতে হবে না — সবকিছু ব্রাউজারেই চলে।</p>
+  <div class="grid-3">
+    <div class="card"><h3>১. গল্প পেস্ট বা AI জেনারেট করুন</h3><p>আপনার বাংলা/ইংরেজি গল্প পেস্ট করুন অথবা শুধু আইডিয়া লিখে "AI দিয়ে গল্প লিখুন" বাটনে ক্লিক করুন।</p></div>
+    <div class="card"><h3>২. স্টাইল ও ভয়েস বেছে নিন</h3><p>2D Storybook Cinema, 3D Studio বা AI Pixar 3D এবং পছন্দের ভয়েস ও মিউজিক মুড সিলেক্ট করুন।</p></div>
+    <div class="card"><h3>৩. রেন্ডার ও ডাউনলোড করুন</h3><p>কয়েক সেকেন্ডেই ১০৮০পি/৪কে MP4, SRT সাবটাইটেল, GIF এবং YouTube থাম্বনেইল ডাউনলোড করে আপলোড করুন।</p></div>
+  </div>
+</section>
+
+<section class="section" id="pricing">
+  <h2 class="sec-title">স্বচ্ছ ও সাশ্রয়ী প্রাইসিং (bKash / Nagad / Card)</h2>
+  <p class="sec-sub">আন্তর্জাতিক টুলের তুলনায় ১০ গুণ কম খরচে প্রফেশনাল কার্টুন ভিডিও তৈরি করুন।</p>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div>
+        <h3>Free Starter</h3>
+        <div class="price-val">৳০ <small>/ মাস</small></div>
+        <ul class="price-list" style="margin-top:14px;">
+          <li>✅ মাসে ৩টি 720p ভিডিও</li>
+          <li>✅ AI স্ক্রিপ্ট ও বাংলা ভয়েস</li>
+          <li>✅ ফ্রি PNG → SVG ভেক্টরাইজার</li>
+          <li>ℹ️ vmaker ওয়াটারমার্ক থাকবে</li>
+        </ul>
+      </div>
+      <a href="/create/" class="price-btn">ফ্রি শুরু করুন</a>
+    </div>
+
+    <div class="price-card">
+      <div>
+        <h3>Creator</h3>
+        <div class="price-val">৳৭৯০ <small>/ মাস</small></div>
+        <ul class="price-list" style="margin-top:14px;">
+          <li>✅ মাসে ৩০টি 1080p HD ভিডিও</li>
+          <li>✅ ওয়াটারমার্ক ছাড়া এক্সপোর্ট</li>
+          <li>✅ SRT সাবটাইটেল, GIF ও থাম্বনেইল</li>
+          <li>✅ কাস্টম MP3 ও Lottie আপলোড</li>
+        </ul>
+      </div>
+      <a href="/studio/" class="price-btn">Creator নিন</a>
+    </div>
+
+    <div class="price-card popular">
+      <div class="pop-tag">MOST POPULAR</div>
+      <div>
+        <h3>Studio Pro</h3>
+        <div class="price-val">৳২,৪৯০ <small>/ মাস</small></div>
+        <ul class="price-list" style="margin-top:14px;">
+          <li>✅ মাসে ৫০০টি 4K / 1080p ভিডিও</li>
+          <li>✅ কাস্টম ব্র্যান্ড কিট ও ওয়াটারমার্ক</li>
+          <li>✅ প্রজেক্ট ভার্সন হিস্ট্রি রিস্টোর</li>
+          <li>✅ প্রায়োরিটি ফাস্ট রেন্ডার কিউ</li>
+        </ul>
+      </div>
+      <a href="/studio/" class="price-btn">Studio Pro নিন</a>
+    </div>
+
+    <div class="price-card">
+      <div>
+        <h3>Agency</h3>
+        <div class="price-val">৳৬,৫০০ <small>/ মাস</small></div>
+        <ul class="price-list" style="margin-top:14px;">
+          <li>✅ মাসে ৫,০০০টি 4K / 1080p ভিডিও</li>
+          <li>✅ টিম ওয়ার্কস্পেস ও RBAC রোল</li>
+          <li>✅ কমার্শিয়াল ক্লায়েন্ট রাইটস</li>
+          <li>✅ ডেডিকেটেড অ্যাডমিন সাপোর্ট</li>
+        </ul>
+      </div>
+      <a href="/studio/" class="price-btn">Agency নিন</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <h2 class="sec-title">সাধারণ প্রশ্নোত্তর (FAQ)</h2>
+  <div class="faq-list">
+    <div class="faq-item">
+      <h4>আমি কি এই ভিডিওগুলো YouTube-এ মনিটাইজ করতে পারব?</h4>
+      <p>হ্যাঁ! আপনার নিজের গল্প, কাস্টম ক্যারেক্টার/ভয়েসওভার ও কপিরাইট-ফ্রি মিউজিক দিয়ে তৈরি ১০৮০পি/৪কে ভিডিও YouTube, Facebook ও TikTok-এ ব্যবহার করতে পারবেন।</p>
+    </div>
+    <div class="faq-item">
+      <h4>পেমেন্ট কীভাবে করব?</h4>
+      <p>বাংলাদেশ থেকে SSLCommerz-এর মাধ্যমে bKash, Nagad, Rocket ও লোকাল কার্ডে এবং আন্তর্জাতিকভাবে Stripe কার্ডের মাধ্যমে পেমেন্ট করা যাবে।</p>
+    </div>
+    <div class="faq-item">
+      <h4>মোবাইল থেকে কি ভিডিও বানানো যাবে?</h4>
+      <p>হ্যাঁ, Simple Mode (/create/) সম্পূর্ণ মোবাইল-রেসপন্সিভ। আর অ্যাডভান্সড টাইমলাইন এডিটিংয়ের জন্য ডেস্কটপ/ল্যাপটপে Pro Studio (/studio/) সবচেয়ে ভালো অভিজ্ঞতা দেয়।</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div style="margin-bottom:10px; font-weight:700; color:#f8fafc;">🎬 vmaker AI Cartoon Studio</div>
+  <div style="margin-bottom:10px;">
+    <a href="/create/">Simple Mode</a>
+    <a href="/dashboard/">Dashboard</a>
+    <a href="/studio/">2D Pro Editor</a>
+    <a href="/studio-3d/">3D Studio</a>
+    <a href="/admin-panel/">Admin Console</a>
+  </div>
+  <div>© 2026 vmaker. Built for Bangla & Global Creators.</div>
+</footer>
+
+</body>
+</html>

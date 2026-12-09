@@ -287,7 +287,7 @@ def render_cartoon_mp4(
     # Inline 2D storybook backgrounds (supports .png or .svg) as base64 data URIs
     biome_bgs = {}
     bgs_dir = base_dir / "static" / "backgrounds"
-    for biome_key in ("forest", "village", "river", "palace", "home", "school", "office", "hospital"):
+    for biome_key in ("forest", "village", "river", "palace", "home", "school", "office", "hospital", "city", "market", "night_sky", "beach"):
         for ext, mime in ((".png", "image/png"), (".svg", "image/svg+xml")):
             bg_file = bgs_dir / f"{biome_key}_storybook{ext}"
             if bg_file.exists():

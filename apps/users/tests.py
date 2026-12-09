@@ -360,3 +360,17 @@ class ProductionSaaSSecurityTests(TestCase):
         asset = CartoonAsset2D.objects.get(id=data["id"])
         svg_text = asset.image.read().decode("utf-8")
         self.assertIn("<svg", svg_text.lower())
+
+    def test_landing_page_create_route_and_12_biomes(self):
+        self.assertEqual(self.anon.get("/").status_code, 200)
+        self.assertIn("vmaker", self.anon.get("/").content.decode("utf-8"))
+        self.assertEqual(self.anon.get("/create/").status_code, 200)
+
+        resp = self.client_a.post(
+            "/api/studio/story-to-scenes/",
+            {"story_text": "খোকা বাজারে গেল। শহরের রাস্তায় গাড়ি চলছে। সমুদ্র সৈকতে রোদ উঠেছে।"},
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        biomes = [s["biome"] for s in resp.json()["scenes"]]
+        self.assertEqual(biomes, ["market", "city", "beach"])

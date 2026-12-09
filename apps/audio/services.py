@@ -131,6 +131,65 @@ def generate_bengali_visemes(text: str, total_duration: float) -> list[dict]:
     return visemes
 
 
+def refine_visemes_with_audio_envelope(audio_path: str, visemes: list[dict], window_sec: float = 0.06) -> list[dict]:
+    """
+    Audio-amplitude lip-sync refinement:
+    Decodes the actual MP3 narration into 8kHz mono s16le PCM via FFmpeg, computes RMS loudness
+    per 60ms window, and forces mouth closed (viseme_sil) on real pauses while scaling jawOpen
+    dynamically to speech energy.
+    """
+    import struct
+    import math
+    import subprocess
+    if not audio_path or not os.path.exists(audio_path) or not visemes:
+        return visemes
+    try:
+        proc = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", audio_path, "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "1", "-ar", "8000", "pipe:1"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        )
+        pcm = proc.stdout
+        if len(pcm) < 640:
+            return visemes
+        samples_per_win = max(1, int(8000 * window_sec))
+        total_samples = len(pcm) // 2
+        rms_bins = []
+        for start in range(0, total_samples, samples_per_win):
+            end = min(total_samples, start + samples_per_win)
+            chunk = struct.unpack(f"<{end - start}h", pcm[start * 2:end * 2])
+            rms = math.sqrt(sum(s * s for s in chunk) / max(1, len(chunk))) / 32768.0
+            rms_bins.append(rms)
+        peak = max(rms_bins) if rms_bins else 0.0
+        if peak < 0.005:
+            return visemes
+
+        refined = []
+        for v in visemes:
+            bin_idx = min(len(rms_bins) - 1, max(0, int(float(v.get("time", 0.0)) / window_sec)))
+            norm_energy = rms_bins[bin_idx] / peak
+            if norm_energy < 0.08:
+                refined.append({
+                    "time": v["time"],
+                    "duration": v["duration"],
+                    "viseme": "viseme_sil",
+                    "blendshapes": VISEME_BLENDSHAPES["viseme_sil"],
+                })
+            else:
+                bs = dict(v.get("blendshapes") or VISEME_BLENDSHAPES["viseme_aa"])
+                bs["jawOpen"] = round(min(0.95, bs.get("jawOpen", 0.4) * (0.55 + 0.65 * norm_energy)), 3)
+                refined.append({
+                    "time": v["time"],
+                    "duration": v["duration"],
+                    "viseme": v["viseme"],
+                    "blendshapes": bs,
+                })
+        return refined
+    except Exception:
+        return visemes
+
+
 def _generate_silent_mp3(output_path: str, duration: float) -> float:
     """Create a valid silent MP3 via FFmpeg so rendering never breaks offline."""
     import subprocess

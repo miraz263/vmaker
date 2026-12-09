@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="mSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="720" fill="url(#mSky)"/>
+  <circle cx="1580" cy="160" r="58" fill="#fef08a"/>
+  <!-- Bangla Village Market Stalls (হাট-বাজার) -->
+  <g transform="translate(130, 390)">
+    <rect x="20" y="120" width="380" height="220" fill="#fef3c7" stroke="#78350f" stroke-width="5"/>
+    <path d="M0 125 L420 125 L395 40 L25 40 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="5"/>
+    <rect x="65" y="40" width="60" height="85" fill="#ffffff" opacity="0.85"/>
+    <rect x="195" y="40" width="60" height="85" fill="#ffffff" opacity="0.85"/>
+    <rect x="315" y="40" width="55" height="85" fill="#ffffff" opacity="0.85"/>
+    <!-- Fruit Baskets -->
+    <circle cx="110" cy="240" r="30" fill="#f59e0b"/><circle cx="195" cy="240" r="30" fill="#22c55e"/><circle cx="285" cy="240" r="30" fill="#ef4444"/>
+  </g>
+  <g transform="translate(1280, 390)">
+    <rect x="20" y="120" width="400" height="220" fill="#fde68a" stroke="#78350f" stroke-width="5"/>
+    <path d="M0 125 L440 125 L415 40 L25 40 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="5"/>
+    <rect x="75" y="40" width="65" height="85" fill="#ffffff" opacity="0.85"/>
+    <rect x="215" y="40" width="65" height="85" fill="#ffffff" opacity="0.85"/>
+    <rect x="340" y="40" width="55" height="85" fill="#ffffff" opacity="0.85"/>
+  </g>
+  <!-- Warm Market Courtyard -->
+  <rect y="715" width="1920" height="365" fill="#d97706"/>
+  <rect y="715" width="1920" height="24" fill="#b45309"/>
+</svg>

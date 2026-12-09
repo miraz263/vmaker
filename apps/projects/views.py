@@ -80,6 +80,12 @@ def _compose_bangla_story_scenes(story_text: str) -> list[dict]:
             biome = "office"
         elif any(w in sentence for w in ["হাসপাতাল", "ডাক্তার", "ক্লিনিক", "রোগী", "চিকিৎসা", "hospital", "clinic"]):
             biome = "hospital"
+        elif any(w in sentence for w in ["বাজার", "হাট", "দোকান", "কেনাকাটা", "market", "shop"]):
+            biome = "market"
+        elif any(w in sentence for w in ["শহর", "ঢাকা", "রাস্তা", "গাড়ি", "গাড়ি", "city", "street"]):
+            biome = "city"
+        elif any(w in sentence for w in ["সমুদ্র", "সৈকত", "সাগর", "beach", "ocean"]):
+            biome = "beach"
         elif any(w in sentence for w in ["ঘরে", "ঘরের", "ভেতরে", "বিছানা", "পড়ার", "পড়ার", "কক্ষ", "রান্নাঘর"]):
             biome = "home"
         elif any(w in sentence for w in ["রাজা", "রানি", "রানী", "রাজবাড়ি", "রাজবাড়ি", "প্রাসাদ", "দরবার"]):

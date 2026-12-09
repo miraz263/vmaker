@@ -37,6 +37,10 @@ def healthz_view(request):
     return JsonResponse({"status": "ok" if status_code == 200 else "degraded", "checks": checks}, status=status_code)
 
 
+def landing_view(request):
+    return render(request, "landing.html")
+
+
 def simple_studio_view(request):
     return render(request, "simple_studio.html")
 
@@ -62,7 +66,8 @@ def scene_editor_view(request):
 
 
 urlpatterns = [
-    path("", simple_studio_view, name="simple_studio"),
+    path("", landing_view, name="landing"),
+    path("create/", simple_studio_view, name="simple_studio"),
     path("dashboard/", dashboard_view, name="dashboard"),
     path("admin-panel/", admin_panel_view, name="admin_panel"),
     path("healthz/", healthz_view, name="healthz"),
