@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graphic Design Studio (M07 Viewport) — vmaker</title>
+<link rel="stylesheet" href="/static/css/design_tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--vm-font-sans); }
+  body { background: var(--vm-bg); color: var(--vm-text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: var(--vm-text-base); }
+  .cs-topbar {
+    height: 50px; background: var(--vm-surface); border-bottom: 1px solid var(--vm-border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; flex-shrink: 0;
+  }
+  .cs-group { display: flex; align-items: center; gap: 8px; }
+  .cs-workspace { flex: 1; display: grid; grid-template-columns: 52px 1fr 270px; min-height: 0; }
+  .cs-toolrail {
+    background: var(--vm-surface); border-right: 1px solid var(--vm-border);
+    display: flex; flex-direction: column; align-items: center; padding: 10px 6px; gap: 6px;
+  }
+  .tool-btn {
+    width: 38px; height: 38px; border-radius: var(--vm-radius-md); border: 1px solid transparent;
+    background: transparent; color: var(--vm-text-secondary); cursor: pointer; font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .tool-btn:hover { background: var(--vm-panel); color: var(--vm-text); }
+  .tool-btn.active { background: var(--vm-primary-soft); border-color: rgba(59,130,246,0.45); color: #60a5fa; }
+  .cs-stage-grid {
+    display: grid; grid-template-columns: 24px 1fr; grid-template-rows: 24px 1fr; min-width: 0; min-height: 0; position: relative;
+  }
+  .cs-stage-grid.no-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
+  .cs-ruler-corner { background: var(--vm-surface); border-right: 1px solid var(--vm-border); border-bottom: 1px solid var(--vm-border); }
+  .cs-canvas-host { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+  .cs-inspector {
+    background: var(--vm-surface); border-left: 1px solid var(--vm-border);
+    padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  }
+  .insp-section { border-bottom: 1px solid var(--vm-border); padding-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .insp-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--vm-muted); font-weight: 700; }
+  .insp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .insp-lbl { font-size: 11.5px; color: var(--vm-muted); display: block; margin-bottom: 3px; }
+  .cs-statusbar {
+    height: 28px; background: var(--vm-surface); border-top: 1px solid var(--vm-border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+    font-size: 11.5px; color: var(--vm-muted); font-family: var(--vm-font-mono); flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<header class="cs-topbar">
+  <div class="cs-group">
+    <a href="/app/" class="vm-btn vm-btn--sm">← App Shell</a>
+    <strong style="font-size:14px;">📐 Graphic Design Studio</strong>
+    <span class="vm-badge vm-badge--live">M07 Viewport</span>
+  </div>
+  <div class="cs-group">
+    <select id="presetSelect" class="vm-input" style="height:30px; width:190px; font-size:12px;" aria-label="Artboard Preset">
+      <option value="1920x1080">1920 × 1080 (16:9 HD)</option>
+      <option value="1080x1920">1080 × 1920 (9:16 Vertical)</option>
+      <option value="1200x1200">1200 × 1200 (1:1 Square)</option>
+      <option value="2480x1754">2480 × 1754 (Scientific A4)</option>
+    </select>
+    <button type="button" id="btnZoomOut" class="vm-btn vm-btn--sm" title="Zoom Out (-)">−</button>
+    <span id="zoomReadout" class="vm-badge" style="min-width:54px; justify-content:center;">100%</span>
+    <button type="button" id="btnZoomIn" class="vm-btn vm-btn--sm" title="Zoom In (+)">+</button>
+    <button type="button" id="btnFit" class="vm-btn vm-btn--sm" title="Fit to Artboard (0)">Fit</button>
+    <button type="button" id="btnReset100" class="vm-btn vm-btn--sm" title="Actual Size (1)">100%</button>
+  </div>
+  <div class="cs-group">
+    <button type="button" id="btnToggleGrid" class="vm-btn vm-btn--sm vm-btn--primary">Grid</button>
+    <button type="button" id="btnToggleSnap" class="vm-btn vm-btn--sm vm-btn--primary">Snap</button>
+    <button type="button" id="btnToggleRulers" class="vm-btn vm-btn--sm vm-btn--primary">Rulers</button>
+    <button type="button" id="btnTheme" class="vm-btn vm-btn--sm" title="Toggle Dark/Light Theme">🌓</button>
+  </div>
+</header>
+
+<div class="cs-workspace">
+  <!-- Tool Rail (M07 Viewport Tools Only) -->
+  <aside class="cs-toolrail" aria-label="Viewport Tools">
+    <button type="button" class="tool-btn active" data-tool="select" title="Select / Pointer (V)">↖</button>
+    <button type="button" class="tool-btn" data-tool="hand" title="Hand / Pan (H or Space+Drag)">✋</button>
+    <button type="button" class="tool-btn" data-tool="zoom" title="Zoom Tool (Z, Alt+Click to zoom out)">🔍</button>
+  </aside>
+
+  <!-- Viewport + Rulers -->
+  <section id="stageGrid" class="cs-stage-grid" aria-label="Canvas Viewport">
+    <div class="cs-ruler-corner"></div>
+    <canvas id="rulerTop" aria-hidden="true"></canvas>
+    <canvas id="rulerLeft" aria-hidden="true"></canvas>
+    <div class="cs-canvas-host">
+      <canvas id="viewportCanvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Inspector Panel -->
+  <aside class="cs-inspector" aria-label="Viewport Inspector">
+    <div class="insp-section">
+      <div class="insp-title">Artboard Dimensions</div>
+      <div class="insp-row">
+        <div>
+          <label class="insp-lbl" for="inWidth">Width (px)</label>
+          <input id="inWidth" type="number" class="vm-input" style="height:30px;" value="1920" min="64" max="16384">
+        </div>
+        <div>
+          <label class="insp-lbl" for="inHeight">Height (px)</label>
+          <input id="inHeight" type="number" class="vm-input" style="height:30px;" value="1080" min="64" max="16384">
+        </div>
+      </div>
+      <div>
+        <label class="insp-lbl" for="inBg">Artboard Background</label>
+        <input id="inBg" type="color" class="vm-input" style="height:32px; padding:2px;" value="#ffffff">
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-title">Grid &amp; Snapping</div>
+      <div>
+        <label class="insp-lbl" for="inGridSize">Grid Step (px)</label>
+        <input id="inGridSize" type="number" class="vm-input" style="height:30px;" value="40" min="8" max="256">
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-title">Camera Telemetry</div>
+      <div id="cameraTelemetry" style="font-size:12px; font-family:var(--vm-font-mono); color:var(--vm-text-secondary); line-height:1.7;"></div>
+    </div>
+
+    <div class="insp-section" style="border-bottom:none;">
+      <div class="insp-title">Shortcuts</div>
+      <div style="font-size:12px; color:var(--vm-muted); line-height:1.6;">
+        • <strong>Wheel</strong>: Zoom to cursor<br>
+        • <strong>Space + Drag</strong> or <strong>Middle Drag</strong>: Pan<br>
+        • <strong>V / H / Z</strong>: Select / Hand / Zoom<br>
+        • <strong>0 / 1 / + / −</strong>: Fit / 100% / Zoom
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer class="cs-statusbar">
+  <span id="statusCoords">X: 0  Y: 0</span>
+  <span id="statusMeta">DPR: 1x • Render: 0ms</span>
+</footer>
+
+<script src="/static/js/canvas_viewport_engine.js"></script>
+<script>
+(function () {
+  "use strict";
+  const savedTheme = localStorage.getItem("vmaker_theme") || "dark";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+
+  const canvas = document.getElementById("viewportCanvas");
+  const rulerTop = document.getElementById("rulerTop");
+  const rulerLeft = document.getElementById("rulerLeft");
+  const stageGrid = document.getElementById("stageGrid");
+
+  const engine = new window.ViewportEngine(canvas, {
+    rulerTop,
+    rulerLeft,
+    artboardWidth: 1920,
+    artboardHeight: 1080,
+    onChange(t) {
+      document.getElementById("zoomReadout").textContent = t.zoomPercent + "%";
+      document.getElementById("statusCoords").textContent = `X: ${t.cursorX} px   Y: ${t.cursorY} px   (Snap: ${t.snapToGrid ? "ON" : "OFF"})`;
+      document.getElementById("statusMeta").textContent = `Artboard: ${t.artboardWidth}×${t.artboardHeight} • DPR: ${t.dpr}x • Frame: ${t.renderMs}ms`;
+      document.getElementById("cameraTelemetry").textContent =
+        `Zoom: ${t.zoomPercent}%\nPan: (${t.panX}, ${t.panY})\nTool: ${t.tool}`;
+      document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b.dataset.tool === t.tool));
+    },
+  });
+
+  // Restore saved viewport preferences if present
+  try {
+    const saved = JSON.parse(localStorage.getItem("vmaker_m07_viewport") || "null");
+    if (saved) engine.deserializeViewport(saved);
+  } catch {}
+  window.addEventListener("beforeunload", () => {
+    try { localStorage.setItem("vmaker_m07_viewport", JSON.stringify(engine.serializeViewport())); } catch {}
+  });
+
+  document.querySelectorAll(".tool-btn").forEach(btn => {
+    btn.onclick = () => {
+      engine.tool = btn.dataset.tool;
+      canvas.style.cursor = engine.tool === "hand" ? "grab" : (engine.tool === "zoom" ? "zoom-in" : "default");
+      engine.requestRender();
+    };
+  });
+
+  document.getElementById("btnZoomIn").onclick = () => engine.setZoom(engine.zoom * 1.25);
+  document.getElementById("btnZoomOut").onclick = () => engine.setZoom(engine.zoom / 1.25);
+  document.getElementById("btnFit").onclick = () => engine.fitToArtboard(64);
+  document.getElementById("btnReset100").onclick = () => engine.resetView();
+
+  document.getElementById("presetSelect").onchange = (e) => {
+    const [w, h] = e.target.value.split("x").map(Number);
+    document.getElementById("inWidth").value = w;
+    document.getElementById("inHeight").value = h;
+    engine.setArtboard(w, h);
+  };
+  document.getElementById("inWidth").onchange = () => engine.setArtboard(document.getElementById("inWidth").value, document.getElementById("inHeight").value);
+  document.getElementById("inHeight").onchange = () => engine.setArtboard(document.getElementById("inWidth").value, document.getElementById("inHeight").value);
+  document.getElementById("inBg").oninput = (e) => { engine.artboard.background = e.target.value; engine.requestRender(); };
+  document.getElementById("inGridSize").onchange = (e) => { engine.gridSize = Math.max(8, Math.min(256, Number(e.target.value) || 40)); engine.requestRender(); };
+
+  document.getElementById("btnToggleGrid").onclick = (e) => {
+    engine.showGrid = !engine.showGrid;
+    e.currentTarget.classList.toggle("vm-btn--primary", engine.showGrid);
+    engine.requestRender();
+  };
+  document.getElementById("btnToggleSnap").onclick = (e) => {
+    engine.snapToGrid = !engine.snapToGrid;
+    e.currentTarget.classList.toggle("vm-btn--primary", engine.snapToGrid);
+    engine.requestRender();
+  };
+  document.getElementById("btnToggleRulers").onclick = (e) => {
+    engine.showRulers = !engine.showRulers;
+    e.currentTarget.classList.toggle("vm-btn--primary", engine.showRulers);
+    stageGrid.classList.toggle("no-rulers", !engine.showRulers);
+    engine.resize();
+  };
+  document.getElementById("btnTheme").onclick = () => {
+    const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("vmaker_theme", next);
+    engine.requestRender();
+  };
+})();
+</script>
+</body>
+</html>

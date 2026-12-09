@@ -13,11 +13,11 @@ PLATFORM_STUDIOS = [
     {
         "id": "graphic_design",
         "name": "Graphic Design Studio",
-        "description": "Vector layouts, posters, social media graphics, and brand assets.",
+        "description": "High-DPI infinite canvas viewport with adaptive grid, rulers, artboards, and vector design foundation.",
         "icon": "📐",
         "category": "Design",
-        "url": None,
-        "status": "coming_soon",
+        "url": "/canvas/",
+        "status": "active",
         "module": "M07",
     },
     {

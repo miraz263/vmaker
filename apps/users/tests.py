@@ -392,7 +392,7 @@ class ProductionSaaSSecurityTests(TestCase):
         gdata = guest_res.json()
         self.assertEqual(len(gdata["studios"]), 15)
         coming_soon = [s for s in gdata["studios"] if s["status"] == "coming_soon"]
-        self.assertEqual(len(coming_soon), 11)
+        self.assertEqual(len(coming_soon), 10)
         self.assertTrue(all(s["url"] is None for s in coming_soon))
         self.assertGreaterEqual(len(gdata["templates"]), 4)
         self.assertIn("storage", gdata)
@@ -715,3 +715,24 @@ class ProductionSaaSSecurityTests(TestCase):
         ui_dir = Path(settings.BASE_DIR) / "frontend_studio" / "src" / "ui"
         for fname in ("tokens.ts", "Button.tsx", "Badge.tsx", "Input.tsx", "Card.tsx", "Modal.tsx", "EmptyState.tsx", "index.ts"):
             self.assertTrue((ui_dir / fname).exists(), f"Missing UI component file: {fname}")
+
+    def test_m07_canvas_viewport_studio_and_registry(self):
+        from django.conf import settings
+
+        # 1. /canvas/ loads with high-DPI viewport canvas, rulers, and ViewportEngine script
+        resp = self.anon.get("/canvas/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        for marker in ("viewportCanvas", "rulerTop", "rulerLeft", "canvas_viewport_engine.js", "design_tokens.css"):
+            self.assertIn(marker, html)
+
+        # 2. ViewportEngine JS exports core coordinate, zoom, grid & serialization methods
+        engine_js = (Path(settings.BASE_DIR) / "static" / "js" / "canvas_viewport_engine.js").read_text(encoding="utf-8")
+        for sym in ("class ViewportEngine", "screenToWorld", "worldToScreen", "snapPoint", "fitToArtboard", "serializeViewport"):
+            self.assertIn(sym, engine_js)
+
+        # 3. Graphic Design Studio is now active in /api/platform/shell/
+        studios = self.anon.get("/api/platform/shell/").json()["studios"]
+        gd = next(s for s in studios if s["id"] == "graphic_design")
+        self.assertEqual(gd["status"], "active")
+        self.assertEqual(gd["url"], "/canvas/")

@@ -53,6 +53,10 @@ def design_system_view(request):
     return render(request, "design_system.html")
 
 
+def canvas_studio_view(request):
+    return render(request, "canvas_studio.html")
+
+
 def simple_studio_view(request):
     return render(request, "simple_studio.html")
 
@@ -82,6 +86,7 @@ urlpatterns = [
     path("app/", app_shell_view, name="app_shell"),
     path("auth/", auth_page_view, name="auth_page"),
     path("design-system/", design_system_view, name="design_system"),
+    path("canvas/", canvas_studio_view, name="canvas_studio"),
     path("create/", simple_studio_view, name="simple_studio"),
     path("dashboard/", dashboard_view, name="dashboard"),
     path("admin-panel/", admin_panel_view, name="admin_panel"),
