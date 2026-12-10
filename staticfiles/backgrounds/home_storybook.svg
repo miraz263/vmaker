@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="hWall" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="65%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#fcd34d"/>
+    </linearGradient>
+    <radialGradient id="hLampGlow" cx="50%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#fde047" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hFloor" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="50%" stop-color="#92400e"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="hWinSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Storybook Room Wall & Ceiling Lamp Glow -->
+  <rect width="1920" height="760" fill="url(#hWall)"/>
+  <rect width="1920" height="760" fill="url(#hLampGlow)"/>
+
+  <!-- Wooden Wainscoting Panel -->
+  <rect y="640" width="1920" height="110" fill="#d97706" opacity="0.28"/>
+  <rect y="634" width="1920" height="12" fill="#b45309"/>
+
+  <!-- Hanging Warm Lamp -->
+  <line x1="960" y1="0" x2="960" y2="125" stroke="#451a03" stroke-width="6"/>
+  <path d="M895 165 Q960 105 1025 165 Z" fill="#f59e0b" stroke="#78350f" stroke-width="5"/>
+  <circle cx="960" cy="170" r="18" fill="#fef9c3"/>
+
+  <!-- Large Wooden Window with Sunny Bangla Village View -->
+  <g transform="translate(210, 185)">
+    <rect x="-14" y="-14" width="388" height="318" rx="14" fill="#78350f" stroke="#451a03" stroke-width="6"/>
+    <rect width="360" height="290" rx="6" fill="url(#hWinSky)"/>
+    <!-- Outside Hills & Sun -->
+    <circle cx="290" cy="62" r="30" fill="#fef08a"/>
+    <path d="M0 220 Q120 155 240 200 T360 190 L360 290 L0 290 Z" fill="#22c55e"/>
+    <!-- Window Mullions -->
+    <rect x="174" y="0" width="12" height="290" fill="#78350f"/>
+    <rect x="0" y="140" width="360" height="12" fill="#78350f"/>
+    <!-- Soft Curtains -->
+    <path d="M-24 -22 Q45 90 12 296 L-28 296 Z" fill="#f43f5e" opacity="0.9"/>
+    <path d="M384 -22 Q315 90 348 296 L388 296 Z" fill="#f43f5e" opacity="0.9"/>
+  </g>
+
+  <!-- Cozy Bookshelf on Right -->
+  <g transform="translate(1320, 220)">
+    <rect width="370" height="515" rx="10" fill="#78350f" stroke="#451a03" stroke-width="6"/>
+    <rect x="20" y="24" width="330" height="135" fill="#451a03" opacity="0.5"/>
+    <rect x="20" y="182" width="330" height="135" fill="#451a03" opacity="0.5"/>
+    <rect x="20" y="340" width="330" height="145" fill="#451a03" opacity="0.5"/>
+    <!-- Colorful Storybook Spines -->
+    <rect x="34" y="54" width="36" height="105" rx="4" fill="#ef4444"/>
+    <rect x="74" y="68" width="32" height="91" rx="4" fill="#3b82f6"/>
+    <rect x="110" y="48" width="38" height="111" rx="4" fill="#10b981"/>
+    <rect x="152" y="62" width="34" height="97" rx="4" fill="#f59e0b"/>
+    <rect x="190" y="56" width="32" height="103" rx="4" fill="#a855f7"/>
+    <!-- Potted Plant on Shelf 2 -->
+    <rect x="255" y="268" width="54" height="48" rx="6" fill="#ea580c"/>
+    <circle cx="282" cy="246" r="28" fill="#16a34a"/>
+    <circle cx="264" cy="256" r="18" fill="#22c55e"/>
+    <circle cx="300" cy="256" r="18" fill="#22c55e"/>
+    <!-- More Books on Shelf 2 -->
+    <rect x="38" y="216" width="34" height="101" rx="4" fill="#ec4899"/>
+    <rect x="76" y="228" width="36" height="89" rx="4" fill="#06b6d4"/>
+    <rect x="116" y="210" width="38" height="107" rx="4" fill="#eab308"/>
+  </g>
+
+  <!-- Framed Painting in Center -->
+  <g transform="translate(835, 235)">
+    <rect width="250" height="185" rx="8" fill="#92400e" stroke="#451a03" stroke-width="6"/>
+    <rect x="16" y="16" width="218" height="153" fill="#bae6fd"/>
+    <path d="M16 125 Q95 75 170 115 T234 105 L234 169 L16 169 Z" fill="#16a34a"/>
+    <circle cx="185" cy="54" r="20" fill="#fde047"/>
+  </g>
+
+  <!-- Polished Wooden Floor -->
+  <rect y="735" width="1920" height="345" fill="url(#hFloor)"/>
+  <g stroke="#451a03" stroke-width="3" opacity="0.35">
+    <line x1="0" y1="805" x2="1920" y2="805"/>
+    <line x1="0" y1="885" x2="1920" y2="885"/>
+    <line x1="0" y1="975" x2="1920" y2="975"/>
+  </g>
+
+  <!-- Cozy Woven Oval Carpet / Rug -->
+  <ellipse cx="960" cy="915" rx="520" ry="95" fill="#be123c" stroke="#fbbf24" stroke-width="10"/>
+  <ellipse cx="960" cy="915" rx="445" ry="70" fill="none" stroke="#fde047" stroke-width="4" stroke-dasharray="18 12"/>
+</svg>

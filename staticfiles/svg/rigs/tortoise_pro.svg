@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+  <defs>
+    <radialGradient id="shellGrad" cx="45%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="55%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </radialGradient>
+    <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <linearGradient id="bellyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+  </defs>
+  <!-- Tail -->
+  <path d="M36 116 Q18 118 24 106 Q34 104 42 110 Z" fill="url(#skinGrad)" stroke="#14532d" stroke-width="4"/>
+  <!-- Back & Front Legs -->
+  <ellipse cx="66" cy="144" rx="18" ry="22" fill="url(#skinGrad)" stroke="#14532d" stroke-width="4"/>
+  <ellipse cx="144" cy="144" rx="18" ry="22" fill="url(#skinGrad)" stroke="#14532d" stroke-width="4"/>
+  <!-- Toe nails -->
+  <circle cx="77" cy="159" r="3.5" fill="#fef9c3"/>
+  <circle cx="155" cy="159" r="3.5" fill="#fef9c3"/>
+  <!-- Yellow Underbelly -->
+  <path d="M40 120 Q106 142 172 120 Q168 134 106 138 Q44 134 40 120 Z" fill="url(#bellyGrad)" stroke="#854d0e" stroke-width="3.5"/>
+  <!-- Glossy Domed Shell -->
+  <path d="M34 118 C34 44, 178 44, 178 118 Q106 130 34 118 Z" fill="url(#shellGrad)" stroke="#052e16" stroke-width="5"/>
+  <!-- Shell Hexagonal Tiles -->
+  <polygon points="106,60 128,74 122,98 90,98 84,74" fill="none" stroke="#86efac" stroke-width="3.5" opacity="0.85"/>
+  <polygon points="64,80 84,74 90,98 72,114 52,102" fill="none" stroke="#86efac" stroke-width="3" opacity="0.7"/>
+  <polygon points="148,80 128,74 122,98 140,114 160,102" fill="none" stroke="#86efac" stroke-width="3" opacity="0.7"/>
+  <!-- Specular Highlight on Shell -->
+  <ellipse cx="86" cy="68" rx="22" ry="9" transform="rotate(-18 86 68)" fill="#ffffff" opacity="0.24"/>
+  <!-- Neck & Cute Red Bandana -->
+  <path d="M162 104 Q182 94 190 82" fill="none" stroke="url(#skinGrad)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M165 92 L184 106 L170 116 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+  <!-- Head -->
+  <ellipse cx="198" cy="82" rx="30" ry="24" fill="url(#skinGrad)" stroke="#14532d" stroke-width="4.5"/>
+  <!-- Rosy Cheek -->
+  <ellipse cx="203" cy="92" rx="7" ry="4.5" fill="#fb7185" opacity="0.45"/>
+  <!-- Expressive Cartoon Eye -->
+  <circle cx="204" cy="74" r="10.5" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+  <circle cx="207" cy="74" r="6" fill="#0f172a"/>
+  <circle cx="209" cy="71" r="2.3" fill="#ffffff"/>
+  <!-- Eyebrow -->
+  <path d="M194 61 Q204 56 213 61" fill="none" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+  <!-- Friendly Smile -->
+  <path d="M204 94 Q216 101 224 92" fill="none" stroke="#881337" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

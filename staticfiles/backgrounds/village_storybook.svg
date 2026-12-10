@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="vSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="48%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <radialGradient id="vSun" cx="81%" cy="17%" r="28%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.96"/>
+      <stop offset="35%" stop-color="#fde047" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vPaddy" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#bef264"/>
+      <stop offset="100%" stop-color="#65a30d"/>
+    </linearGradient>
+    <linearGradient id="vRoof" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="55%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+    <radialGradient id="vLeaf" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="55%" stop-color="#16a34a"/>
+      <stop offset="100%" stop-color="#052e16"/>
+    </radialGradient>
+    <linearGradient id="vPath" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="45%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#vSky)"/>
+  <rect width="1920" height="1080" fill="url(#vSun)"/>
+  <circle cx="1555" cy="184" r="64" fill="#fef9c3"/>
+
+  <!-- Fluffy Clouds & Flying Birds -->
+  <g fill="#ffffff" opacity="0.92">
+    <circle cx="300" cy="160" r="56"/><circle cx="365" cy="138" r="70"/><circle cx="435" cy="160" r="52"/><rect x="295" y="156" width="145" height="52" rx="26"/>
+    <circle cx="1090" cy="142" r="46"/><circle cx="1145" cy="122" r="60"/><circle cx="1205" cy="144" r="44"/><rect x="1085" y="138" width="125" height="44" rx="22"/>
+  </g>
+  <g fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round" opacity="0.5">
+    <path d="M680 210 Q692 198 704 210 Q716 198 728 210"/>
+    <path d="M745 188 Q755 178 765 188 Q775 178 785 188"/>
+  </g>
+
+  <!-- Distant Rolling Village Tree Line -->
+  <path d="M0 575 Q240 465 480 545 T960 515 T1440 540 T1920 510 L1920 715 L0 715 Z" fill="#15803d"/>
+  <!-- Golden Paddy Fields -->
+  <rect y="595" width="1920" height="145" fill="url(#vPaddy)"/>
+
+  <!-- Traditional Bangla Village Huts (কুড়েঘর) with Windows, Veranda & Shading -->
+  <g>
+    <!-- Hut 1 -->
+    <rect x="220" y="510" width="270" height="165" rx="8" fill="#fef3c7" stroke="#78350f" stroke-width="5"/>
+    <rect x="325" y="562" width="60" height="113" rx="6" fill="#78350f"/>
+    <circle cx="372" cy="622" r="4.5" fill="#fbbf24"/>
+    <rect x="252" y="555" width="48" height="48" rx="4" fill="#38bdf8" stroke="#78350f" stroke-width="4"/>
+    <line x1="276" y1="555" x2="276" y2="603" stroke="#78350f" stroke-width="3"/>
+    <path d="M180 524 Q355 375 530 524 Z" fill="url(#vRoof)" stroke="#78350f" stroke-width="5"/>
+    <!-- Hut 2 -->
+    <rect x="1220" y="520" width="280" height="160" rx="8" fill="#fde68a" stroke="#78350f" stroke-width="5"/>
+    <rect x="1330" y="570" width="60" height="110" rx="6" fill="#78350f"/>
+    <rect x="1420" y="560" width="46" height="46" rx="4" fill="#38bdf8" stroke="#78350f" stroke-width="4"/>
+    <path d="M1180 532 Q1360 382 1540 532 Z" fill="url(#vRoof)" stroke="#78350f" stroke-width="5"/>
+  </g>
+
+  <!-- Bamboo Village Fence -->
+  <g stroke="#92400e" stroke-width="8" stroke-linecap="round">
+    <line x1="560" y1="645" x2="1150" y2="645"/>
+    <line x1="560" y1="672" x2="1150" y2="672"/>
+    <line x1="600" y1="628" x2="600" y2="695"/><line x1="720" y1="628" x2="720" y2="695"/>
+    <line x1="840" y1="628" x2="840" y2="695"/><line x1="960" y1="628" x2="960" y2="695"/>
+    <line x1="1080" y1="628" x2="1080" y2="695"/>
+  </g>
+
+  <!-- Framing Village Mango & Coconut Trees -->
+  <path d="M1685 705 Q1655 485 1700 305" fill="none" stroke="#78350f" stroke-width="26" stroke-linecap="round"/>
+  <g fill="#16a34a">
+    <path d="M1700 305 Q1575 262 1530 338 Q1615 318 1700 305 Z"/>
+    <path d="M1700 305 Q1825 258 1880 332 Q1785 316 1700 305 Z"/>
+    <path d="M1700 305 Q1635 190 1555 215 Q1640 245 1700 305 Z"/>
+    <path d="M1700 305 Q1765 190 1845 220 Q1755 250 1700 305 Z"/>
+  </g>
+  <g>
+    <path d="M20 740 L40 430 L105 430 L130 740 Z" fill="#78350f"/>
+    <circle cx="75" cy="360" r="140" fill="url(#vLeaf)"/>
+    <circle cx="170" cy="415" r="95" fill="url(#vLeaf)"/>
+  </g>
+
+  <!-- Lush Village Foreground & Sunlit Mud Path -->
+  <rect y="695" width="1920" height="385" fill="#4d7c0f"/>
+  <path d="M0 788 Q620 750 1120 798 T1920 778 L1920 968 Q1320 998 860 950 T0 974 Z" fill="url(#vPath)"/>
+  <path d="M0 792 Q620 754 1120 802 T1920 782" fill="none" stroke="#fef08a" stroke-width="5" opacity="0.55"/>
+
+  <!-- Bushes & Wildflowers -->
+  <g fill="#15803d">
+    <circle cx="85" cy="738" r="52"/><circle cx="145" cy="748" r="40"/>
+    <circle cx="1800" cy="745" r="56"/><circle cx="1860" cy="755" r="44"/>
+  </g>
+  <g>
+    <circle cx="105" cy="732" r="8" fill="#fb7185"/><circle cx="155" cy="744" r="7" fill="#fde047"/>
+    <circle cx="1785" cy="738" r="8" fill="#fde047"/><circle cx="1835" cy="748" r="8" fill="#f472b6"/>
+  </g>
+</svg>

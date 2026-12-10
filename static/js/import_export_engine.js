@@ -52,7 +52,7 @@
     const off = renderOffscreenCanvas(scene, { scale: options.scale || 2, transparent: Boolean(options.transparent) });
     return new Promise((resolve) => {
       off.toBlob((blob) => {
-        if (blob) _triggerDownload(blob, options.filename || "vmaker_design.png");
+        if (blob) _triggerDownload(blob, options.filename || "storymotion_design.png");
         resolve(blob);
       }, "image/png");
     });
@@ -63,13 +63,13 @@
     const quality = Math.max(0.5, Math.min(1.0, Number(options.quality) || 0.94));
     return new Promise((resolve) => {
       off.toBlob((blob) => {
-        if (blob) _triggerDownload(blob, options.filename || "vmaker_design.jpg");
+        if (blob) _triggerDownload(blob, options.filename || "storymotion_design.jpg");
         resolve(blob);
       }, "image/jpeg", quality);
     });
   }
 
-  function exportSVG(scene, filename = "vmaker_design.svg") {
+  function exportSVG(scene, filename = "storymotion_design.svg") {
     const svg = global.VectorGraphicsEngine.exportDocumentToSVG(scene);
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
     _triggerDownload(blob, filename);
@@ -148,7 +148,7 @@
 
     const pdfBytes = buildPdfFromJpegBytes(jpegBytes, off.width, off.height, ab.width, ab.height);
     const blob = new Blob([pdfBytes], { type: "application/pdf" });
-    _triggerDownload(blob, options.filename || "vmaker_design.pdf");
+    _triggerDownload(blob, options.filename || "storymotion_design.pdf");
     return blob;
   }
 
@@ -166,7 +166,7 @@
   /**
    * Export scene artboard & layers as a standards-compliant Lottie 5.10.2 JSON file.
    */
-  function exportLottieJSON(scene, filename = "vmaker_animation.lottie.json") {
+  function exportLottieJSON(scene, filename = "storymotion_animation.lottie.json") {
     const ab = scene.viewport.artboard;
     const layers = scene.nodes
       .filter((n) => n.visible)
@@ -240,7 +240,7 @@
       op: 90,
       w: ab.width,
       h: ab.height,
-      nm: "vmaker Export",
+      nm: "StoryMotion Export",
       ddd: 0,
       assets: [],
       layers,
@@ -264,7 +264,7 @@
   function importDocumentJSON(jsonText, scene) {
     const parsed = JSON.parse(String(jsonText || ""));
     if (!parsed || !Array.isArray(parsed.nodes)) {
-      throw new Error("Invalid vmaker JSON document (missing nodes array).");
+      throw new Error("Invalid StoryMotion JSON document (missing nodes array).");
     }
     scene.deserialize(parsed);
     scene.viewport.fitToArtboard(48);

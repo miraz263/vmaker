@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% if studio_mode == "scientific" %}Scientific Illustration Studio (M17–M24) — vmaker{% elif studio_mode == "diagram" %}Diagram Studio (M21) — vmaker{% elif studio_mode == "character" %}Character Creation Studio (M25) — vmaker{% else %}Graphic Design Studio (M07–M16) — vmaker{% endif %}</title>
+<title>{% if studio_mode == "scientific" %}Scientific Illustration Studio (M17–M24) — StoryMotion{% elif studio_mode == "diagram" %}Diagram Studio (M21) — StoryMotion{% elif studio_mode == "character" %}Character Creation Studio (M25) — StoryMotion{% else %}Graphic Design Studio (M07–M16) — StoryMotion{% endif %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&family=Noto+Serif+Bengali:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
@@ -1220,7 +1220,7 @@
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "vmaker_design.svg";
+    a.download = "storymotion_design.svg";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     document.getElementById("saveStatus").textContent = "✅ Exported SVG file.";
@@ -1783,7 +1783,7 @@
     document.getElementById("btnPubPng").onclick = () => {
       const dpi = Number(document.getElementById("pubDpiSelect").value) || 300;
       const author = document.getElementById("pubAuthor").value.trim();
-      window.PublicationExportEngine.exportPublicationPNG(scene, dpi, { author, title: "vmaker Scientific Figure" });
+      window.PublicationExportEngine.exportPublicationPNG(scene, dpi, { author, title: "StoryMotion Scientific Figure" });
       setExpStatus(`✅ Exported ${dpi} DPI PNG with pHYs + tEXt metadata.`);
     };
     document.getElementById("btnPubTiff").onclick = () => {

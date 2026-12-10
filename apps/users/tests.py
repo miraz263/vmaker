@@ -365,7 +365,7 @@ class ProductionSaaSSecurityTests(TestCase):
 
     def test_landing_page_create_route_and_12_biomes(self):
         self.assertEqual(self.anon.get("/").status_code, 200)
-        self.assertIn("vmaker", self.anon.get("/").content.decode("utf-8"))
+        self.assertIn("StoryMotion", self.anon.get("/").content.decode("utf-8"))
         self.assertEqual(self.anon.get("/create/").status_code, 200)
 
         resp = self.client_a.post(

@@ -404,7 +404,7 @@
       el("button", { class: "btn-primary", onclick: openNewProjectModal }, "+ Create New Project")
     );
     head.firstChild.append(
-      el("h1", { class: "page-title" }, user && user.authenticated ? `Welcome back, ${user.username}` : "Welcome to vmaker Studio"),
+      el("h1", { class: "page-title" }, user && user.authenticated ? `Welcome back, ${user.username}` : "Welcome to StoryMotion Studio"),
       el("div", { class: "page-sub" }, "Unified Visual Creation Platform — manage projects, launch studios, and track renders.")
     );
     root.appendChild(head);

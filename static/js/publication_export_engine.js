@@ -68,10 +68,10 @@
 
     const chunks = [buildPhysChunk(dpi)];
     const entries = {
-      Software: "vmaker Scientific Studio (M24)",
+      Software: "StoryMotion Scientific Studio (M24)",
       Title: meta.title || "Scientific Figure",
       Author: meta.author || "",
-      Copyright: meta.copyright || "Created with vmaker",
+      Copyright: meta.copyright || "Created with StoryMotion",
     };
     Object.entries(entries).forEach(([k, v]) => {
       if (v && String(v).trim()) chunks.push(buildTextChunk(k, String(v).trim()));
@@ -174,7 +174,7 @@
     const off = global.ImportExportEngine.renderOffscreenCanvas(scene, { scale, transparent: false });
     const dataUrl = off.toDataURL("image/png");
     const blob = injectPngPublicationMetadata(dataUrl, dpi, meta);
-    _download(blob, `vmaker_figure_${dpi}dpi.png`);
+    _download(blob, `storymotion_figure_${dpi}dpi.png`);
     return blob;
   }
 
@@ -184,7 +184,7 @@
     const ctx = off.getContext("2d");
     const imgData = ctx.getImageData(0, 0, off.width, off.height);
     const blob = encodeRgbaToTiff(imgData.data, off.width, off.height, dpi);
-    _download(blob, `vmaker_figure_${dpi}dpi.tif`);
+    _download(blob, `storymotion_figure_${dpi}dpi.tif`);
     return blob;
   }
 

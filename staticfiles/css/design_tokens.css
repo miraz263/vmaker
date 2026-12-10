@@ -1,0 +1,179 @@
+/* ==========================================================================
+   StoryMotion Unified Visual Creation Platform — M06 Design System Tokens
+   Single Source of Truth for Django Templates & React+TS Studios
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  /* Color Palette — Neutral Dark Creative Suite */
+  --vm-bg: #0c1017;
+  --vm-surface: #121722;
+  --vm-panel: #161c29;
+  --vm-panel-hover: #1c2434;
+  --vm-border: #232c3d;
+  --vm-border-strong: #364156;
+  --vm-text: #eef2f7;
+  --vm-text-secondary: #cbd5e1;
+  --vm-muted: #8b97ad;
+
+  /* Brand & Semantic Colors */
+  --vm-primary: #3b82f6;
+  --vm-primary-hover: #2563eb;
+  --vm-primary-soft: rgba(59, 130, 246, 0.14);
+  --vm-success: #10b981;
+  --vm-success-soft: rgba(16, 185, 129, 0.14);
+  --vm-warn: #f59e0b;
+  --vm-warn-soft: rgba(245, 158, 11, 0.12);
+  --vm-danger: #ef4444;
+  --vm-danger-soft: rgba(239, 68, 68, 0.14);
+  --vm-focus-ring: 0 0 0 2px rgba(59, 130, 246, 0.45);
+
+  /* Typography */
+  --vm-font-sans: "Inter", "Noto Sans Bengali", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --vm-font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --vm-text-xs: 11px;
+  --vm-text-sm: 12.5px;
+  --vm-text-base: 13.5px;
+  --vm-text-md: 15px;
+  --vm-text-lg: 18px;
+  --vm-text-xl: 22px;
+
+  /* Spacing Scale (4px grid) */
+  --vm-space-1: 4px;
+  --vm-space-2: 8px;
+  --vm-space-3: 12px;
+  --vm-space-4: 16px;
+  --vm-space-5: 20px;
+  --vm-space-6: 24px;
+  --vm-space-8: 32px;
+
+  /* Radii & Elevation */
+  --vm-radius-sm: 6px;
+  --vm-radius-md: 8px;
+  --vm-radius-lg: 10px;
+  --vm-radius-full: 999px;
+  --vm-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.22);
+  --vm-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --vm-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
+
+  /* Z-Index Layers */
+  --vm-z-sticky: 40;
+  --vm-z-popover: 60;
+  --vm-z-modal: 80;
+  --vm-z-toast: 100;
+
+  /* Backward-compatible aliases for M02/M03 stylesheets */
+  --bg: var(--vm-bg);
+  --surface: var(--vm-surface);
+  --panel: var(--vm-panel);
+  --panel-hover: var(--vm-panel-hover);
+  --border: var(--vm-border);
+  --text: var(--vm-text);
+  --muted: var(--vm-muted);
+  --primary: var(--vm-primary);
+  --primary-hover: var(--vm-primary-hover);
+  --success: var(--vm-success);
+  --warn: var(--vm-warn);
+  --danger: var(--vm-danger);
+  --radius: var(--vm-radius-lg);
+}
+
+[data-theme="light"] {
+  --vm-bg: #f5f7fa;
+  --vm-surface: #ffffff;
+  --vm-panel: #f1f5f9;
+  --vm-panel-hover: #e2e8f0;
+  --vm-border: #d8e0ea;
+  --vm-border-strong: #b6c3d4;
+  --vm-text: #0f172a;
+  --vm-text-secondary: #334155;
+  --vm-muted: #64748b;
+  --vm-shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.08);
+  --vm-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --vm-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+}
+
+/* Accessible Focus Rings */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: var(--vm-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared Primitive Component Classes */
+.vm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--vm-font-sans);
+  font-weight: 600;
+  font-size: var(--vm-text-sm);
+  border-radius: var(--vm-radius-md);
+  height: 34px;
+  padding: 0 14px;
+  cursor: pointer;
+  border: 1px solid var(--vm-border);
+  background: var(--vm-panel);
+  color: var(--vm-text);
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+.vm-btn:hover:not(:disabled) { background: var(--vm-panel-hover); border-color: var(--vm-border-strong); }
+.vm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.vm-btn--primary { background: var(--vm-primary); border-color: var(--vm-primary); color: #ffffff; }
+.vm-btn--primary:hover:not(:disabled) { background: var(--vm-primary-hover); border-color: var(--vm-primary-hover); }
+.vm-btn--danger { background: var(--vm-danger); border-color: var(--vm-danger); color: #ffffff; }
+.vm-btn--ghost { background: transparent; border-color: transparent; color: var(--vm-text-secondary); }
+.vm-btn--ghost:hover:not(:disabled) { background: var(--vm-panel); color: var(--vm-text); }
+.vm-btn--sm { height: 28px; padding: 0 10px; font-size: var(--vm-text-xs); border-radius: var(--vm-radius-sm); }
+.vm-btn--lg { height: 40px; padding: 0 18px; font-size: var(--vm-text-base); }
+
+.vm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--vm-text-xs);
+  font-family: var(--vm-font-mono);
+  padding: 2px 8px;
+  border-radius: var(--vm-radius-full);
+  background: var(--vm-panel);
+  border: 1px solid var(--vm-border);
+  color: var(--vm-muted);
+}
+.vm-badge--live { background: var(--vm-success-soft); border-color: rgba(16, 185, 129, 0.35); color: #34d399; }
+.vm-badge--soon { background: var(--vm-warn-soft); border-color: rgba(245, 158, 11, 0.32); color: #fbbf24; }
+.vm-badge--danger { background: var(--vm-danger-soft); border-color: rgba(239, 68, 68, 0.35); color: #f87171; }
+.vm-badge--info { background: var(--vm-primary-soft); border-color: rgba(59, 130, 246, 0.35); color: #60a5fa; }
+
+.vm-card {
+  background: var(--vm-surface);
+  border: 1px solid var(--vm-border);
+  border-radius: var(--vm-radius-lg);
+  padding: var(--vm-space-4);
+}
+.vm-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--vm-radius-md);
+  border: 1px solid var(--vm-border);
+  background: var(--vm-bg);
+  color: var(--vm-text);
+  font-size: var(--vm-text-base);
+}
+.vm-input[aria-invalid="true"] { border-color: var(--vm-danger); }
+.vm-empty {
+  text-align: center;
+  padding: var(--vm-space-8) var(--vm-space-4);
+  border: 1px dashed var(--vm-border);
+  border-radius: var(--vm-radius-lg);
+  color: var(--vm-muted);
+  font-size: var(--vm-text-sm);
+}

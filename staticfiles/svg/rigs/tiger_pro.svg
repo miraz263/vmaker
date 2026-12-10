@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 190">
+  <defs>
+    <linearGradient id="tigerFur" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="65%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <!-- Curled Tail -->
+  <path d="M46 112 Q12 88 26 62 Q38 46 48 64" fill="none" stroke="#f97316" stroke-width="14" stroke-linecap="round"/>
+  <path d="M46 112 Q12 88 26 62 Q38 46 48 64" fill="none" stroke="#1e293b" stroke-width="14" stroke-dasharray="6 10" stroke-linecap="round"/>
+  <!-- Legs -->
+  <rect x="64" y="132" width="24" height="40" rx="12" fill="url(#tigerFur)" stroke="#7c2d12" stroke-width="4"/>
+  <rect x="132" y="132" width="24" height="40" rx="12" fill="url(#tigerFur)" stroke="#7c2d12" stroke-width="4"/>
+  <!-- Body -->
+  <ellipse cx="110" cy="118" rx="62" ry="38" fill="url(#tigerFur)" stroke="#7c2d12" stroke-width="4.5"/>
+  <!-- Cream Belly -->
+  <ellipse cx="114" cy="136" rx="40" ry="15" fill="#ffedd5"/>
+  <!-- Stripes on Body -->
+  <path d="M84 82 L92 108 L100 81 Z M108 80 L115 106 L122 81 Z M132 84 L138 106 L145 87 Z" fill="#1e293b"/>
+  <!-- Round Ears -->
+  <circle cx="152" cy="54" r="14" fill="url(#tigerFur)" stroke="#7c2d12" stroke-width="4"/>
+  <circle cx="152" cy="54" r="7" fill="#fed7aa"/>
+  <circle cx="196" cy="54" r="14" fill="url(#tigerFur)" stroke="#7c2d12" stroke-width="4"/>
+  <circle cx="196" cy="54" r="7" fill="#fed7aa"/>
+  <!-- Head -->
+  <circle cx="176" cy="86" r="36" fill="url(#tigerFur)" stroke="#7c2d12" stroke-width="4.5"/>
+  <!-- Forehead Stripes -->
+  <path d="M168 52 L176 68 L184 52 Z" fill="#1e293b"/>
+  <!-- Cream Muzzle -->
+  <ellipse cx="188" cy="98" rx="20" ry="15" fill="#fff7ed" stroke="#9a3412" stroke-width="2"/>
+  <!-- Eye -->
+  <circle cx="184" cy="78" r="9.5" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+  <circle cx="187" cy="78" r="5.5" fill="#0f172a"/>
+  <circle cx="189" cy="75" r="2.2" fill="#ffffff"/>
+  <!-- Nose & Whiskers -->
+  <polygon points="196,90 206,90 201,98" fill="#be123c"/>
+  <path d="M198 98 L220 94 M198 103 L218 106" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Smile -->
+  <path d="M184 104 Q194 112 203 104" fill="none" stroke="#881337" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

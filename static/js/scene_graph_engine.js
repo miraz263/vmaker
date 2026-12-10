@@ -43,7 +43,7 @@
           fill: "#0f172a",
           stroke: "transparent",
           strokeWidth: 0,
-          text: "vmaker Typography\nবাংলা ও English টেক্সট",
+          text: "StoryMotion Typography\nবাংলা ও English টেক্সট",
           fontFamily: "Noto Sans Bengali",
           fontSize: 36,
           fontWeight: 700,

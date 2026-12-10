@@ -256,7 +256,7 @@ GRAPHIC_TEMPLATE_DOCS = {
             {"id": "bs_bar", "type": "rect", "name": "Left Accent", "x": 0, "y": 0, "width": 42, "height": 1080, "fill": "#3b82f6", "visible": True},
             {"id": "bs_title", "type": "text", "name": "Deck Title", "x": 160, "y": 340, "width": 1400, "height": 120, "fill": "#ffffff", "text": "Unified Visual Creation Platform", "fontSize": 84, "visible": True},
             {"id": "bs_sub", "type": "text", "name": "Deck Subtitle", "x": 160, "y": 485, "width": 1200, "height": 64, "fill": "#94a3b8", "text": "Product Roadmap, Design System & Creative Studios Overview", "fontSize": 38, "visible": True},
-            {"id": "bs_date", "type": "text", "name": "Footer Meta", "x": 160, "y": 920, "width": 700, "height": 48, "fill": "#64748b", "text": "vmaker Studio • 2026", "fontSize": 28, "visible": True},
+            {"id": "bs_date", "type": "text", "name": "Footer Meta", "x": 160, "y": 920, "width": 700, "height": 48, "fill": "#64748b", "text": "StoryMotion Studio • 2026", "fontSize": 28, "visible": True},
         ],
     },
     "sci_signaling_pathway": {

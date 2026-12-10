@@ -242,8 +242,8 @@ class PasswordResetRequestAPIView(APIView):
             reset_link = f"{base_url}/auth/?mode=reset&uid={uid}&token={token}"
             try:
                 send_mail(
-                    subject="vmaker Password Reset",
-                    message=f"Reset your vmaker password using this link: {reset_link}",
+                    subject="StoryMotion Password Reset",
+                    message=f"Reset your StoryMotion password using this link: {reset_link}",
                     from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@vmaker.studio"),
                     recipient_list=[user.email],
                     fail_silently=True,

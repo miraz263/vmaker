@@ -423,7 +423,7 @@ class RenderJobSubtitlesSRTAPIView(APIView):
 
         content = "\n".join(srt_blocks)
         resp = HttpResponse(content, content_type="text/plain; charset=utf-8")
-        resp["Content-Disposition"] = f'attachment; filename="vmaker_{str(job.id)[:8]}.srt"'
+        resp["Content-Disposition"] = f'attachment; filename="storymotion_{str(job.id)[:8]}.srt"'
         return resp
 
 
@@ -465,5 +465,5 @@ class RenderJobExportGifAPIView(APIView):
                 return Response({"error": "GIF conversion failed."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         resp = FileResponse(open(gif_path, "rb"), content_type="image/gif")
-        resp["Content-Disposition"] = f'attachment; filename="vmaker_{str(job.id)[:8]}.gif"'
+        resp["Content-Disposition"] = f'attachment; filename="storymotion_{str(job.id)[:8]}.gif"'
         return resp
